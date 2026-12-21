@@ -1,16 +1,16 @@
 /* Plantilla recomendada (pedido del usuario, diciembre de 2026):
    - cupos 4-6-5-4-4-3;
    - cada jugador puede aparecer hasta en 2 roles (nunca dos veces en el mismo);
-   - solo entran jugadores aptos: afinidad de 65 % o más (criterio propio, ajustable);
+   - solo entran jugadores aptos: afinidad de 65 % o más; arqueros 60 % o más (criterios propios, ajustables);
    - si un rol no se completa, se informa cuántos faltan en vez de rellenarlo por descarte.
    Reparto: de mayor a menor afinidad, cada par jugador-rol entra si hay cupo y el jugador
    no superó sus roles. Sin DOM. */
 import {aff,setOf} from './modelo.js';
 
-const UMBRAL=65, MAX_ROLES=2;
+const UMBRAL=65, UMBRAL_ARQUERO=60, MAX_ROLES=2;
 
 const GRUPOS=[
- {k:'ARQ',n:'Arqueros',cupo:4,roles:{sen:['ARQ'],u21:['ARQ']}},
+ {k:'ARQ',n:'Arqueros',cupo:4,umbral:UMBRAL_ARQUERO,roles:{sen:['ARQ'],u21:['ARQ']}},
  {k:'DEF',n:'Defensores',cupo:6,roles:{sen:['DEF'],u21:['DEF']}},
  {k:'MED',n:'Mediocampistas',cupo:5,roles:{sen:['MPC','MEX'],u21:['MED']}},
  {k:'EXT',n:'Extremos',cupo:4,roles:{sen:['EXT'],u21:['EXT']}},
@@ -24,10 +24,13 @@ function afGrupo(p,g,modo){
  return g.roles[set].map(k=>aff(p,set,k)).sort((a,b)=>b.pct-a.pct)[0];
 }
 
+/* Afinidad mínima del grupo (umbral propio o el general). */
+const umbralDe=(g,umbral=UMBRAL)=>g.umbral??umbral;
+
 function plantilla(players,modo='auto',umbral=UMBRAL,maxRoles=MAX_ROLES){
  const res=GRUPOS.map(g=>({g,items:[],faltan:0}));
  const pares=[];
- players.forEach((p,j)=>GRUPOS.forEach((g,k)=>{const a=afGrupo(p,g,modo);if(a.pct>=umbral)pares.push({p,j,k,a})}));
+ players.forEach((p,j)=>GRUPOS.forEach((g,k)=>{const a=afGrupo(p,g,modo);if(a.pct>=umbralDe(g,umbral))pares.push({p,j,k,a})}));
  pares.sort((x,y)=>y.a.pct-x.a.pct||x.p.name.localeCompare(y.p.name)||x.k-y.k);
  const usados=new Map();
  for(const x of pares){
@@ -45,4 +48,4 @@ function plantilla(players,modo='auto',umbral=UMBRAL,maxRoles=MAX_ROLES){
  return res;
 }
 
-export {UMBRAL,MAX_ROLES,GRUPOS,afGrupo,plantilla};
+export {UMBRAL,UMBRAL_ARQUERO,MAX_ROLES,GRUPOS,umbralDe,afGrupo,plantilla};

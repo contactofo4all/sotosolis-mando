@@ -3,7 +3,7 @@ import {$,esc} from '../util.js';
 import {CATF,R,SETN,SKL,aff,best,isSen,wear} from '../modelo.js';
 import {EDAD_VENTA,planEntrenamiento,proyeccion} from '../entrenamiento.js';
 import {S,U} from '../estado.js';
-import {GRUPOS,UMBRAL,MAX_ROLES,plantilla} from '../plantilla.js';
+import {GRUPOS,UMBRAL,UMBRAL_ARQUERO,MAX_ROLES,umbralDe,plantilla} from '../plantilla.js';
 
 /* ========== Render: Posiciones y Resistencia ========== */
 function matrix(players,set){
@@ -13,8 +13,8 @@ function matrix(players,set){
 }
 function tarjetaPlantilla(pl){
  const r=plantilla(pl,'sen'),n=r.reduce((t,x)=>t+x.items.length,0),tot=GRUPOS.reduce((t,g)=>t+g.cupo,0);
- return `<div class="card"><h3>Plantilla recomendada · ${n} de ${tot}</h3><p class="note" style="margin-top:0">${GRUPOS.map(g=>g.cupo+' '+g.n.toLowerCase()).join(', ')}. Solo entran jugadores con ${UMBRAL} % de afinidad o más (criterio propio) y cada uno puede aparecer hasta en ${MAX_ROLES} roles; si un rol no se completa, se indica cuántos faltan. Todos se miden con el estándar Senior, sin importar la edad.</p>
- <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px">${r.map(x=>`<div class="tile"><span style="color:var(--c);font-weight:700">${esc(x.g.n)} <span class="mu" style="font-weight:400">· ${x.g.cupo}</span></span>${x.items.map((it,i)=>`<div data-act="player" data-id="${it.p.id}" style="display:flex;justify-content:space-between;gap:6px;font-size:14px;cursor:pointer;padding:2px 0"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${i+1}. ${esc(it.p.name)}${x.g.k==='MED'?` <span class="mu">${esc(it.a.sh)}</span>`:''}${it.p.age<=21?` <span class="mu">${it.p.age} años</span>`:''}${it.otros.length?`<span class="mu" style="display:block;font-size:12px;white-space:normal">También en ${esc(it.otros.map(g=>g.n.toLowerCase()).join(', '))}</span>`:''}</span><b>${it.a.pct}%</b></div>`).join('')}${x.faltan?`<div class="note" style="margin:4px 0 0;color:var(--w)">${x.faltan>1?'Faltan':'Falta'} ${x.faltan} jugador${x.faltan>1?'es':''} con ${UMBRAL} % o más.</div>`:''}</div>`).join('')}</div></div>`;
+ return `<div class="card"><h3>Plantilla recomendada · ${n} de ${tot}</h3><p class="note" style="margin-top:0">${GRUPOS.map(g=>g.cupo+' '+g.n.toLowerCase()).join(', ')}. Solo entran jugadores con ${UMBRAL} % de afinidad o más (arqueros, ${UMBRAL_ARQUERO} % o más; criterio propio) y cada uno puede aparecer hasta en ${MAX_ROLES} roles; si un rol no se completa, se indica cuántos faltan. Todos se miden con el estándar Senior, sin importar la edad.</p>
+ <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px">${r.map(x=>`<div class="tile"><span style="color:var(--c);font-weight:700">${esc(x.g.n)} <span class="mu" style="font-weight:400">· ${x.g.cupo}</span></span>${x.items.map((it,i)=>`<div data-act="player" data-id="${it.p.id}" style="display:flex;justify-content:space-between;gap:6px;font-size:14px;cursor:pointer;padding:2px 0"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${i+1}. ${esc(it.p.name)}${x.g.k==='MED'?` <span class="mu">${esc(it.a.sh)}</span>`:''}${it.p.age<=21?` <span class="mu">${it.p.age} años</span>`:''}${it.otros.length?`<span class="mu" style="display:block;font-size:12px;white-space:normal">También en ${esc(it.otros.map(g=>g.n.toLowerCase()).join(', '))}</span>`:''}</span><b>${it.a.pct}%</b></div>`).join('')}${x.faltan?`<div class="note" style="margin:4px 0 0;color:var(--w)">${x.faltan>1?'Faltan':'Falta'} ${x.faltan} jugador${x.faltan>1?'es':''} con ${umbralDe(x.g)} % o más.</div>`:''}</div>`).join('')}</div></div>`;
 }
 function renderPos(){
  const el=$('#v-posiciones'),m=U.posMode;

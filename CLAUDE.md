@@ -156,7 +156,7 @@ Está en `nota()` (`analisis.js`), con los pesos en `NOTA_POS` y `NOTA_COMUN`. R
 
 ### Posiciones: plantilla recomendada (`js/plantilla.js`, sin DOM; pedido del usuario)
 - Cupos: 4 arqueros, 6 defensores, 5 mediocampistas (pases cortos o extremos, el mejor de los dos para el jugador), 4 extremos, 4 delanteros de pases cortos y 3 cabeceadores.
-- Cada jugador puede aparecer hasta en 2 roles (`MAX_ROLES`), nunca dos veces en el mismo; solo entran jugadores con afinidad ≥ 65 % (`UMBRAL`, criterio propio). Si un rol no se completa se muestra «Faltan N» (no se rellena por descarte).
+- Cada jugador puede aparecer hasta en 2 roles (`MAX_ROLES`), nunca dos veces en el mismo; solo entran jugadores con afinidad ≥ 65 % (`UMBRAL`); arqueros ≥ 60 % (`UMBRAL_ARQUERO`, pedido del usuario). Ambos son criterio propio. Si un rol no se completa se muestra «Faltan N» (no se rellena por descarte).
 - Reparto de mayor a menor afinidad; todos se miden con el estándar Senior (decisión del usuario), sin importar el modo elegido.
 
 ### Orientación de entrenamiento (`js/entrenamiento.js`, sin DOM; ficha y «Desarrollo de juveniles» en Posiciones)
