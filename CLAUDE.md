@@ -1,0 +1,110 @@
+# SOTOSOLIS F.C – Centro de mando táctico (ManagerZone)
+
+Contexto permanente del proyecto para Claude Code. Léelo completo antes de cambiar código.
+
+## Qué es
+
+App web **mobile-first** para administrar el club **SOTOSOLIS F.C** en ManagerZone (MZ). El dueño la usa sobre todo desde **Safari en iPhone** (vertical) y también desde el PC. Sirve para:
+
+1. Ver el plantel con tarjetas, fotos y habilidades (pelotitas 0–10).
+2. Calcular la afinidad de cada jugador con cada posición según benchmarks Senior y Sub-21.
+3. Aplicar la regla de resistencia (9 min por pelotita) y sugerir cambios.
+4. Recomendar combos de estilo y agresión según el nivel del rival (Teoría de Combos) y mostrar las contratácticas.
+5. Sugerir el XI ideal con 3 cambios programados.
+6. Llevar el historial de partidos y saber qué táctica rinde mejor contra cada rival.
+7. Analizar cada partido (tabla de estadísticas MZ, XML de táctica y eventos 2D): puntuar a cada jugador según su posición y acumular un historial por jugador.
+8. Seguir a los juveniles: qué habilidades subir para llegar al ideal Senior.
+
+**El usuario no programa.** La interfaz debe ser en español, clara y sin jerga técnica. Las explicaciones al usuario deben ser breves y formales.
+
+## Restricciones técnicas (no romper)
+
+- **Sin backend, sin build, sin Docker.** HTML + CSS + JavaScript puro. Si se divide en archivos, se usan módulos ES nativos (`<script type="module">`) cargados por ruta relativa; nada de bundlers.
+- Debe funcionar servido como sitio estático (GitHub Pages recomendado, HTTPS) y abrirse en iPhone con «Agregar a pantalla de inicio».
+- Persistencia: **IndexedDB** (base `sotosolis-mando`, store `kv`, claves `players`, `matches`, `analyses`, `set`). Respaldo con `localStorage` si IndexedDB falla. **No cambiar nombres de claves ni ids sin escribir una migración**: el usuario ya tiene datos guardados.
+- Exportar e importar el respaldo completo en `.json` (formato `{app:'sotosolis-mando', v:1, players, matches, analyses, set}`). Exportar el plantel en `.csv` con las 20 columnas exactas.
+- Safari iOS: `viewport-fit=cover` + `env(safe-area-inset-*)`, botones de 44 px como mínimo, inputs de 16 px (evitan el zoom), hojas modales deslizables.
+- Fotos de jugadores: recorte cuadrado a 256×256 en canvas, JPEG con calidad 0.75, guardadas como data URL dentro del jugador.
+- Tema oscuro deportivo: fondo pizarra `#0b1220`, verde `#10B981`, cian `#06B6D4` y amarillo `#facc15` para las pelotitas. Fuentes Barlow / Barlow Condensed.
+- Todo valor que venga de pegados, XML o JSON se escapa antes de insertarlo en HTML (`esc()`).
+
+## Estado actual
+
+`index.html` (unas 1300 líneas) contiene la app completa y funcional, con 5 pestañas: Plantel, Posiciones, Tácticas, Historial y Partidos, más una hoja de Ajustes. La primera vez que se abre carga los 53 jugadores y el partido de ejemplo vs Yerber FC. Hay código que solo existía para el entorno de artefactos de claude.ai (`window.claude.use('downloads')`) y que queda inactivo fuera de él; la exportación usa una descarga normal con `<a download>`.
+
+## Modelo de datos
+
+```js
+player   = { id, num, name, value, salary, age, temp, s:{ve,res,int,pa,rem,ca,at,ctrl,en,pl,bp}, exp, ef, t, photo, notes, pid }
+match    = { id, date, tourn, rival, tier:'mf'|'f'|'m'|'d', tname, form, atk, sty:'O'|'N'|'D', agg:'A'|'N'|'P', rtac, gf, gc, pos, shots, notes }
+analysis = { id, date, comp, teams:[{name, players:[stat], totalRaw, check, sum:{value,age,fouls,corners,sog,poss}}], mine:0|1,
+             ratings:{nombreNormalizado:valor}, raw:{hx,ax,he,ae}, tac:{home,away}, ev:{home:[evento],away:[evento]} }
+stat     = { num, name, po, min, gs, a, dis, gp, dg, dgp, ec, pas, pase, pasf, pasp, distpas, int, ent, ente, entf, entp, pos(seg), posp, dist, distpos, velpos, velcorr, cor, tl, pen, ta, tr, par }
+evento   = { min, type:'Save'|'Goal'|'Miss'|'Sub'|..., name, num, out?:{name,num} }
+```
+
+`teams[0]` es siempre el local. `mine` indica cuál es SOTOSOLIS F.C.
+
+## Reglas de juego (fuente: docs/referencias/)
+
+### Columnas de la «Plantilla Resumida» (extensión MZY), 20 en total
+`N° | Nombre | Valor | Sueldo | Edad | Temp | Ve | Res | In | Pa | Rem | Ca | At | Ctrl | En | PL | BP | Exp | EF | T`
+- T = suma de las 11 habilidades (validar cuadratura). EF va de 0 a 9 (alerta si es < 9).
+- Pegado desde MZ: 5 líneas por jugador (N°, Nombre, «1 547 013 USD», «21 162 USD», 16 números). También se acepta 1 línea por jugador separada por `\t`, `|` o `;`. Hay que limpiar `\u00A0`.
+
+### Benchmarks (ponderación = valor ideal; cada aporte se topa al 100%)
+Senior (edad > 21):
+- Arquero: At 10, In 10, Res 8, PL 7
+- Defensor: En 10, Res 9, In 9, PL 8, Ve 7
+- Medio (P. Cortos): En 9, Res 9, In 9, Ve 8, Ctrl 8, Pa 8
+- Medio (Extremos): PL 9, En 9, In 9, Res 9, Ctrl 8, Pa 7, Ve 7
+- Extremo: PL 10, Ve 9, In 9, Ctrl 9, Res 6
+- Delantero (P. Cortos): Rem 10, In 9, Ctrl 9, Pa 8, Ve 8, Res 7
+- Del. Cabeceador: Ca 10, Rem 10, Ctrl 9, In 9, Res 7, Ve 6
+
+Sub-21 (edad ≤ 21):
+- Arquero: At 10, Res 7, PL 6, In 5
+- Defensor: En 9, Res 9, Ve 7, PL 7, In 5
+- Medio: En 8, Res 8, PL 7, Ve 5, Ctrl 5, In 4, Pa 4
+- Extremo: PL 10, Ve 7, Res 7, Ctrl 7, In 4
+- Delantero (P. Cortos): Rem 9, Ve 8, Ctrl 8, Res 6, Pa 6, In 4
+- Del. Cabeceador: Ca 9, Rem 9, Ctrl 7, Res 6, Ve 5, In 5
+
+`afinidad = Σ min(skill/ideal, 1) × ideal / Σ ideal`. Se etiqueta como «Cálculo estimado».
+
+### Resistencia
+100% hasta el minuto `Res × 9`; después pierde 1 pelotita cada 9 minutos: `pérdida = floor((min − Res×9)/9)` si min > Res×9.
+
+### Teoría de Combos
+Estilo (Ofensivo 3, Normal 2, Defensivo 1) + Agresión (Agresivo 3, Normal 2, Pasivo 1). En una liga de 12: 1°–3° Muy Fuerte → N-P o D-N; 4°–6° Fuerte → O-P, N-N o D-A; 7°–9° Medio → O-N o N-A; 10°–12° Débil → O-A. Ligas de otro tamaño: cuartiles.
+
+### Contratácticas
+9 ofensivas y 9 defensivas, con las coordenadas de cada punto en `CT_ATT` / `CT_DEF` (dibujadas desde `docs/referencias/contratacticas-*.png`).
+
+### Tabla de estadísticas de partido MZ (31 columnas después de N° y Nombre)
+`Po, Min, Gs, A(asist.), Dis, G%, DG, DisG%, EC, Pas, PasE, PasF, Pas%, DistPas, Int, Ent, EntE, EntF, Ent%, Pos, Pos%, Dist, DistPos, VelPos, VelCorr, Cor, TL, Pen, A(amarillas), R(rojas), Par`
+- La columna 4 (A = asistencias) y la 29 (A = tarjetas amarillas) son distintas.
+- La fila «Equipo» separa los equipos y sirve para validar los totales.
+- Los nombres pueden traer acentos, Ș, CJK (梅霖德), etc.
+
+### Vista 2D del partido
+- `CopiarXML(local/visitante)` → `<SoccerTactics><Team tactics playstyle aggression/><Pos pos="goalie|normal" pid x y x1 y1 x2 y2 pt fk/>…`. Cancha de unos 210 × 330; y = 315 es el propio arco. La formación se deduce agrupando por `y` (umbral de 30).
+- **Observado:** los dos XML del partido de ejemplo traen los mismos 11 pid, así que el pid solo es confiable para el propio equipo. `tactics/playstyle/aggression` llegan como «null».
+- Eventos: líneas `86' Edmund Lewicki(9)↑ Amos Marchesani(17)↓`, `22' Gheorghe Ispir(11) Goal`, `7' Tomas Donovan(1) Save`, `53' X(19) Miss`. Cada columna corresponde a los eventos de los jugadores de ese equipo («Save» = atajada de su propio arquero). Se ignoran las líneas `null null null` y `preset60'[…]`.
+
+### Nota de rendimiento «Nota SS» (estimada, 0–10)
+Está en `nota()`. Ar: 6 + 0,3·Par − 0,9·GC + ajuste de Pas%. De: entradas ganadas, intercepciones, Pas%, goles y asistencias. Me: pases buenos, Pas%, intercepciones, entradas, asistencias, goles y DG. At: goles, asistencias, DG, pases y penalización por «volumen sin puntería». Tarjetas restan. Con menos de 45 min, la nota tiende a 6. **Pendiente de calibrar** contra el rating R oficial cuando haya más partidos.
+
+## Datos de prueba
+`samples/` tiene el plantel de 53 jugadores y el partido vs Yerber FC (estadísticas, ratings, XML local/visita y eventos). Cualquier cambio en un parser debe seguir procesando estos archivos con los mismos resultados:
+- 53 jugadores, todos con T cuadrado.
+- Yerber 1 – 2 SOTOSOLIS; validación de la fila Equipo OK en ambos equipos.
+- Formaciones: local 4-1-3-2, visita 4-2-1-3.
+- Atajadas por eventos: Donovan 16, Lung 13 (coincide con Par).
+- Cambios al 86': Marchesani y Festuccia (Res 7 → −2 pelotitas).
+
+## Convenciones
+- Interfaz y textos en español (Chile), formales y breves.
+- Los cálculos propios se marcan como «Cálculo estimado»; no presentarlos como datos oficiales de MZ.
+- No inventar datos: si algo no se puede deducir (por ejemplo, el pid de cada jugador), se pide al usuario que lo asigne.
+- Antes de modificar parsers o fórmulas, agregar o actualizar los tests (`node --test`).
