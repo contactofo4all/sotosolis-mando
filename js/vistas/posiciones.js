@@ -10,9 +10,11 @@ function matrix(players,set){
  const col=v=>v>=90?'rgba(16,185,129,.55)':v>=80?'rgba(16,185,129,.3)':v>=70?'rgba(250,204,21,.22)':v>=55?'rgba(245,158,11,.16)':'transparent';
  return `<div class="scroll"><table><thead><tr><th>Jugador</th>${keys.map(k=>`<th class="n">${R[set][k].s}</th>`).join('')}</tr></thead><tbody>${players.map(p=>{const rs=keys.map(k=>aff(p,set,k).pct),mx=Math.max(...rs);return `<tr data-act="player" data-id="${p.id}" style="cursor:pointer"><td>${esc(p.num)}. ${esc(p.name)}</td>${rs.map(v=>`<td class="n" style="background:${col(v)};${v===mx?'font-weight:700;color:#fff':''}">${v}</td>`).join('')}</tr>`}).join('')}</tbody></table></div>`;
 }
+/* Cantidad mínima recomendada por rol (pedido del usuario): 4 arqueros, 6 defensores, 5 medios, 4 extremos, 4 delanteros de pases cortos y 3 cabeceadores. */
+const CUPO={ARQ:4,DEF:6,MPC:5,MEX:5,MED:5,EXT:4,DPC:4,DCA:3};
 function topByRole(players,set){
- return Object.keys(R[set]).map(k=>{const top=players.map(p=>({p,a:aff(p,set,k)})).sort((a,b)=>b.a.pct-a.a.pct).slice(0,3);
-  return `<div class="tile"><span style="color:var(--c);font-weight:700">${R[set][k].n}</span>${top.map((x,i)=>`<div data-act="player" data-id="${x.p.id}" style="display:flex;justify-content:space-between;gap:6px;font-size:14px;cursor:pointer;padding:2px 0"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${i+1}. ${esc(x.p.name)}</span><b>${x.a.pct}%</b></div>`).join('')}</div>`}).join('');
+ return Object.keys(R[set]).map(k=>{const n=CUPO[k]||3,top=players.map(p=>({p,a:aff(p,set,k)})).sort((a,b)=>b.a.pct-a.a.pct).slice(0,n);
+  return `<div class="tile"><span style="color:var(--c);font-weight:700">${R[set][k].n} <span class="mu" style="font-weight:400">· ${n}</span></span>${top.map((x,i)=>`<div data-act="player" data-id="${x.p.id}" style="display:flex;justify-content:space-between;gap:6px;font-size:14px;cursor:pointer;padding:2px 0"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${i+1}. ${esc(x.p.name)}</span><b>${x.a.pct}%</b></div>`).join('')}${top.length<n?`<div class="note" style="margin:4px 0 0">Faltan ${n-top.length} en esta categoría.</div>`:''}</div>`}).join('');
 }
 function renderPos(){
  const el=$('#v-posiciones'),m=U.posMode;
@@ -26,7 +28,7 @@ function renderPos(){
  <div class="pills">${[['all','Todos'],['sen','Senior'],['u21','Sub-21'],['juv','Juveniles']].map(([k,l])=>`<button class="pill" data-act="poscat" data-v="${k}" aria-pressed="${U.posCat===k}">${l}</button>`).join('')}</div>
  ${blocks.map(([set,ps,t])=>ps.length?`<div class="card"><h3>Mejores por rol · ${esc(t)}</h3><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px">${topByRole(ps,set)}</div>
   <details style="margin-top:12px"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--c)">Matriz completa de afinidad (%)</summary>${matrix(ps,set)}</details></div>`:'').join('')}
- <p class="note" style="margin:-4px 2px 14px">Regla: cada habilidad aporta según su peso ideal, topada al 100% del benchmark; un exceso no compensa un déficit crítico. Toca un jugador para ver qué pelotitas le faltan.</p>
+ <p class="note" style="margin:-4px 2px 14px">Regla: cada habilidad aporta según su peso ideal, topada al 100% del benchmark; un exceso no compensa un déficit crítico. Cantidad recomendada por rol: 4 arqueros, 6 defensores, 5 medios, 4 extremos, 4 delanteros de pases cortos y 3 cabeceadores; un jugador puede aparecer en más de un rol. Toca un jugador para ver qué pelotitas le faltan.</p>
 
  <div class="card"><h3>Especialistas en balón parado</h3><p class="note" style="margin-top:0">Tiros libres y córners: BP, con desempate por Pa y Ctrl.</p>
  ${bpr.map((p,i)=>`<div class="rk" data-act="player" data-id="${p.id}" style="cursor:pointer"><span>${i+1}. ${esc(p.name)}</span><span class="dots">${Array.from({length:10},(_,j)=>`<i class="${j<p.s.bp?'on':''}"></i>`).join('')}</span><b style="text-align:right">${p.s.bp}</b></div>`).join('')}</div>
@@ -48,4 +50,4 @@ function resBlock(sen){
  ${critical.length?`<h3 style="margin-top:14px">Alertas de cambio (Res ≤ 7)</h3>${critical.map(p=>{const r=relief(p),b=best(p,'sen');return `<div class="mp"><b>${esc(p.name)}</b> <span class="chip w">Res ${p.s.res}</span><div style="font-size:14px;margin-top:4px">Cae desde el ${p.s.res*9}': −1 al ${p.s.res*9+9}', −${wear(p.s.res,90)} al 90'. Cambio sugerido entre ${p.s.res*9+9}' y ${Math.min(85,p.s.res*9+18)}'.${r?` Relevo: <b style="color:var(--g)">${esc(r.q.name)}</b> (${esc(b.n)} ${r.a.pct}%, Res ${r.q.s.res}).`:''}</div></div>`}).join('')}`:''}`;
 }
 
-export {matrix,topByRole,renderPos,resBlock};
+export {CUPO,matrix,topByRole,renderPos,resBlock};

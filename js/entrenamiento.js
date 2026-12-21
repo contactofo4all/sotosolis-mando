@@ -76,6 +76,13 @@ function techo(p){
  return {rango,hs:pot.hs||null,actual,top4:t4,restante,fuera:rango?actual>rango.max:false,por};
 }
 
+/* Color de la línea de cada habilidad: 'ok' (alcanzó el ideal de su rol), 'max' (llegó a su tope) o 'sube' (en proceso). */
+function estadoHab(p,k,ideal){
+ const v=p.s[k]||0;
+ if(ideal&&ideal[k]&&v>=ideal[k])return 'ok';
+ return esMax(p,k)?'max':'sube';
+}
+
 /* Plan de entrenamiento hacia el ideal Senior de su mejor rol. */
 function planEntrenamiento(p){
  const r=rank(p,'sen')[0],b=R.sen[r.k].b,pot=p.pot||{},tc=techo(p);
@@ -109,4 +116,4 @@ function proyeccion(p){
  return {tipo:'vender',rol:rol||null,anos,motivo:pot.s<3?`Entrena ${VELOCIDAD[pot.s].toLowerCase()} (${pot.s} estrella${pot.s>1?'s':''}): conviene desarrollarlo para venderlo a los ${EDAD_VENTA}.`:`Su potencial alto no es clave en ningún rol Senior: conviene desarrollarlo para venderlo a los ${EDAD_VENTA}.`};
 }
 
-export {NOMBRES,habDe,HP,VELOCIDAD,DECLINA,EDAD_DECLIVE,EDAD_VENTA,PESO_CLAVE,parsePotencial,emparejar,techo,planEntrenamiento,proyeccion};
+export {estadoHab,NOMBRES,habDe,HP,VELOCIDAD,DECLINA,EDAD_DECLIVE,EDAD_VENTA,PESO_CLAVE,parsePotencial,emparejar,techo,planEntrenamiento,proyeccion};

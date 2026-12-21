@@ -140,11 +140,15 @@ Está en `nota()` y **no se modifica**. Ar: 6 + 0,3·Par − 0,9·GC + ajuste de
 - Filas: Nota SS promedio, partidos, minutos, resultados, goles, asistencias, G+A por 90', remates a puerta, pases %, entradas %, entradas ganadas e intercepciones por 90', atajadas (si hay arquero), tarjetas (gana el menor) y tendencia; luego afinidad con su puesto y las habilidades del ideal de su posición (Ar→ARQ, De→DEF, Me→MPC o MED Sub-21, At→DPC).
 - ▲ marca el mejor valor solo si hay 2 o más valores y no son todos iguales.
 
+### Posiciones: cantidad por rol (pedido del usuario)
+- «Mejores por rol» muestra `CUPO`: 4 arqueros, 6 defensores, 5 medios (en cada tipo de medio), 4 extremos, 4 delanteros de pases cortos y 3 cabeceadores. Un jugador puede aparecer en más de un rol.
+
 ### Orientación de entrenamiento (`js/entrenamiento.js`, sin DOM; ficha y «Desarrollo de juveniles» en Posiciones)
 - Informe del ojeador: se pega la página «Perfiles de Jugadores» (`1. Nombre[H4 Hab,Hab] [L2 Hab,Hab] S1` + `id: …`); se une por pid o nombre y completa el pid si falta. Las habilidades al máximo (rojo) se marcan a mano en «Editar datos» (al copiar se pierde el color).
 - S = velocidad de entrenamiento (1 muy lento … 4 muy rápido).
 - Plan hacia el ideal Senior de su mejor rol: no recomienda habilidades al máximo ni Ve/Res desde los 30 años (declinan); orden H → resto → L, y dentro de cada grupo faltante × peso.
 - Techo estimado según el estudio de potencial entregado por el usuario (no oficial): el ojeador califica las 4 mejores habilidades; H4 suman 37–40 (con al menos un 10), H3 34–36, H2 ≤ 33 (hipótesis); ninguna habilidad no H supera a una H que llegó a su máximo.
+- Color de la línea de cada habilidad (`estadoHab`): verde si alcanza el ideal de su mejor rol, rojo si está marcada al máximo, amarillo si sigue en proceso (el verde tiene prioridad).
 - Proyección (≤ 21 años, criterio aprobado por el usuario): «Primer equipo» con velocidad 3–4 y al menos una H clave (ideal ≥ 8) en un rol Senior (primero su mejor rol); si no, «Para vender a los 21».
 
 ## Datos de prueba

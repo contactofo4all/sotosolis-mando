@@ -3,7 +3,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {seedPlayers} from '../js/datos.js';
 import {SK} from '../js/modelo.js';
-import {parsePotencial,emparejar,techo,planEntrenamiento,proyeccion,habDe} from '../js/entrenamiento.js';
+import {estadoHab,parsePotencial,emparejar,techo,planEntrenamiento,proyeccion,habDe} from '../js/entrenamiento.js';
 
 const PERFILES=`Perfiles de Jugadores
 1. Silviu Lung[H4 Atajando,Control de balón] [L2 Pases,Remates] S1
@@ -96,4 +96,14 @@ test('proyección: criterio aprobado para juveniles', ()=>{
  assert.equal(proyeccion({...soto,pot:{...soto.pot,h:['bp']}}).tipo,'vender');
  assert.equal(proyeccion({...soto,pot:null}).tipo,null);
  assert.equal(proyeccion(ps.find(p=>p.name==='Silviu Lung')),null);
+});
+
+test('estadoHab: verde si alcanza el ideal, rojo si llegó a su tope, amarillo si sigue subiendo', ()=>{
+ const p=jug({en:10,res:7,int:6,bp:3},25,{max:['res','bp','en']});
+ const ideal={en:10,res:9,int:9};
+ assert.equal(estadoHab(p,'en',ideal),'ok');   // alcanzó el ideal (aunque también esté al máximo)
+ assert.equal(estadoHab(p,'res',ideal),'max');
+ assert.equal(estadoHab(p,'int',ideal),'sube');
+ assert.equal(estadoHab(p,'bp',ideal),'max');   // fuera del rol, al máximo
+ assert.equal(estadoHab(p,'ve',ideal),'sube');
 });

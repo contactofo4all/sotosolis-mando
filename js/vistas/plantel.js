@@ -6,7 +6,7 @@ import {save} from '../almacen.js';
 import {POSN,escala,perfOf} from '../analisis.js';
 import {avatar,evolucion,radar,rolePitch} from '../graficos.js';
 import {porTactica,resumen} from '../historial-jugador.js';
-import {EDAD_DECLIVE,EDAD_VENTA,VELOCIDAD,emparejar,planEntrenamiento,proyeccion} from '../entrenamiento.js';
+import {estadoHab,EDAD_DECLIVE,EDAD_VENTA,VELOCIDAD,emparejar,planEntrenamiento,proyeccion} from '../entrenamiento.js';
 import {closeSheet,openSheet,render,toast} from '../ui.js';
 
 /* ========== Render: Plantel ========== */
@@ -43,8 +43,9 @@ function card(p,b){
  <div class="pc-h">${avatar(p,52)}<div class="pc-n"><b>${esc(p.num)}. ${esc(p.name)}</b><span>${p.age} años · T${esc(p.temp)}</span><span>${fmtM(p.value)} USD · ${fmtN(p.salary)}/sem</span></div>
  <div class="pc-r"><span class="ef ${p.ef<9?'bad':''}">EF ${p.ef}</span><span class="tt">T ${p.t}</span></div></div>
  <div class="pc-role"><span class="rn">${esc(b.n)}</span><span class="chip g">${b.pct}%</span><span class="chip">${SETN[b.set]}</span>${p.s.res<=7?`<span class="chip w">Res ${p.s.res} · cae al ${p.s.res*9}'</span>`:''}${bad?'<span class="chip r">Cuadratura T</span>':''}${p.s.bp>=5?'<span class="chip y">Esp. BP</span>':''}${chipProy(p)}</div>
- <div class="sk">${SK.map(k=>`<div><span class="mu">${SKL[k]}</span><span class="bar"><span style="width:${clamp(p.s[k],0,10)*10}%"></span></span><b${maxd(p,k)?' class="maxd" title="Al máximo"':''}>${p.s[k]}</b></div>`).join('')}</div></button>`;
+ <div class="sk">${SK.map(k=>{const e=estadoHab(p,k,R[b.set][b.k].b);return `<div><span class="mu">${SKL[k]}</span><span class="bar ${COLOR[e]}" title="${TITULO[e]}"><span style="width:${clamp(p.s[k],0,10)*10}%"></span></span><b${e==='max'?' class="maxd"':''}>${p.s[k]}</b></div>`}).join('')}</div></button>`;
 }
+const COLOR={ok:'g',max:'r',sube:''},TITULO={ok:'Alcanzó el ideal de su rol',max:'Llegó a su máximo',sube:'En proceso de subida'};
 const maxd=(p,k)=>Array.isArray(p.max)&&p.max.includes(k);
 const estrellas=n=>n?'★'.repeat(n)+'☆'.repeat(4-n):'–';
 function chipProy(p){
@@ -91,8 +92,8 @@ function openPlayer(id){
  <div class="row" style="margin:10px 0"><label class="sec" style="display:grid;place-items:center;border-radius:12px;min-height:44px;font-weight:600;cursor:pointer">Subir foto<input id="photoIn" type="file" accept="image/*" hidden></label>${p.photo?'<button data-act="photo-del">Quitar foto</button>':''}<button data-act="edit-p">Editar datos</button></div>
  <div class="g2" style="margin-bottom:12px"><div class="tile"><b>${fmtN(p.value)}</b><span>Valor USD</span></div><div class="tile"><b>${fmtN(p.salary)}</b><span>Sueldo semanal USD</span></div></div>
  <div class="card"><div class="sec-t" style="margin:0 0 6px"><h3 style="margin:0">Habilidades</h3><span class="note">línea cian = ideal ${esc(b.n)}</span></div>${radar(p,R[set][b.k].b)}
-  <div style="display:grid;gap:4px;margin-top:8px">${SK.map(k=>`<div style="display:grid;grid-template-columns:7.5em minmax(0,1fr) 1.5em;gap:8px;align-items:center;font-size:14px"><span>${SKN[k]}${etqPot(p,k)}</span><span class="dots${maxd(p,k)?' maxd':''}">${Array.from({length:10},(_,i)=>`<i class="${i<p.s[k]?'on':''}"></i>`).join('')}</span><b style="text-align:right"${maxd(p,k)?' class="maxd"':''}>${p.s[k]}</b></div>`).join('')}</div>
-  ${(p.max||[]).length||p.pot?'<p class="note" style="margin:6px 0 0">En rojo: habilidad al máximo (no sube más). H = potencial alto · L = potencial bajo, según el informe del ojeador.</p>':''}</div>
+  <div style="display:grid;gap:4px;margin-top:8px">${SK.map(k=>`<div style="display:grid;grid-template-columns:7.5em minmax(0,1fr) 1.5em;gap:8px;align-items:center;font-size:14px"><span>${SKN[k]}${etqPot(p,k)}</span><span class="dots ${({ok:'okd',max:'maxd',sube:''})[estadoHab(p,k,R[set][b.k].b)]}" title="${TITULO[estadoHab(p,k,R[set][b.k].b)]}">${Array.from({length:10},(_,i)=>`<i class="${i<p.s[k]?'on':''}"></i>`).join('')}</span><b style="text-align:right"${estadoHab(p,k,R[set][b.k].b)==='max'?' class="maxd"':''}>${p.s[k]}</b></div>`).join('')}</div>
+  <p class="note" style="margin:6px 0 0"><span style="color:var(--g)">Verde</span>: alcanzó el ideal de ${esc(b.n)} · <span style="color:var(--r)">Rojo</span>: llegó a su máximo · <span style="color:var(--y)">Amarillo</span>: en proceso de subida.${p.pot?' H = potencial alto · L = potencial bajo, según el informe del ojeador.':''}</p></div>
  <div class="card"><div class="sec-t" style="margin:0 0 8px"><h3 style="margin:0">Posiciones <span class="est">Cálculo estimado</span></h3></div>
   <div class="pills">${[['auto','Auto (edad)'],['sen','Estándar Senior'],['u21','Estándar Sub-21']].map(([k,l])=>`<button class="pill" data-act="pmode" data-v="${k}" aria-pressed="${U.pMode===k}">${l}</button>`).join('')}</div>
   <div class="g2" style="align-items:center"><div>${rolePitch(set,b.k)}</div><div><div class="mu" style="font-size:13px">Rol principal</div><div style="font-family:var(--hd);font-size:26px;color:var(--g)">${esc(b.n)}</div><div style="font-family:var(--hd);font-size:40px">${b.pct}%</div><div class="note">Benchmark ${SETN[set]}. Cada skill pondera según su valor ideal y se topa al 100%: un exceso no tapa un déficit.</div></div></div>
