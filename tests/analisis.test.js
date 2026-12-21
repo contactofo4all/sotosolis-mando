@@ -28,10 +28,32 @@ test('atajadas por eventos coinciden con Par', ()=>{
  assert.equal(an.ev.away.filter(e=>e.type==='Save').length,par(1));
 });
 
-test('Nota SS: valores actuales (cambiar solo si se recalibra la fórmula con autorización)', ()=>{
+test('Nota SS: valores de la fórmula recalibrada (diciembre de 2026, autorizada por el usuario)', ()=>{
  const ctx=anaCtx(an,1);
  const n=an.teams[1].players.filter(s=>s.min).map(s=>[s.name,nota(s,ctx)]);
- assert.deepEqual(n,[['S. Lung',9.8],['N. Șora',6.6],['T. Van Bever',4.9],['F. Hernández',10],['K. Kandal',6.2],['E. Mancini',8.5],['A. Marchesani',7.5],['F. Festuccia',6.6],['C. Rhodes',4.5],['C. Alberto Fierro',10],['D. Bran',5.5],['E. Lewicki',5.7],['R. Walters',5.6]]);
+ assert.deepEqual(n,[['S. Lung',9.4],['N. Șora',6.7],['T. Van Bever',6.5],['F. Hernández',9.8],['K. Kandal',7],['E. Mancini',9.4],['A. Marchesani',8.8],['F. Festuccia',7.5],['C. Rhodes',7.4],['C. Alberto Fierro',9.7],['D. Bran',7.3],['E. Lewicki',6.4],['R. Walters',6.2]]);
+});
+
+test('Nota SS: reglas de la recalibración', ()=>{
+ const ctx={gf:1,gc:1,dur:90,ev:[],oev:[]};
+ const base={num:5,name:'X',po:'Me',min:90,gs:0,a:0,dis:0,dg:0,ec:0,pas:0,pase:0,pasf:0,pasp:0,int:0,ent:0,ente:0,entf:0,ta:0,tr:0,par:0};
+ // base 6 para todos: un mediocampista sin acciones en un empate y sin goles recibidos queda en 6 menos lo recibido
+ assert.equal(nota(base,{...ctx,gc:0,gf:0}),6);
+ // 4 pases con 25 %: el ajuste se topa en −1 y pesa 4/15 → −0,27 (antes −2,67); el pase bueno suma 0,04
+ assert.equal(nota({...base,pas:4,pase:1,pasp:25},{...ctx,gc:0,gf:0}),5.8);
+ // gol en contra: −1,5
+ assert.equal(nota({...base,ec:1},{...ctx,gc:0,gf:0}),4.5);
+ // valla invicta del defensa (60' o más) y del arquero
+ assert.equal(nota({...base,po:'De'},{...ctx,gc:0,gf:0}),6.4);
+ assert.equal(nota({...base,po:'Ar'},{...ctx,gc:0,gf:0}),6.7);
+ // un gol de un suplente vale completo; sus acciones pesan según los minutos
+ assert.equal(nota({...base,min:10,gs:1},{...ctx,gc:0,gf:0}),7.5);
+ // goles recibidos en cancha según los eventos: el que entró después del gol no lo carga
+ const ev={...ctx,gc:1,gf:1,oev:[{min:20,type:'Goal'}],ev:[{min:70,type:'Sub',num:5,name:'X',out:{num:9,name:'Y'}}]};
+ assert.equal(nota({...base,po:'De',min:20},ev),6);
+ assert.equal(nota({...base,po:'De',num:9,name:'Y',min:70},ev),5.7);
+ // sobre 8,5 cada punto vale la mitad: 6 + 0,6 + 4,5 + 0,2 = 11,3 → 8,5 + 2,8 / 2 = 9,9
+ assert.equal(nota({...base,po:'At',gs:3,dis:3,dg:3},{...ctx,gc:0,gf:3}),9.9);
 });
 
 test('Nota SS: sin minutos no hay nota y siempre queda entre 0 y 10', ()=>{

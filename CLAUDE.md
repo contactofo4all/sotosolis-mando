@@ -104,7 +104,13 @@ Estilo (Ofensivo 3, Normal 2, Defensivo 1) + Agresión (Agresivo 3, Normal 2, Pa
 - Eventos: líneas `86' Edmund Lewicki(9)↑ Amos Marchesani(17)↓`, `22' Gheorghe Ispir(11) Goal`, `7' Tomas Donovan(1) Save`, `53' X(19) Miss`. Cada columna corresponde a los eventos de los jugadores de ese equipo («Save» = atajada de su propio arquero). Se ignoran las líneas `null null null` y `preset60'[…]`.
 
 ### Nota de rendimiento «Nota SS» (estimada, 0–10)
-Está en `nota()` y **no se modifica**. Ar: 6 + 0,3·Par − 0,9·GC + ajuste de Pas%. De: entradas ganadas, intercepciones, Pas%, goles y asistencias. Me: pases buenos, Pas%, intercepciones, entradas, asistencias, goles y DG. At: goles, asistencias, DG, pases y penalización por «volumen sin puntería». Tarjetas restan. Con menos de 45 min, la nota tiende a 6.
+Está en `nota()` (`analisis.js`), con los pesos en `NOTA_POS` y `NOTA_COMUN`. Recalibrada con autorización del usuario (diciembre de 2026); no se cambia sin consultarle.
+- Base 6 para todos. Las acciones repetidas (pases, entradas, intercepciones, remates, atajadas) se cuentan por cada 90 minutos (divisor mínimo 45) y pesan según los minutos jugados (completas desde 60').
+- Goles, asistencias, goles en contra (EC, −1,5), tarjetas (amarilla −0,5, roja −2) y resultado (victoria +0,2, derrota −0,2) valen completos.
+- Precisión de pases: entre −1 y +1, completa desde 15 pases; la mitad para arquero y delantero.
+- Goles recibidos con el jugador en cancha (eventos 2D; si faltan, proporcional a los minutos): arquero −0,6, defensa −0,3, mediocampista −0,1. Valla invicta desde 60': arquero +0,7, defensa +0,4.
+- Sobre 8,5 cada punto vale la mitad. TL (tiros libres) solo se muestra; Pen (penales) se omite por decisión del usuario. Distancia y velocidad no se usan.
+- La pestaña Partidos explica el cálculo («¿Cómo se calcula la Nota SS?»), armado con los mismos pesos.
 
 ### Nota del partido (decisión del usuario, dic. 2026)
 - La nota es solo la Nota SS (estadísticas del partido); no se intenta imitar el rating R de MZ. Se quitaron el campo de ratings R y la calibración (`js/calibracion.js`). Los `ratings` y `S.set.calib` que ya existan en los datos del usuario no se borran; simplemente no se usan. `escala()` está en `analisis.js`.
@@ -169,6 +175,7 @@ Tests en `tests/*.test.js` (`node --test`, sin dependencias). Mientras no exista
 
 ## Convenciones
 - Interfaz y textos en español (Chile), formales y breves.
+- Sin abreviaturas en la interfaz (pedido del usuario): nombres completos de habilidades, roles, columnas y resultados. Solo se mantienen las columnas originales de MZ donde se explica el formato que se pega (ayuda del importador y CSV).
 - Los cálculos propios se marcan como «Cálculo estimado»; no presentarlos como datos oficiales de MZ.
 - No inventar datos: si algo no se puede deducir (por ejemplo, el pid de cada jugador), se pide al usuario que lo asigne.
 - Antes de modificar parsers o fórmulas, agregar o actualizar los tests (`node --test`).

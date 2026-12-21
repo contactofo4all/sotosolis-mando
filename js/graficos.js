@@ -14,10 +14,10 @@ function radar(p,ref){
  const poly=f=>SK.map((k,i)=>pt(i,f(k)).map(x=>x.toFixed(1)).join(',')).join(' ');
  let g='';
  [2,4,6,8,10].forEach(v=>g+=`<polygon points="${poly(()=>v)}" fill="none" stroke="#2a3a55" stroke-width=".4"/>`);
- SK.forEach((k,i)=>{const [x,y]=pt(i,10);g+=`<line x1="50" y1="50" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#2a3a55" stroke-width=".4"/>`;const [lx,ly]=pt(i,12.4);g+=`<text x="${lx.toFixed(1)}" y="${(ly+1.8).toFixed(1)}" text-anchor="middle" font-size="5" fill="#97a8c0" font-family="Barlow,sans-serif">${SKL[k]} ${p.s[k]}</text>`});
+ SK.forEach((k,i)=>{const [x,y]=pt(i,10);g+=`<line x1="50" y1="50" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#2a3a55" stroke-width=".4"/>`;const [lx,ly]=pt(i,11.6);const an=lx>56?"start":lx<44?"end":"middle";g+=`<text x="${lx.toFixed(1)}" y="${(ly+1.8).toFixed(1)}" text-anchor="${an}" font-size="4.6" fill="#97a8c0" font-family="Barlow,sans-serif">${SKL[k]} ${p.s[k]}</text>`});
  if(ref)g+=`<polygon points="${poly(k=>ref[k]||0)}" fill="rgba(6,182,212,.10)" stroke="#06B6D4" stroke-width=".7" stroke-dasharray="2 1.5"/>`;
  g+=`<polygon points="${poly(k=>p.s[k])}" fill="rgba(16,185,129,.28)" stroke="#10B981" stroke-width="1"/>`;
- return `<svg class="radar" viewBox="-10 -6 120 112" role="img" aria-label="Radar de habilidades">${g}</svg>`;
+ return `<svg class="radar" viewBox="-24 -6 148 112" role="img" aria-label="Radar de habilidades">${g}</svg>`;
 }
 function fullPitch(inner){
  let st='';for(let i=0;i<6;i++)st+=`<rect x="3" y="${3+i*24}" width="94" height="12" fill="rgba(255,255,255,.035)"/>`;

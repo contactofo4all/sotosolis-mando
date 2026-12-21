@@ -31,7 +31,7 @@ function renderPos(){
   <details style="margin-top:6px"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--c)">Matriz completa de afinidad (%)</summary>${matrix(ps,set)}</details></div>`:'').join('')}
  <p class="note" style="margin:-4px 2px 14px">Regla: cada habilidad aporta según su peso ideal, topada al 100% del benchmark; un exceso no compensa un déficit crítico. Toca un jugador para ver qué pelotitas le faltan.</p>
 
- <div class="card"><h3>Especialistas en balón parado</h3><p class="note" style="margin-top:0">Tiros libres y córners: BP, con desempate por Pa y Ctrl.</p>
+ <div class="card"><h3>Especialistas en balón parado</h3><p class="note" style="margin-top:0">Tiros libres y córners: Balón parado, con desempate por Pases cortos y Control de balón.</p>
  ${bpr.map((p,i)=>`<div class="rk" data-act="player" data-id="${p.id}" style="cursor:pointer"><span>${i+1}. ${esc(p.name)}</span><span class="dots">${Array.from({length:10},(_,j)=>`<i class="${j<p.s.bp?'on':''}"></i>`).join('')}</span><b style="text-align:right">${p.s.bp}</b></div>`).join('')}</div>
 
  <div class="card"><h3>Resistencia: 9 minutos por pelotita</h3>
@@ -48,7 +48,7 @@ function resBlock(sen){
  const critical=sen.filter(p=>p.s.res<=7);
  const relief=p=>{const b=best(p,'sen');return S.players.filter(q=>q.id!==p.id&&q.s.res>p.s.res).map(q=>({q,a:aff(q,'sen',b.k)})).sort((x,y)=>y.a.pct-x.a.pct)[0]};
  return `<div class="scroll"><table><thead><tr><th>Senior</th><th class="n">Res</th><th class="n">Aguanta</th><th class="n">${m}'</th></tr></thead><tbody>${sen.map(p=>{const d=wear(p.s.res,m);return `<tr data-act="player" data-id="${p.id}" style="cursor:pointer"><td>${esc(p.name)}</td><td class="n">${p.s.res}</td><td class="n">${Math.min(90,p.s.res*9)}'</td><td class="n" style="font-weight:700;color:${d===0?'var(--g)':d===1?'var(--y)':'var(--r)'}">${d?'−'+d:'100%'}</td></tr>`}).join('')}</tbody></table></div>
- ${critical.length?`<h3 style="margin-top:14px">Alertas de cambio (Res ≤ 7)</h3>${critical.map(p=>{const r=relief(p),b=best(p,'sen');return `<div class="mp"><b>${esc(p.name)}</b> <span class="chip w">Res ${p.s.res}</span><div style="font-size:14px;margin-top:4px">Cae desde el ${p.s.res*9}': −1 al ${p.s.res*9+9}', −${wear(p.s.res,90)} al 90'. Cambio sugerido entre ${p.s.res*9+9}' y ${Math.min(85,p.s.res*9+18)}'.${r?` Relevo: <b style="color:var(--g)">${esc(r.q.name)}</b> (${esc(b.n)} ${r.a.pct}%, Res ${r.q.s.res}).`:''}</div></div>`}).join('')}`:''}`;
+ ${critical.length?`<h3 style="margin-top:14px">Alertas de cambio (Res ≤ 7)</h3>${critical.map(p=>{const r=relief(p),b=best(p,'sen');return `<div class="mp"><b>${esc(p.name)}</b> <span class="chip w">Resistencia ${p.s.res}</span><div style="font-size:14px;margin-top:4px">Cae desde el ${p.s.res*9}': −1 al ${p.s.res*9+9}', −${wear(p.s.res,90)} al 90'. Cambio sugerido entre ${p.s.res*9+9}' y ${Math.min(85,p.s.res*9+18)}'.${r?` Relevo: <b style="color:var(--g)">${esc(r.q.name)}</b> (${esc(b.n)} ${r.a.pct}%, Resistencia ${r.q.s.res}).`:''}</div></div>`}).join('')}`:''}`;
 }
 
 export {matrix,tarjetaPlantilla,renderPos,resBlock};

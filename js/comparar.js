@@ -6,7 +6,7 @@ const METRICAS=[
  {k:'prom',l:'Nota SS promedio',m:'alto'},
  {k:'pj',l:'Partidos',m:null},
  {k:'min',l:'Minutos',m:null},
- {k:'res',l:'Resultados',m:null,v:f=>`${f.v}V ${f.e}E ${f.d}D`},
+ {k:'res',l:'Resultados',m:null,v:f=>`${f.v} ganados · ${f.e} empatados · ${f.d} perdidos`},
  {k:'gs',l:'Goles',m:'alto'},
  {k:'a',l:'Asistencias',m:'alto'},
  {k:'ga90',l:"Goles + asistencias por 90'",m:'alto'},

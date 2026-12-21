@@ -4,7 +4,7 @@ import {wear} from '../modelo.js';
 import {S,U} from '../estado.js';
 import {applyRaw,matchPlayer,parseStats,parseTacXML} from '../parsers.js';
 import {save} from '../almacen.js';
-import {POSN,agg,alerts,anaCtx,escala,interp,nota,tags} from '../analisis.js';
+import {NOTA_COMUN,NOTA_POS,POSN,agg,alerts,anaCtx,escala,interp,nota,tags} from '../analisis.js';
 import {campoCompeticion,leerCompeticion} from './competicion.js';
 import {crearTactica,identificar} from '../tacticas-lib.js';
 import {fullPitch} from '../graficos.js';
@@ -68,10 +68,35 @@ function rankingJugadores(){
  if(!filas.length)return '<div class="empty">No hay jugadores con minutos en los partidos elegidos.</div>';
  const E=escala(),k=ORDEN[U.hjSort]?U.hjSort:'prom',pc=v=>v==null?'–':v+'%';
  const TD={sube:'↑',baja:'↓'};
- const cols=[['prom',E.corto],['pj','Partidos'],['min','Minutos'],['gs','Goles'],['a','Asist.'],['pasp','Pases %'],['entp','Entradas %'],['int','Intercep.']];
+ const cols=[['prom',E.corto],['pj','Partidos'],['min','Minutos'],['gs','Goles'],['a','Asistencias'],['pasp','Pases %'],['entp','Entradas %'],['int','Intercepciones']];
  const th=cols.map(([c,l])=>`<th class="n"><button class="hj-s" data-act="hj-sort" data-v="${c}" aria-pressed="${k===c}" aria-label="Ordenar por ${esc(ORDEN[c])}">${esc(l)}${k===c?' ▾':''}</button></th>`).join('');
  return `<div class="card"><p class="note" style="margin-top:0">Según ${esc(textoSeleccion(sel))} · ${filas.length} jugadores con minutos. ${esc(E.nombre)}: promedio por partido, <span class="est">Cálculo estimado</span>. ↑/↓: tendencia de los últimos 3 partidos (desde 4 partidos). Toca un jugador para ver su ficha.</p>
  <div class="scroll"><table><thead><tr><th>Jugador</th><th>Posición</th>${th}</tr></thead><tbody>${ordenar(filas,k).map(f=>`<tr class="hj-row" data-act="player" data-id="${f.p.id}"><td>${esc(f.p.num)}. ${esc(f.p.name)}${f.tend&&f.tend.dir!=='estable'?` <span class="hj-tend ${f.tend.dir}" title="Tendencia">${TD[f.tend.dir]}</span>`:''}</td><td>${esc(POSN[f.po]||f.po)}</td><td class="n"><span class="nota ${E.cls(f.prom)}" style="font-size:17px">${f.prom??'–'}</span></td><td class="n">${f.pj}</td><td class="n">${f.min}</td><td class="n">${f.gs}</td><td class="n">${f.a}</td><td class="n">${pc(f.pasp)}</td><td class="n">${pc(f.entp)}</td><td class="n">${f.int}</td></tr>`).join('')}</tbody></table></div></div>`;
+}
+/* Cómo se calcula la Nota SS: se arma con los mismos pesos que usa nota(), para que el texto no quede desactualizado. */
+function explicacionNota(){
+ const C=NOTA_COMUN,P=NOTA_POS,n=v=>String(v).replace('.',',');
+ return `<details class="card" style="margin:-4px 0 12px"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--c)">¿Cómo se calcula la Nota SS?</summary>
+ <p class="note" style="margin-top:4px">Nota de 0 a 10 calculada solo con las estadísticas de este partido. Es un cálculo propio, no la nota oficial de ManagerZone.</p>
+ <ul style="margin:6px 0;padding-left:20px;font-size:14px">
+ <li>Todos parten en 6 (cumplió).</li>
+ <li>Las acciones repetidas (pases, entradas, intercepciones, remates y atajadas) se cuentan por cada 90 minutos y pesan según los minutos jugados: completas desde el minuto ${C.minutosPesoCompleto}.</li>
+ <li>Goles, asistencias, goles en contra y tarjetas valen completos, aunque haya jugado poco.</li>
+ <li>Precisión de pases: suma o resta como máximo 1 punto, y cuenta completa desde ${C.pasesPesoCompleto} pases.</li>
+ <li>Goles recibidos mientras estaba en cancha: arquero −${n(P.Ar.recibido)}, defensa −${n(P.De.recibido)} y mediocampista −${n(P.Me.recibido)} por gol. Valla invicta jugando ${C.invictaMinutos} minutos o más: arquero +${n(P.Ar.invicta)} y defensa +${n(P.De.invicta)}.</li>
+ <li>Resultado del equipo: victoria +${n(C.victoria)} y derrota −${n(C.derrota)}. Gol en contra −${n(C.golEnContra)}, tarjeta amarilla −${n(C.amarilla)} y tarjeta roja −${n(C.roja)}.</li>
+ <li>Sobre ${n(C.techoSuave)}, cada punto vale la mitad, para que el 10 sea excepcional.</li></ul>
+ <div class="scroll"><table><thead><tr><th>Por cada 90 minutos</th><th class="n">Arquero</th><th class="n">Defensa</th><th class="n">Mediocampista</th><th class="n">Delantero</th></tr></thead><tbody>
+ <tr><td>Gol / asistencia</td>${['Ar','De','Me','At'].map(k=>`<td class="n">+${n(P[k].gol)} / +${n(P[k].asis)}</td>`).join('')}</tr>
+ <tr><td>Atajada</td><td class="n">+0,35</td><td class="n">–</td><td class="n">–</td><td class="n">–</td></tr>
+ <tr><td>Entrada ganada / perdida</td><td class="n">–</td><td class="n">+0,3 / −0,15</td><td class="n">+0,25 / −0,1</td><td class="n">+0,1 / –</td></tr>
+ <tr><td>Intercepción</td><td class="n">–</td><td class="n">+0,3</td><td class="n">+0,25</td><td class="n">+0,1</td></tr>
+ <tr><td>Pase bueno</td><td class="n">–</td><td class="n">–</td><td class="n">+0,04</td><td class="n">+0,03</td></tr>
+ <tr><td>Remate a puerta</td><td class="n">–</td><td class="n">–</td><td class="n">+0,2</td><td class="n">+0,2 (máximo +1,2)</td></tr>
+ <tr><td>Remate desviado</td><td class="n">–</td><td class="n">–</td><td class="n">–</td><td class="n">−0,1</td></tr>
+ <tr><td>No remató (45 minutos o más)</td><td class="n">–</td><td class="n">–</td><td class="n">–</td><td class="n">−0,4</td></tr>
+ <tr><td>Peso de la precisión de pases</td>${['Ar','De','Me','At'].map(k=>`<td class="n">${P[k].pasPeso===1?'completo':'la mitad'}</td>`).join('')}</tr>
+ </tbody></table></div></details>`;
 }
 function anaView(an){
  const mi=an.mine,me=an.teams[mi],op=an.teams[1-mi];
@@ -96,16 +121,16 @@ function anaView(an){
   <div class="row" style="margin-top:6px">${(m=>m?`<button class="sec" data-act="h-goto" data-id="${m.id}">Ver en historial</button>`:'<button class="sec" data-act="ana-hist">Registrar en historial</button>')(partidoDe(an,S.matches))}<button data-act="ana-raw">XML / eventos</button><button class="dng" data-act="ana-del" style="flex:0 1 130px">Eliminar</button></div></div>
  <div class="card"><div style="display:flex;justify-content:space-between;font-weight:700;margin-bottom:4px"><span style="color:var(--g)">${esc(me.name||S.set.club)}</span><span class="mu">${esc(opName)}</span></div>
   ${metrics.map(([l,a,b])=>{const t=(+a)+(+b)||1;return `<div class="cmp"><span class="lbl">${l}</span><b>${a}</b><div class="two"><span style="width:${a/t*100}%"></span><span style="width:${b/t*100}%"></span></div><b>${b}</b></div>`}).join('')}
-  ${sr?`<div class="scroll" style="margin-top:10px"><table><thead><tr><th>Resumen</th><th class="n">Valor</th><th class="n">Edad</th><th class="n">Faltas</th><th class="n">Córn.</th><th class="n">Disp. gol</th><th class="n">Pos.</th></tr></thead><tbody>${sr}</tbody></table></div>`:''}
+  ${sr?`<div class="scroll" style="margin-top:10px"><table><thead><tr><th>Resumen</th><th class="n">Valor</th><th class="n">Edad</th><th class="n">Faltas</th><th class="n">Córners</th><th class="n">Disparos a puerta</th><th class="n">Posesión</th></tr></thead><tbody>${sr}</tbody></table></div>`:''}
   <p class="note" style="margin-bottom:0">${me.check&&me.check.ok!=null?(me.check.ok?'Validación: ':'Atención: ')+esc(me.check.msg):''}</p></div>
  ${formCard(an)}${timelineCard(an)}
  <div class="sec-t"><h3 style="margin:0">Cómo jugó cada jugador</h3><span class="est">${E.nombre} · Cálculo estimado</span></div>
- <p class="note" style="margin:-4px 2px 10px">Nota SS de 0 a 10, calculada solo con las estadísticas de este partido y según la posición: arqueros por atajadas y goles recibidos; defensas por entradas ganadas, intercepciones y pases; mediocampistas por pases, recuperación y llegada; delanteros por goles, asistencias y remates a puerta.</p>
+ ${explicacionNota()}
  ${rows.map(({st,p,n},i)=>{const tg=tags(st),al=alerts(st,ctx),open=U.open[an.id+'-'+i];return `<div class="mp"><button class="mp-h" data-act="ana-toggle" data-k="${an.id}-${i}" aria-expanded="${!!open}">
   <span class="nota ${E.cls(n)}">${n??'–'}</span>
   <span style="flex:1"><b>${esc(st.num)}. ${esc(st.name)}</b> <span class="mu">${esc(POSN[st.po]||st.po)} · ${st.min} min</span><br>${tg.map(([t,c])=>`<span class="chip ${c}">${t}</span>`).join(' ')} ${al.map(a=>`<span class="chip w">${esc(a)}</span>`).join(' ')}${!p?'<span class="chip r">Sin cruce</span>':''}</span></button>
   ${open?`<ul>${interp(st,p,ctx).map(t=>`<li>${esc(t)}</li>`).join('')}</ul>
-  <div class="kv"><div>Goles / asistencias<b>${st.gs} / ${st.a}</b></div><div>Remates / a puerta<b>${st.dis} / ${st.dg}</b></div><div>Pases buenos<b>${st.pase}/${st.pas} · ${st.pasp}%</b></div><div>Entradas ganadas<b>${st.ente}/${st.ent} · ${st.entp}%</b></div><div>Intercepciones<b>${st.int}</b></div><div>Posesión<b>${st.posp}%</b></div><div>Distancia de pase<b>${st.distpas}</b></div><div>Atajadas<b>${st.par}</b></div><div>Distancia recorrida<b>${st.dist}</b></div><div>Tarjetas<b>${st.ta} amarilla${st.ta===1?'':'s'} · ${st.tr} roja${st.tr===1?'':'s'}</b></div></div>
+  <div class="kv"><div>Goles / asistencias<b>${st.gs} / ${st.a}</b></div><div>Remates / a puerta<b>${st.dis} / ${st.dg}</b></div><div>Pases buenos<b>${st.pase}/${st.pas} · ${st.pasp}%</b></div><div>Entradas ganadas<b>${st.ente}/${st.ent} · ${st.entp}%</b></div><div>Intercepciones<b>${st.int}</b></div><div>Posesión<b>${st.posp}%</b></div><div>Distancia de pase<b>${st.distpas}</b></div><div>Atajadas<b>${st.par}</b></div><div>Distancia recorrida<b>${st.dist}</b></div><div>Goles en contra<b>${st.ec||0}</b></div><div>Tiros libres ejecutados<b>${st.tl||0}</b></div><div>Tarjetas<b>${st.ta} amarilla${st.ta===1?'':'s'} · ${st.tr} roja${st.tr===1?'':'s'}</b></div></div>
   ${p?`<div class="row" style="margin-top:8px"><button data-act="player" data-id="${p.id}">Ver ficha de ${esc(p.name.split(' ')[0])}</button></div>`:''}`:''}</div>`}).join('')}
  ${op?`<div class="card"><h3>${esc(opName)} · scouting</h3><div class="scroll"><table><thead><tr><th>Jugador</th><th>Posición</th><th class="n">Minutos</th><th class="n">Goles</th><th class="n">Remates (a puerta)</th><th class="n">Pases %</th><th class="n">Entradas %</th><th class="n">Atajadas</th><th class="n">${E.corto}</th></tr></thead><tbody>${op.players.map(st=>{const c2=anaCtx(an,1-mi),n2=nota(st,c2);return `<tr><td>${esc(st.num)}. ${esc(st.name)}</td><td>${esc(POSN[st.po]||st.po)}</td><td class="n">${st.min}</td><td class="n">${st.gs}</td><td class="n">${st.dis} (${st.dg})</td><td class="n">${st.pasp}%</td><td class="n">${st.entp}%</td><td class="n">${st.par}</td><td class="n"><span class="nota ${E.cls(n2)}" style="font-size:17px">${n2??'–'}</span></td></tr>`}).join('')}</tbody></table></div>${op.check&&op.check.ok!=null?`<p class="note">${esc(op.check.msg)}</p>`:''}</div>`:''}
  ${an.xml?`<div class="card"><h3>Inspector XML</h3>${an.xml.ok?'':`<p style="color:var(--r)">${esc(an.xml.msg)}</p>`}<p class="note">${an.xml.total||0} etiquetas leídas. Si el esquema cambia, aquí ves qué contiene.</p><div class="scroll"><table><thead><tr><th>Etiqueta</th><th class="n">Cantidad</th><th>Atributos</th></tr></thead><tbody>${(an.xml.tags||[]).map(t=>`<tr><td>${esc(t.n)}</td><td class="n">${t.c}</td><td style="white-space:normal">${esc(t.a.join(', '))}</td></tr>`).join('')}</tbody></table></div>${an.xml.players&&an.xml.players.length?`<p class="note">Jugadores detectados en el XML: ${esc(an.xml.players.join(', '))}</p>`:''}</div>`:''}`;
@@ -209,7 +234,7 @@ function timelineCard(an){
  const h1=T.slice(0,3),h2=T.slice(3);ins.push(`Por tiempos: primer tiempo ${sum(h1.map(t=>t.a))} llegadas tuyas vs ${sum(h1.map(t=>t.b))} del rival; segundo tiempo ${sum(h2.map(t=>t.a))} vs ${sum(h2.map(t=>t.b))}.`);
  const late=mine.filter(e=>e.type==='Goal'&&e.min>=80);if(late.length)ins.push(`Gol${late.length>1?'es':''} en el cierre: ${late.map(e=>esc(e.name)+' al '+e.min+"'").join(', ')}.`);
  const subs=mine.filter(e=>e.type==='Sub');
- if(subs.length)ins.push('Cambios: '+subs.map(e=>{const p=S.players.find(q=>q.num===e.out.num&&norm(q.name)===norm(e.out.name))||matchPlayer({name:e.out.name,num:e.out.num});return `${e.min}' sale ${esc(e.out.name)}${p?` (Res ${p.s.res}, −${wear(p.s.res,e.min)} pelotita${wear(p.s.res,e.min)===1?'':'s'})`:''}, entra ${esc(e.name)}`}).join(' · ')+'.');
+ if(subs.length)ins.push('Cambios: '+subs.map(e=>{const p=S.players.find(q=>q.num===e.out.num&&norm(q.name)===norm(e.out.name))||matchPlayer({name:e.out.name,num:e.out.num});return `${e.min}' sale ${esc(e.out.name)}${p?` (Resistencia ${p.s.res}, −${wear(p.s.res,e.min)} pelotita${wear(p.s.res,e.min)===1?'':'s'})`:''}, entra ${esc(e.name)}`}).join(' · ')+'.');
  const all=[...mine.map(e=>({...e,me:1})),...opp.map(e=>({...e,me:0}))].sort((a,b)=>a.min-b.min);
  return `<div class="card"><h3>Dominio por tramos (eventos 2D)</h3>
  <p class="note" style="margin-top:0">Llegada = remate a puerta (atajada del arquero contrario o gol) + remate desviado.</p>

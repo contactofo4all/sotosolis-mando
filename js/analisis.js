@@ -5,16 +5,49 @@ import {S} from './estado.js';
 import {matchPlayer} from './parsers.js';
 import {identificar} from './tacticas-lib.js';
 
-/* ========== Evaluación de rendimiento por partido ========== */
+/* ========== Evaluación de rendimiento por partido ==========
+   Nota SS (cálculo estimado, 0–10), recalibrada con autorización del usuario (diciembre de 2026):
+   base 6 para todos; acciones repetidas por cada 90 minutos y con peso según los minutos jugados (completo desde 60');
+   goles, asistencias, goles en contra y tarjetas valen completos; sobre 8,5 cada punto vale la mitad. */
+const NOTA_POS={
+ Ar:{gol:1.5,asis:1,recibido:0.6,invicta:0.7,pasRef:60,pasDiv:40,pasPeso:0.5},
+ De:{gol:1.2,asis:0.8,recibido:0.3,invicta:0.4,pasRef:70,pasDiv:20,pasPeso:1},
+ Me:{gol:1.5,asis:1,recibido:0.1,invicta:0,pasRef:70,pasDiv:15,pasPeso:1},
+ At:{gol:1.5,asis:1,recibido:0,invicta:0,pasRef:60,pasDiv:30,pasPeso:0.5}
+};
+const NOTA_COMUN={golEnContra:1.5,amarilla:0.5,roja:2,victoria:0.2,derrota:0.2,minutosPesoCompleto:60,pasesPesoCompleto:15,invictaMinutos:60,techoSuave:8.5};
+/* Minuto de entrada y salida según los eventos 2D; null si no se puede saber. */
+function enCancha(st,ctx){
+ const ev=ctx.ev||[],igual=(e,p)=>!!e&&(e.num===p.num||e.name===p.name);
+ const entra=ev.find(e=>e.type==='Sub'&&igual(e,st)),sale=ev.find(e=>e.type==='Sub'&&igual(e.out,st));
+ if(entra)return [entra.min,ctx.dur];
+ if(sale)return [0,sale.min];
+ return st.min>=ctx.dur-2?[0,ctx.dur]:null;
+}
+/* Goles recibidos mientras el jugador estaba en cancha: por los eventos del rival o, si faltan, en proporción a sus minutos. */
+function golesRecibidosEnCancha(st,ctx){
+ const goles=(ctx.oev||[]).filter(e=>e.type==='Goal'),iv=enCancha(st,ctx);
+ if(iv&&goles.length===ctx.gc)return goles.filter(e=>e.min>=iv[0]&&e.min<=iv[1]).length;
+ return ctx.dur?ctx.gc*Math.min(st.min,ctx.dur)/ctx.dur:0;
+}
 function nota(st,ctx){
  if(!st.min)return null;
- let s;const pas=st.pas>=4;
- if(st.po==='Ar')s=6+0.3*st.par-0.9*ctx.gc+(st.pas>=5?(st.pasp-60)/40:0);
- else if(st.po==='De')s=4+st.ente*0.35+st.int*0.25+(pas?(st.pasp-60)/20:0)+st.gs*1.5+st.a-st.entf*0.1;
- else if(st.po==='Me')s=4+st.pase*0.08+(pas?(st.pasp-65)/15:0)+st.int*0.2+st.ente*0.25+st.a*1.2+st.gs*1.8+st.dg*0.2;
- else s=4+st.gs*2+st.a*1.2+st.dg*0.25+st.pase*0.05+(pas?(st.pasp-60)/30:0)+st.int*0.1-(st.dis>=5&&!st.gs?1:0)-(st.dis===0?0.5:0);
- s-=st.ta*0.5+st.tr*2;
- if(st.min<45)s=6+(s-6)*st.min/45;
+ const po=NOTA_POS[st.po]?st.po:'At',w=NOTA_POS[po],C=NOTA_COMUN;
+ const por90=90/Math.max(st.min,45),pesoMin=Math.min(1,st.min/C.minutosPesoCompleto);
+ const pases=st.pas>0?clamp((st.pasp-w.pasRef)/w.pasDiv,-1,1)*Math.min(1,st.pas/C.pasesPesoCompleto)*w.pasPeso:0;
+ const desviados=Math.max(0,st.dis-st.dg);
+ let acciones=0;
+ if(po==='Ar')acciones=0.35*st.par*por90;
+ else if(po==='De')acciones=(0.3*st.ente-0.15*st.entf+0.3*st.int)*por90;
+ else if(po==='Me')acciones=(0.04*st.pase+0.25*st.int+0.25*st.ente-0.1*st.entf+0.2*st.dg)*por90;
+ else acciones=(Math.min(0.2*st.dg,1.2)-0.1*desviados+0.03*st.pase+0.1*st.int+0.1*st.ente)*por90-(st.dis===0&&st.min>=45?0.4:0);
+ const recibidos=golesRecibidosEnCancha(st,ctx);
+ const hechos=w.gol*st.gs+w.asis*st.a-C.golEnContra*(st.ec||0)
+  -w.recibido*recibidos+(recibidos===0&&st.min>=C.invictaMinutos?w.invicta:0)
+  +(ctx.gf>ctx.gc?C.victoria:ctx.gf<ctx.gc?-C.derrota:0)
+  -C.amarilla*st.ta-C.roja*st.tr;
+ let s=6+pesoMin*(acciones+pases)+hechos;
+ if(s>C.techoSuave)s=C.techoSuave+(s-C.techoSuave)/2;
  return Math.round(clamp(s,0,10)*10)/10;
 }
 const POSN={Ar:'Arquero',De:'Defensa',Me:'Mediocampista',At:'Delantero'};
@@ -30,9 +63,9 @@ function tags(st){
 }
 function alerts(st,ctx){
  const a=[];
- if(st.pas>=5&&st.pasp<60)a.push(`Pas% ${st.pasp}% < 60%`);
- if(st.ent>=4&&st.entp<40)a.push(`Ent% ${st.entp}% < 40%`);
- if(st.posp>=25)a.push(`Pos% ${st.posp}% ≥ 25%`);
+ if(st.pas>=5&&st.pasp<60)a.push(`Pases acertados ${st.pasp} % (menos de 60 %)`);
+ if(st.ent>=4&&st.entp<40)a.push(`Entradas ganadas ${st.entp} % (menos de 40 %)`);
+ if(st.posp>=25)a.push(`Posesión ${st.posp} % (25 % o más)`);
  if(st.dis>=5&&!st.gs)a.push(`${st.dis} disparos sin gol`);
  if(st.min>0&&st.min<ctx.dur)a.push(st.min>=45?`Relevado al ${st.min}'`:`Suplente: jugó ${st.min}'`);
  if(st.ta)a.push('Amarilla');if(st.tr)a.push('Roja');
@@ -43,7 +76,7 @@ function interp(st,p,ctx){
  if(!p)return ['No se encontró en el plantel: revisa el nombre o el dorsal para cruzar sus habilidades.'];
  const s=p.s;
  if(st.min>0&&st.min<ctx.dur){
-  if(st.min>=45){const d=wear(s.res,st.min);o.push(`Relevado al ${st.min}'. Con Res ${s.res} mantiene el 100% hasta el ${s.res*9}'; al momento del cambio ${d>0?`había perdido ${d} pelotita${d>1?'s':''}`:'aún no perdía pelotitas'}.`)}
+  if(st.min>=45){const d=wear(s.res,st.min);o.push(`Relevado al ${st.min}'. Con Resistencia ${s.res} mantiene el 100% hasta el ${s.res*9}'; al momento del cambio ${d>0?`había perdido ${d} pelotita${d>1?'s':''}`:'aún no perdía pelotitas'}.`)}
   else o.push(`Ingresó desde la banca y jugó ${st.min}': muestra corta, la nota se acerca a 6.`);
  }
  const evs=ctx.ev||[];
@@ -54,25 +87,25 @@ function interp(st,p,ctx){
  const gl=evs.filter(e=>e.type==='Goal'&&e.num===st.num);if(gl.length)o.push(`Goles al ${gl.map(e=>e.min+"'").join(' y ')}.`);
  const mi=evs.filter(e=>e.type==='Miss'&&e.num===st.num);if(mi.length)o.push(`Remate desviado al ${mi.map(e=>e.min+"'").join(', ')}.`);
  if(st.po==='Ar'){const sv=evs.filter(e=>e.type==='Save'&&e.num===st.num);if(sv.length)o.push(`Atajadas: ${sv.filter(e=>e.min<=45).length} en el primer tiempo y ${sv.filter(e=>e.min>45).length} en el segundo (minutos ${sv.map(e=>e.min).join(', ')}).`)}
- if(st.po==='Ar'&&(st.par||ctx.gc))o.push(`${st.par} atajadas con At ${s.at}; recibió ${ctx.gc} gol${ctx.gc===1?'':'es'}.`);
+ if(st.po==='Ar'&&(st.par||ctx.gc))o.push(`${st.par} atajadas con Atajando ${s.at}; recibió ${ctx.gc} gol${ctx.gc===1?'':'es'}.`);
  if(st.pas>=5){
-  if(st.pasp<60)o.push(`Pases ${st.pase}/${st.pas} (${st.pasp}%), bajo para Pa ${s.pa} / PL ${s.pl}. DistPas ${st.distpas} m indica ${st.distpas>20?'búsqueda de envíos largos, más arriesgados':'pases cortos imprecisos'}.`);
-  else if(st.pasp>=80)o.push(`Pases seguros: ${st.pase}/${st.pas} (${st.pasp}%), coherente con Pa ${s.pa} y PL ${s.pl}.`);
+  if(st.pasp<60)o.push(`Pases ${st.pase}/${st.pas} (${st.pasp}%), bajo para Pases cortos ${s.pa} y Pases largos ${s.pl}. La distancia media de pase (${st.distpas} m) indica ${st.distpas>20?'búsqueda de envíos largos, más arriesgados':'pases cortos imprecisos'}.`);
+  else if(st.pasp>=80)o.push(`Pases seguros: ${st.pase}/${st.pas} (${st.pasp}%), coherente con Pases cortos ${s.pa} y Pases largos ${s.pl}.`);
  }
  if(st.ent>=3){
-  if(st.entp>=60)o.push(`Recuperación sólida: ${st.ente}/${st.ent} entradas (${st.entp}%) con En ${s.en}.`);
-  else if(st.entp<40)o.push(`Entradas ${st.ente}/${st.ent} (${st.entp}%): ${s.en>=8?'por debajo de lo esperado para su En '+s.en:'acorde a su En '+s.en+', no es su fuerte'}.`);
+  if(st.entp>=60)o.push(`Recuperación sólida: ${st.ente}/${st.ent} entradas (${st.entp}%) con Entradas ${s.en}.`);
+  else if(st.entp<40)o.push(`Entradas ${st.ente}/${st.ent} (${st.entp}%): ${s.en>=8?'por debajo de lo esperado para su nivel de Entradas ('+s.en+')':'acorde a su nivel de Entradas ('+s.en+'), no es su fuerte'}.`);
  }
- if(st.int>=6)o.push(`${st.int} intercepciones: lectura de juego respaldada por In ${s.int}.`);
+ if(st.int>=6)o.push(`${st.int} intercepciones: lectura de juego respaldada por Inteligencia ${s.int}.`);
  if(st.dis>0){
-  let t=`${st.gs}/${st.dis} remates (${st.dg} a puerta) con Rem ${s.rem} y Ca ${s.ca}.`;
+  let t=`${st.gs}/${st.dis} remates (${st.dg} a puerta) con Remates ${s.rem} y Cabezazos ${s.ca}.`;
   if(st.dis>=5&&!st.gs)t+=` Frenado por el arquero rival (${ctx.oppSaves} atajadas en total).`;
   if(st.gs>=2)t+=' Efectividad de goleador.';
   o.push(t);
  }
- if(st.posp>=25)o.push(`Absorbió ${st.posp}% de la posesión${st.dis===0?' sin rematar':''}; con PL ${s.pl} y Pa ${s.pa} distribuye más de lo que define.`);
- if(st.cor+st.tl>0)o.push(`Ejecutó ${st.cor} córner${st.cor===1?'':'s'} y ${st.tl} tiro${st.tl===1?'':'s'} libre${st.tl===1?'':'s'} (BP ${s.bp}).`);
- if(p.ef<9)o.push(`EF ${p.ef}: no estaba en forma óptima.`);
+ if(st.posp>=25)o.push(`Absorbió ${st.posp}% de la posesión${st.dis===0?' sin rematar':''}; con Pases largos ${s.pl} y Pases cortos ${s.pa} distribuye más de lo que define.`);
+ if(st.cor+st.tl>0)o.push(`Ejecutó ${st.cor} córner${st.cor===1?'':'s'} y ${st.tl} tiro${st.tl===1?'':'s'} libre${st.tl===1?'':'s'} (Balón parado ${s.bp}).`);
+ if(p.ef<9)o.push(`Estado físico ${p.ef}: no estaba en forma óptima.`);
  if(!o.length)o.push('Partido discreto, sin registros destacados en la tabla.');
  return o;
 }
@@ -104,4 +137,4 @@ function perfOf(p,ans=S.analyses){
 /* Escala de la nota que muestra la app (Nota SS, 0–10). */
 const escala=()=>({nombre:'Nota SS',corto:'Nota SS',hi:7.5,lo:6,cls:notaCls});
 
-export {tacDe,nota,notaCls,escala,POSN,tags,alerts,interp,anaCtx,agg,perfOf};
+export {NOTA_POS,NOTA_COMUN,golesRecibidosEnCancha,tacDe,nota,notaCls,escala,POSN,tags,alerts,interp,anaCtx,agg,perfOf};

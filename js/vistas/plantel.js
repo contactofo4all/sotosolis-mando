@@ -14,7 +14,7 @@ import {closeSheet,openSheet,render,toast} from '../ui.js';
 function renderPlantel(){
  const ps=S.players,el=$('#v-plantel'),c=f=>ps.filter(f).length;
  const vs=ps.map(p=>p.value).sort((a,b)=>b-a);
- const tiles=[['Todos',ps.length,''],['U23',c(p=>p.age<=23),''],['U21',c(p=>p.age<=21),''],['U18',c(p=>p.age<=18),''],['Valor total',fmtM(sum(vs)),'g'],['Top 16',fmtM(sum(vs.slice(0,16))),'c'],['Top 11',fmtM(sum(vs.slice(0,11))),'c'],['Sueldos / sem.',fmtM(sum(ps.map(p=>p.salary))),'']];
+ const tiles=[['Todos',ps.length,''],['Hasta 23 años',c(p=>p.age<=23),''],['Hasta 21 años',c(p=>p.age<=21),''],['Hasta 18 años',c(p=>p.age<=18),''],['Valor total',fmtM(sum(vs)),'g'],['16 más valiosos',fmtM(sum(vs.slice(0,16))),'c'],['11 más valiosos',fmtM(sum(vs.slice(0,11))),'c'],['Sueldos por semana',fmtM(sum(ps.map(p=>p.salary))),'']];
  const cats=[['all','Todos',ps.length],['sen','Senior',c(isSen)],['u21','Sub-21',c(isU21)],['juv','Juveniles',c(isJuv)]];
  el.innerHTML=`
  <div class="card"><div class="tiles">${tiles.map(([l,v,k])=>`<div class="tile ${k}"><b>${v}</b><span>${l}</span></div>`).join('')}</div></div>
@@ -41,9 +41,9 @@ function renderPlist(){
 function card(p,b){
  const bad=total(p)!==p.t;
  return `<button class="pc" data-act="player" data-id="${p.id}">
- <div class="pc-h">${avatar(p,52)}<div class="pc-n"><b>${esc(p.num)}. ${esc(p.name)}</b><span>${p.age} años · T${esc(p.temp)}</span><span>${fmtM(p.value)} USD · ${fmtN(p.salary)}/sem</span></div>
- <div class="pc-r"><span class="ef ${p.ef<9?'bad':''}">EF ${p.ef}</span><span class="tt">T ${p.t}</span></div></div>
- <div class="pc-role"><span class="rn">${esc(b.n)}</span><span class="chip g">${b.pct}%</span><span class="chip">${SETN[b.set]}</span>${p.s.res<=7?`<span class="chip w">Res ${p.s.res} · cae al ${p.s.res*9}'</span>`:''}${bad?'<span class="chip r">Cuadratura T</span>':''}${p.s.bp>=5?'<span class="chip y">Esp. BP</span>':''}${chipProy(p)}</div>
+ <div class="pc-h">${avatar(p,52)}<div class="pc-n"><b>${esc(p.num)}. ${esc(p.name)}</b><span>${p.age} años · Temporada ${esc(p.temp)}</span><span>${fmtM(p.value)} USD · ${fmtN(p.salary)} por semana</span></div>
+ <div class="pc-r"><span class="ef ${p.ef<9?'bad':''}">Estado físico ${p.ef}</span><span class="tt">Total ${p.t}</span></div></div>
+ <div class="pc-role"><span class="rn">${esc(b.n)}</span><span class="chip g">${b.pct}%</span><span class="chip">${SETN[b.set]}</span>${p.s.res<=7?`<span class="chip w">Resistencia ${p.s.res} · baja desde el minuto ${p.s.res*9}</span>`:''}${bad?'<span class="chip r">El total no cuadra</span>':''}${p.s.bp>=5?'<span class="chip y">Especialista en balón parado</span>':''}${chipProy(p)}</div>
  <div class="sk">${SK.map(k=>{const e=estadoHab(p,k,R[b.set][b.k].b);return `<div><span class="mu">${SKL[k]}</span><span class="bar ${COLOR[e]}" title="${TITULO[e]}"><span style="width:${clamp(p.s[k],0,10)*10}%"></span></span><b${e==='max'?' class="maxd"':''}>${p.s[k]}</b></div>`}).join('')}</div></button>`;
 }
 const COLOR={ok:'g',max:'r',sube:''},TITULO={ok:'Alcanzó el ideal de su rol',max:'Llegó a su máximo',sube:'En proceso de subida'};
@@ -61,20 +61,20 @@ function historialJugador(perf,E){
  const h=resumen(perf),pc=v=>v==null?'–':v+'%';
  const tend=h.tend?`<p style="margin:8px 0 0">Tendencia: <span class="hj-tend ${h.tend.dir}">${TEND[h.tend.dir]}</span> <span class="note">(últimos 3: ${h.tend.rec} · anteriores: ${h.tend.ant})</span></p>`:`<p class="note" style="margin:8px 0 0">La tendencia se calcula desde 4 partidos con puntaje.</p>`;
  const ar=h.po==='Ar';
- return `<div class="tiles"><div class="tile"><b>${h.pj}</b><span>Partidos</span></div><div class="tile"><b>${h.min}'</b><span>Minutos</span></div><div class="tile g"><b>${h.prom??'–'}</b><span>${esc(E.corto)} prom.</span></div><div class="tile"><b>${h.mejor??'–'}</b><span>Mejor nota</span></div></div>
- <div class="kv"><div>Resultados<b>${h.v}V ${h.e}E ${h.d}D</b></div><div>Goles<b>${h.gs}</b></div><div>Asist.<b>${h.a}</b></div><div>Remates<b>${h.dg}/${h.dis}</b></div>
+ return `<div class="tiles"><div class="tile"><b>${h.pj}</b><span>Partidos</span></div><div class="tile"><b>${h.min}'</b><span>Minutos</span></div><div class="tile g"><b>${h.prom??'–'}</b><span>${esc(E.corto)} promedio</span></div><div class="tile"><b>${h.mejor??'–'}</b><span>Mejor nota</span></div></div>
+ <div class="kv"><div>Resultados<b>${h.v} ganados · ${h.e} empatados · ${h.d} perdidos</b></div><div>Goles<b>${h.gs}</b></div><div>Asistencias<b>${h.a}</b></div><div>Remates<b>${h.dg}/${h.dis}</b></div>
  <div>Pases<b>${pc(h.pasp)}</b></div><div>Entradas<b>${pc(h.entp)}</b></div><div>Intercepciones<b>${h.int}</b></div><div>${ar?'Atajadas<b>'+h.par:'Tarjetas<b>'+(h.ta+h.tr)}</b></div></div>
  <p class="note" style="margin:8px 0 0">Por 90': goles ${p90(h.g90)} · asistencias ${p90(h.a90)} · intercepciones ${p90(h.int90)} · entradas ganadas ${p90(h.ente90)}${h.min<90?' (desde 90 minutos jugados)':''}.</p>
  ${tend}
  ${evolucion(perf,E)}
  ${tablaTacticas(perf,E)}
- <div class="scroll"><table><thead><tr><th>Fecha</th><th>Rival</th><th>Resultado</th><th>Posición</th><th class="n">Minutos</th><th class="n">${esc(E.corto)}</th></tr></thead><tbody>${perf.map(x=>`<tr><td>${fmtD(x.an.date)}</td><td>${esc(x.opp)}</td><td>${x.res} ${x.gf}-${x.gc}</td><td>${esc(POSN[x.st.po]||x.st.po)}</td><td class="n">${x.st.min}</td><td class="n"><span class="nota ${E.cls(x.n)}" style="font-size:17px">${x.n??'–'}</span></td></tr>`).join('')}</tbody></table></div>`;
+ <div class="scroll"><table><thead><tr><th>Fecha</th><th>Rival</th><th>Resultado</th><th>Posición</th><th class="n">Minutos</th><th class="n">${esc(E.corto)}</th></tr></thead><tbody>${perf.map(x=>`<tr><td>${fmtD(x.an.date)}</td><td>${esc(x.opp)}</td><td>${({V:'Ganado',E:'Empate',D:'Perdido'})[x.res]||''} ${x.gf}-${x.gc}</td><td>${esc(POSN[x.st.po]||x.st.po)}</td><td class="n">${x.st.min}</td><td class="n"><span class="nota ${E.cls(x.n)}" style="font-size:17px">${x.n??'–'}</span></td></tr>`).join('')}</tbody></table></div>`;
 }
 
 function tablaTacticas(perf,E){
  const t=porTactica(perf);
  if(!t.length||(t.length===1&&t[0].k==='Sin XML'))return '';
- return `<h3 style="font-size:17px;margin:12px 0 4px">Según la táctica del equipo</h3><div class="scroll"><table><thead><tr><th>Táctica</th><th class="n">Partidos</th><th class="n">Minutos</th><th class="n">Resultados</th><th class="n">${esc(E.corto)} prom.</th></tr></thead><tbody>${t.map(r=>`<tr><td>${esc(r.k)}</td><td class="n">${r.pj}</td><td class="n">${r.min}</td><td class="n">${r.v}V ${r.e}E ${r.d}D</td><td class="n"><span class="nota ${E.cls(r.prom)}" style="font-size:17px">${r.prom??'–'}</span></td></tr>`).join('')}</tbody></table></div>
+ return `<h3 style="font-size:17px;margin:12px 0 4px">Según la táctica del equipo</h3><div class="scroll"><table><thead><tr><th>Táctica</th><th class="n">Partidos</th><th class="n">Minutos</th><th class="n">Resultados</th><th class="n">${esc(E.corto)} promedio</th></tr></thead><tbody>${t.map(r=>`<tr><td>${esc(r.k)}</td><td class="n">${r.pj}</td><td class="n">${r.min}</td><td class="n">${r.v} ganados · ${r.e} empatados · ${r.d} perdidos</td><td class="n"><span class="nota ${E.cls(r.prom)}" style="font-size:17px">${r.prom??'–'}</span></td></tr>`).join('')}</tbody></table></div>
  <p class="note" style="margin:4px 0 0">Con pocos partidos por táctica, la diferencia puede deberse al rival y no a la táctica.</p>`;
 }
 
@@ -88,8 +88,8 @@ function openPlayer(id){
  const verdict=avg==null?'Sin partidos analizados todavía.':nn.length<3?`Promedio ${avg} en ${nn.length} partido${nn.length>1?'s':''}: muestra insuficiente (mínimo 3).`:avg>=E.hi?`Rendimiento alto: ${avg} en ${nn.length} partidos.`:avg>=E.lo?`Cumple: ${avg} en ${nn.length} partidos.`:`Rendimiento bajo: ${avg} en ${nn.length} partidos. Evaluar rol o reemplazo.`;
  openSheet(`
  <div style="display:flex;gap:14px;align-items:center;margin-top:6px">${avatar(p,88)}
-  <div style="flex:1"><h2>${esc(p.num)}. ${esc(p.name)}</h2><div class="mu">${p.age} años · Temporada ${esc(p.temp)} · Exp ${p.exp}${p.pid?' · ID '+esc(p.pid):''}</div>
-  <div class="row" style="margin-top:6px;gap:6px"><span class="ef ${p.ef<9?'bad':''}" style="flex:none">EF ${p.ef}${p.ef<9?' · fuera de forma':''}</span><span class="chip y" style="flex:none">T ${p.t}${total(p)!==p.t?' ≠ '+total(p):''}</span></div></div></div>
+  <div style="flex:1"><h2>${esc(p.num)}. ${esc(p.name)}</h2><div class="mu">${p.age} años · Temporada ${esc(p.temp)} · Experiencia ${p.exp}${p.pid?' · ID '+esc(p.pid):''}</div>
+  <div class="row" style="margin-top:6px;gap:6px"><span class="ef ${p.ef<9?'bad':''}" style="flex:none">Estado físico ${p.ef}${p.ef<9?' · fuera de forma':''}</span><span class="chip y" style="flex:none">Total ${p.t}${total(p)!==p.t?' (la suma da '+total(p)+')':''}</span></div></div></div>
  <div class="row" style="margin:10px 0"><label class="sec" style="display:grid;place-items:center;border-radius:12px;min-height:44px;font-weight:600;cursor:pointer">Subir foto<input id="photoIn" type="file" accept="image/*" hidden></label>${p.photo?'<button data-act="photo-del">Quitar foto</button>':''}<button data-act="edit-p">Editar datos</button></div>
  <div class="g2" style="margin-bottom:12px"><div class="tile"><b>${fmtN(p.value)}</b><span>Valor USD</span></div><div class="tile"><b>${fmtN(p.salary)}</b><span>Sueldo semanal USD</span></div></div>
  <div class="card"><div class="sec-t" style="margin:0 0 6px"><h3 style="margin:0">Habilidades</h3><span class="note">línea cian = ideal ${esc(b.n)}</span></div>${radar(p,R[set][b.k].b)}
@@ -104,7 +104,7 @@ function openPlayer(id){
   <label class="f">Minuto: <b id="wm2v">${U.wm}'</b><input id="wm2" type="range" min="0" max="90" step="1" value="${U.wm}"></label>
   <div id="wearOut">${wearBlock(p,b)}</div></div>
  <div class="card"><h3>Rendimiento en partidos <span class="est">Cálculo estimado</span></h3><p class="note" style="margin-top:0">Según ${esc(textoSeleccion(sel))}. Se cambia en Partidos → «Por jugador».</p><p style="margin-top:0">${esc(verdict)}</p>${perf.length?historialJugador(perf,E)+`<button data-act="cmp-from" data-id="${p.id}" data-v="${esc(resumen(perf).po)}" style="width:100%;margin-top:10px">Comparar con otros jugadores</button>`:''}</div>
- <div class="card"><h3>Indicadores</h3><div class="kv"><div>Exp<b>${p.exp}</b></div><div>EF<b>${p.ef}</b></div><div>BP<b>${p.s.bp}</b></div><div>Rank BP<b>#${bpRank}</b></div></div>
+ <div class="card"><h3>Indicadores</h3><div class="kv"><div>Experiencia<b>${p.exp}</b></div><div>Estado físico<b>${p.ef}</b></div><div>Balón parado<b>${p.s.bp}</b></div><div>Puesto en balón parado<b>#${bpRank}</b></div></div>
   ${p.s.bp>=5?'<p style="margin:8px 0 0"><span class="chip y">Especialista en balón parado del club</span></p>':''}
   <label class="f" style="margin-top:10px">Notas personales<textarea id="pnotes" placeholder="Observaciones, plan de entrenamiento, ofertas…" style="font-family:inherit">${esc(p.notes||'')}</textarea></label></div>
  <button class="dng" data-act="del-p" style="width:100%">Eliminar jugador</button>`);
@@ -138,10 +138,10 @@ function editForm(p){
  <form id="pform" data-id="${isNew?'':p.id}">
  <div class="g3"><label class="f">N°<input id="e_num" inputmode="numeric" value="${esc(p.num)}"></label><label class="f" style="grid-column:span 2">Nombre<input id="e_name" value="${esc(p.name)}" required></label></div>
  <div class="g2" style="margin-top:8px"><label class="f">Valor USD<input id="e_value" inputmode="numeric" value="${p.value}"></label><label class="f">Sueldo USD<input id="e_salary" inputmode="numeric" value="${p.salary}"></label></div>
- <div class="g3" style="margin-top:8px"><label class="f">Edad<input id="e_age" inputmode="numeric" value="${p.age}"></label><label class="f">Temp<input id="e_temp" inputmode="numeric" value="${esc(p.temp)}"></label><label class="f">Exp<input id="e_exp" inputmode="numeric" value="${p.exp}"></label></div>
+ <div class="g3" style="margin-top:8px"><label class="f">Edad<input id="e_age" inputmode="numeric" value="${p.age}"></label><label class="f">Temporada<input id="e_temp" inputmode="numeric" value="${esc(p.temp)}"></label><label class="f">Experiencia<input id="e_exp" inputmode="numeric" value="${p.exp}"></label></div>
  <label class="f" style="margin-top:8px">ID ManagerZone (pid)<input id="e_pid" inputmode="numeric" value="${esc(p.pid||'')}" placeholder="Opcional: une el jugador con los XML"></label>
  <h3 style="margin-top:14px">Habilidades (0–10)</h3>
- <div class="g3">${SK.map(k=>`<label class="f">${SKN[k]}<input id="e_${k}" type="number" min="0" max="10" inputmode="numeric" value="${p.s[k]}"></label>`).join('')}<label class="f">EF (0–9)<input id="e_ef" type="number" min="0" max="9" inputmode="numeric" value="${p.ef}"></label></div>
+ <div class="g3">${SK.map(k=>`<label class="f">${SKN[k]}<input id="e_${k}" type="number" min="0" max="10" inputmode="numeric" value="${p.s[k]}"></label>`).join('')}<label class="f">Estado físico (0–9)<input id="e_ef" type="number" min="0" max="9" inputmode="numeric" value="${p.ef}"></label></div>
  <p class="note">T se calcula sumando las 11 habilidades.</p>
  ${potForm(p)}
  <button class="pri" type="submit" style="width:100%">Guardar</button></form>`);
@@ -211,7 +211,7 @@ function renderImpPreview(){
  $('#impOut').innerHTML=`<div class="card" style="margin-top:12px"><div class="tiles"><div class="tile g"><b>${r.out.length}</b><span>Detectados</span></div><div class="tile c"><b>${rows.length-nNew}</b><span>Actualizados</span></div><div class="tile"><b>${nNew}</b><span>Nuevos</span></div><div class="tile"><b>${bajas.length}</b><span>Bajas</span></div></div>
  ${r.errs.length?`<div style="margin-top:10px"><b style="color:var(--r)">Errores de cuadratura o lectura</b><ul style="margin:4px 0;padding-left:18px;font-size:14px">${r.errs.map(e=>`<li>${esc(e)}</li>`).join('')}</ul></div>`:'<p style="margin:10px 0 0;color:var(--g)">Sin errores: todas las sumas cuadran con T.</p>'}
  ${bajas.length?`<p class="note">Bajas (en la app pero no en el pegado): ${bajas.map(p=>esc(p.name)).join(', ')}</p>`:''}</div>
- ${r.out.length?`<div class="scroll card" style="padding:6px"><table><thead><tr><th>Estado</th><th>N°</th><th>Nombre</th><th class="n">Edad</th><th class="n">T</th><th class="n">EF</th><th class="n">Valor</th></tr></thead><tbody>${rows.map(({p,m})=>`<tr><td>${m?'<span class="chip c">Actualiza</span>':'<span class="chip g">Nuevo</span>'}</td><td>${p.num}</td><td>${esc(p.name)}</td><td class="n">${p.age}</td><td class="n" style="${total(p)!==p.t?'color:var(--r)':''}">${p.t}</td><td class="n">${p.ef}</td><td class="n">${fmtM(p.value)}</td></tr>`).join('')}</tbody></table></div>
+ ${r.out.length?`<div class="scroll card" style="padding:6px"><table><thead><tr><th>Estado</th><th>N°</th><th>Nombre</th><th class="n">Edad</th><th class="n">Total</th><th class="n">Estado físico</th><th class="n">Valor</th></tr></thead><tbody>${rows.map(({p,m})=>`<tr><td>${m?'<span class="chip c">Actualiza</span>':'<span class="chip g">Nuevo</span>'}</td><td>${p.num}</td><td>${esc(p.name)}</td><td class="n">${p.age}</td><td class="n" style="${total(p)!==p.t?'color:var(--r)':''}">${p.t}</td><td class="n">${p.ef}</td><td class="n">${fmtM(p.value)}</td></tr>`).join('')}</tbody></table></div>
  <fieldset class="card" style="margin:0 0 10px"><legend class="note">Modo de guardado</legend>
  <label style="display:flex;gap:10px;align-items:flex-start;padding:6px 0"><input type="radio" name="impMode" value="sync" checked style="width:22px;min-height:22px;margin-top:2px"><span><b>Actualizar / Sincronizar</b> (recomendado): actualiza habilidades, edad, valor, sueldo y EF; conserva fotos, notas y configuración.</span></label>
  <label style="display:flex;gap:10px;align-items:flex-start;padding:6px 0"><input type="radio" name="impMode" value="add" style="width:22px;min-height:22px;margin-top:2px"><span><b>Agregar</b> solo los nuevos, sin tocar los existentes.</span></label>

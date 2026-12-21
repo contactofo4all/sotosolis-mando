@@ -34,7 +34,7 @@ function cambioFiltro(t){
 function tarjetaSeleccion(){
  const s=seleccionActual(),usados=new Set(s.ans.map(a=>a.id));
  if(!s.disponibles.length)return '<div class="empty">No hay partidos analizados con estos filtros.</div>';
- const fila=a=>{const me=a.teams[a.mine],op=a.teams[1-a.mine],gf=sum(me.players.map(p=>p.gs)),gc=op?sum(op.players.map(p=>p.gs)):0,r=gf>gc?['V','g']:gf===gc?['E','y']:['D','r'],m=partidoDe(a,S.matches);
+ const fila=a=>{const me=a.teams[a.mine],op=a.teams[1-a.mine],gf=sum(me.players.map(p=>p.gs)),gc=op?sum(op.players.map(p=>p.gs)):0,r=gf>gc?['Ganado','g']:gf===gc?['Empate','y']:['Perdido','r'],m=partidoDe(a,S.matches);
   return `<label class="sel-it"><input type="checkbox" data-sel="${a.id}" ${usados.has(a.id)?'checked':''}><span class="chip ${r[1]}">${r[0]} ${gf}-${gc}</span><span style="flex:1;min-width:0">${fmtD(a.date)} · vs <b>${esc(rivalDe(a)||'Rival')}</b> <span class="mu">${esc(a.comp||'')}${m&&TIERS[m.tier]?' · '+TIERS[m.tier].n:''}${tacDe(a)?' · '+esc(tacDe(a)):''}</span></span></label>`};
  return `<details class="card" id="selCard" ${s.modo==='manual'?'open':''}><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><h3 style="margin:0">Partidos usados</h3><span class="chip ${s.modo==='manual'?'y':'c'}">${esc(textoSeleccion(s))}</span></summary>
  <p class="note" style="margin:4px 0 8px">Por defecto se usan los ${s.n} partidos analizados más recientes según los filtros. Marque o desmarque partidos para elegirlos a mano; la ficha del jugador, la comparación y la tabla usan esta misma selección.</p>

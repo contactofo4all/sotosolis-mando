@@ -7,7 +7,7 @@ const GRUPOS=[
  {k:'DEF',n:'Defensores',cupo:6,roles:{sen:['DEF'],u21:['DEF']}},
  {k:'MED',n:'Mediocampistas',cupo:5,roles:{sen:['MPC','MEX'],u21:['MED']}},
  {k:'EXT',n:'Extremos',cupo:4,roles:{sen:['EXT'],u21:['EXT']}},
- {k:'DPC',n:'Delanteros (P. Cortos)',cupo:4,roles:{sen:['DPC'],u21:['DPC']}},
+ {k:'DPC',n:'Delanteros (pases cortos)',cupo:4,roles:{sen:['DPC'],u21:['DPC']}},
  {k:'DCA',n:'Delanteros cabeceadores',cupo:3,roles:{sen:['DCA'],u21:['DCA']}}
 ];
 

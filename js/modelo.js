@@ -4,24 +4,26 @@ import {S} from './estado.js';
 
 /* ========== Modelo de habilidades y roles ========== */
 const SK=['ve','res','int','pa','rem','ca','at','ctrl','en','pl','bp'];
-const SKL={ve:'Ve',res:'Res',int:'In',pa:'Pa',rem:'Rem',ca:'Ca',at:'At',ctrl:'Ctrl',en:'En',pl:'PL',bp:'BP'};
-const SKN={ve:'Velocidad',res:'Resistencia',int:'Inteligencia',pa:'Pases cortos',rem:'Remates',ca:'Cabezazos',at:'Atajando',ctrl:'Control de balón',en:'Entrada',pl:'Pases largos',bp:'Balón parado'};
+
+const SKN={ve:'Velocidad',res:'Resistencia',int:'Inteligencia',pa:'Pases cortos',rem:'Remates',ca:'Cabezazos',at:'Atajando',ctrl:'Control de balón',en:'Entradas',pl:'Pases largos',bp:'Balón parado'};
+/* Antes eran abreviaturas (Ve, Res…); por pedido del usuario la interfaz usa siempre el nombre completo. */
+const SKL=SKN;
 const R={
  sen:{
-  ARQ:{n:'Arquero',s:'ARQ',b:{at:10,int:10,res:8,pl:7},xy:[50,93]},
-  DEF:{n:'Defensor',s:'DEF',b:{en:10,res:9,int:9,pl:8,ve:7},xy:[36,78]},
-  MPC:{n:'Medio (P. Cortos)',s:'MED-PC',b:{en:9,res:9,int:9,ve:8,ctrl:8,pa:8},xy:[40,55]},
-  MEX:{n:'Medio (Extremos)',s:'MED-EX',b:{pl:9,en:9,int:9,res:9,ctrl:8,pa:7,ve:7},xy:[64,52]},
-  EXT:{n:'Extremo',s:'EXT',b:{pl:10,ve:9,int:9,ctrl:9,res:6},xy:[88,24]},
-  DPC:{n:'Delantero (P. Cortos)',s:'DEL-PC',b:{rem:10,int:9,ctrl:9,pa:8,ve:8,res:7},xy:[40,20]},
-  DCA:{n:'Del. Cabeceador',s:'DEL-CA',b:{ca:10,rem:10,ctrl:9,int:9,res:7,ve:6},xy:[58,13]}},
+  ARQ:{n:'Arquero',s:'Arquero',b:{at:10,int:10,res:8,pl:7},xy:[50,93]},
+  DEF:{n:'Defensor',s:'Defensor',b:{en:10,res:9,int:9,pl:8,ve:7},xy:[36,78]},
+  MPC:{n:'Medio (pases cortos)',s:'Medio (pases cortos)',b:{en:9,res:9,int:9,ve:8,ctrl:8,pa:8},xy:[40,55]},
+  MEX:{n:'Medio (extremos)',s:'Medio (extremos)',b:{pl:9,en:9,int:9,res:9,ctrl:8,pa:7,ve:7},xy:[64,52]},
+  EXT:{n:'Extremo',s:'Extremo',b:{pl:10,ve:9,int:9,ctrl:9,res:6},xy:[88,24]},
+  DPC:{n:'Delantero (pases cortos)',s:'Delantero (pases cortos)',b:{rem:10,int:9,ctrl:9,pa:8,ve:8,res:7},xy:[40,20]},
+  DCA:{n:'Delantero cabeceador',s:'Delantero cabeceador',b:{ca:10,rem:10,ctrl:9,int:9,res:7,ve:6},xy:[58,13]}},
  u21:{
-  ARQ:{n:'Arquero',s:'ARQ',b:{at:10,res:7,pl:6,int:5},xy:[50,93]},
-  DEF:{n:'Defensor',s:'DEF',b:{en:9,res:9,ve:7,pl:7,int:5},xy:[36,78]},
-  MED:{n:'Medio',s:'MED',b:{en:8,res:8,pl:7,ve:5,ctrl:5,int:4,pa:4},xy:[46,54]},
-  EXT:{n:'Extremo',s:'EXT',b:{pl:10,ve:7,res:7,ctrl:7,int:4},xy:[88,24]},
-  DPC:{n:'Delantero (P. Cortos)',s:'DEL-PC',b:{rem:9,ve:8,ctrl:8,res:6,pa:6,int:4},xy:[40,20]},
-  DCA:{n:'Del. Cabeceador',s:'DEL-CA',b:{ca:9,rem:9,ctrl:7,res:6,ve:5,int:5},xy:[58,13]}}
+  ARQ:{n:'Arquero',s:'Arquero',b:{at:10,res:7,pl:6,int:5},xy:[50,93]},
+  DEF:{n:'Defensor',s:'Defensor',b:{en:9,res:9,ve:7,pl:7,int:5},xy:[36,78]},
+  MED:{n:'Medio',s:'Medio',b:{en:8,res:8,pl:7,ve:5,ctrl:5,int:4,pa:4},xy:[46,54]},
+  EXT:{n:'Extremo',s:'Extremo',b:{pl:10,ve:7,res:7,ctrl:7,int:4},xy:[88,24]},
+  DPC:{n:'Delantero (pases cortos)',s:'Delantero (pases cortos)',b:{rem:9,ve:8,ctrl:8,res:6,pa:6,int:4},xy:[40,20]},
+  DCA:{n:'Delantero cabeceador',s:'Delantero cabeceador',b:{ca:9,rem:9,ctrl:7,res:6,ve:5,int:5},xy:[58,13]}}
 };
 const FAM={ARQ:'ARQ',DEF:'DEF',MPC:'MED',MEX:'MED',MED:'MED',EXT:'EXT',DPC:'DEL',DCA:'DEL'};
 const FAMN={ARQ:'Arquero',DEF:'Defensor',MED:'Medio',EXT:'Extremo',DEL:'Delantero'};
