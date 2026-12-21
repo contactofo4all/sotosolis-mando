@@ -5,7 +5,8 @@ import {S} from './estado.js';
 import {uid} from './util.js';
 import {parseTacXML} from './parsers.js';
 
-const UMBRAL=15; // distancia media máxima (unidades del XML, cancha de unos 210 × 330) para dar la táctica por reconocida
+const UMBRAL=4; // distancia media máxima (unidades del XML, cancha de unos 210 × 330) para dar la táctica por reconocida.
+// El XML del partido trae las coordenadas exactas de la táctica (distancia 0); entre tácticas distintas del usuario la menor distancia es 7,7.
 const ANCHO=210;
 
 const campo=(pos,k='')=>(pos||[]).filter(p=>p.pos!=='goalie').map(p=>({x:+p['x'+k]||0,y:+p['y'+k]||0}));
@@ -43,7 +44,9 @@ function identificar(tac,lib=lista()){
  const a=campo(tac.pos);let best=null;
  for(const t of lib)for(const v of variantes(t)){
   const d1=distanciaMedia(a,v.pts),d2=distanciaMedia(a,espejo(v.pts)),d=Math.min(d1,d2);
-  if(!best||d<best.d)best={t,d:Math.round(d*10)/10,reflejada:d2<d1,variante:v.i,varNombre:v.nombre,formation:v.formation,ok:d<=UMBRAL};
+  const c={t,d:Math.round(d*10)/10,reflejada:d2<d1,variante:v.i,varNombre:v.nombre,formation:v.formation,ok:d<=UMBRAL};
+  // Ante la misma distancia gana la formación inicial: varias alternativas son copia de otra táctica (p. ej., la alternativa 1 de PANAL es SUECA).
+  if(!best||c.d<best.d-0.05||(Math.abs(c.d-best.d)<=0.05&&c.variante<best.variante))best=c;
  }
  return best&&best.d<Infinity?best:null;
 }
@@ -69,17 +72,19 @@ function crearTactica(nombre,xml){
 
 /* Textos de las reglas de la táctica (se aplican durante el partido). Valores desconocidos se muestran tal cual. */
 const TXT={shortpass:'pases cortos',wings:'extremos',offensive:'ofensivo',normal:'normal',defensive:'defensivo',aggressive:'agresivo',passive:'pasivo'};
+const EVT={receives_yellow:'recibe tarjeta amarilla',injured:'se lesiona',sent_off:'es expulsado'};
+const TIPO={anyone:'un jugador',defender:'un defensa',midfielder:'un mediocampista',attacker:'un delantero'};
 const tx=v=>TXT[v]||v;
 function textoRegla(r,jug=pid=>null){
  const cond=[];
  if(r.check_time==='true')cond.push(`desde el minuto ${r.time}`);
  if(r.check_goal_condition==='true'){const g=+r.goals||0;cond.push(r.goal_condition==='down_by_at_least'?`perdiendo por ${g} o más`:r.goal_condition==='ahead_by_at_least'?`ganando por ${g} o más`:r.goal_condition==='tie'?'empatando':r.goal_condition)}
- if(r.check_player_event==='true')cond.push(r.player_event==='receives_yellow'?'si un jugador recibe tarjeta amarilla':r.player_event);
+ if(r.check_player_event==='true')cond.push(`si ${TIPO[r.player_event_player_type]||r.player_event_player_type||'un jugador'} ${EVT[r.player_event]||r.player_event}`);
  const acc=[];
  if(r.formation&&r.formation!=='no_change')acc.push(r.formation==='0'?'vuelve a la formación inicial':`pasa a la alternativa ${r.formation}`);
  const est=['tactics','playstyle','aggression'].filter(k=>r[k]&&r[k]!=='no_change').map(k=>tx(r[k]));
  if(est.length)acc.push('juega '+est.join(', '));
- if(r.out_player&&r.out_player!=='no_change'){const o=jug(r.out_player),i=jug(r.in_player_id);acc.push(`cambio: sale ${o||'pid '+r.out_player}${r.in_player_id&&r.in_player_id!=='NULL'?', entra '+(i||'pid '+r.in_player_id):''}`)}
+ if(r.out_player&&r.out_player!=='no_change'){const o=r.out_player==='player_event_player'?'ese jugador':jug(r.out_player),i=jug(r.in_player_id);acc.push(`cambio: sale ${o||'pid '+r.out_player}${r.in_player_id&&r.in_player_id!=='NULL'?', entra '+(i||'pid '+r.in_player_id):''}`)}
  return {nombre:r.name||'',cuando:cond.join(', ')||'siempre',accion:acc.join('; ')||'sin cambios'};
 }
 

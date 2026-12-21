@@ -57,12 +57,29 @@ test('PANAL tiene alternativas 1 y 2 distintas de la inicial', ()=>{
  assert.deepEqual(variantes(panal).map(v=>v.i),[0,1,2]);
 });
 
-test('un partido jugado con la alternativa 2 de PANAL se reconoce como tal', ()=>{
- const tac={ok:true,formation:'x',pos:panal.pos.map(p=>({pos:p.pos,x:p.x2,y:p.y2}))};
- const m=identificar(tac,mias);
- assert.equal(m.t.name,'PANAL');assert.equal(m.variante,2);assert.equal(m.d,0);
- assert.match(nombreTactica(tac,mias),/^PANAL · alternativa 2 \(/);
- assert.equal(identificar({ok:true,pos:t532.pos},mias).t.name,'5-3-2');
+const conVar=(t,k)=>({ok:true,formation:'x',pos:t.pos.map(p=>({pos:p.pos,x:p['x'+k],y:p['y'+k]}))});
+const por=n=>mias.find(t=>t.name===n);
+
+test('las 7 tácticas del usuario son distintas y su formación coincide con ManagerZone', ()=>{
+ assert.deepEqual(mias.map(t=>t.name+' '+t.formation),['PANAL 3-4-3','5-3-2 5-3-2','CABILDO 5-4-1','SUECA 4-3-3','ANTI SUECA 4-3-3','MATANZA 5-3-2','LADEADA 4-4-2']);
+ for(const t of mias){const m=identificar(conVar(t,''),mias);assert.equal(m.t.name,t.name);assert.equal(m.variante,0);assert.equal(m.d,0)}
+});
+
+test('una alternativa igual a otra táctica se nombra por esa táctica (gana la inicial)', ()=>{
+ const a1=identificar(conVar(panal,'1'),mias),a2=identificar(conVar(panal,'2'),mias);
+ assert.deepEqual([a1.t.name,a1.variante],['SUECA',0]);
+ assert.deepEqual([a2.t.name,a2.variante],['MATANZA',0]);
+});
+
+test('una alternativa propia se reconoce como alternativa', ()=>{
+ const m=identificar(conVar(por('CABILDO'),'2'),mias);
+ assert.deepEqual([m.t.name,m.variante,m.d],['CABILDO',2,0]);
+ assert.match(nombreTactica(conVar(por('CABILDO'),'2'),mias),/^CABILDO · alternativa 2 \(/);
+});
+
+test('partido de ejemplo: SOTOSOLIS jugó SUECA; el rival no coincide con ninguna', ()=>{
+ assert.equal(identificar(vis,mias).t.name,'SUECA');assert.equal(identificar(vis,mias).d,0);
+ assert.equal(identificar(loc,mias).ok,false);
 });
 
 test('reglas en texto', ()=>{
@@ -71,4 +88,11 @@ test('reglas en texto', ()=>{
  assert.equal(r.accion,'pasa a la alternativa 2; juega pases cortos, ofensivo, normal');
  const c=textoRegla(panal.reglas[2],pid=>pid==='222803686'?'Kandal':null);
  assert.equal(c.accion,'cambio: sale Kandal, entra pid 224247383');
+});
+
+test('reglas con lesión o expulsión', ()=>{
+ const r=textoRegla(por('CABILDO').reglas.find(x=>x.name==='DEF LESIONADO'));
+ assert.equal(r.cuando,'si un defensa se lesiona');
+ assert.equal(r.accion,'cambio: sale ese jugador, entra pid 227133772');
+ assert.equal(textoRegla(por('SUECA').reglas.find(x=>x.name==='DEF EXPULSADO')).cuando,'si un defensa es expulsado');
 });

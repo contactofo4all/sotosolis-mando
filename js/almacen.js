@@ -40,6 +40,7 @@ function csv(){
 }
 
 /* Carga los datos guardados (IndexedDB y, si falla, localStorage). La primera vez carga los datos de ejemplo. */
+const TAC_PRE=2;
 async function cargar(){
  DB=await idbOpen();
  let loaded=false;
@@ -52,8 +53,14 @@ async function cargar(){
  if(!DB)STORE='ls';
  if(!loaded){S.players=seedPlayers();S.analyses=[seedAnalysis()];saveAll(true)}
  if(Array.isArray(S.analyses)){const sa=S.analyses.find(a=>a&&a.id==='seed-yerber');if(sa&&!sa.raw){applyRaw(sa,SEED_RAW);save('analyses',true)}}
- // Una sola vez: precarga las tácticas que entregó el usuario si todavía no tiene «Mis tácticas».
- if(!Array.isArray(S.set.tacticas)){S.set.tacticas=TACTICAS_INICIALES.map(t=>crearTactica(t.name,t.xml));save('set',true)}
+ // Precarga de las tácticas que entregó el usuario. Versión 1: PANAL y 5-3-2; versión 2: + CABILDO, SUECA, ANTI SUECA, MATANZA y LADEADA.
+ // Solo agrega las que falten por nombre y solo una vez por versión, así una táctica borrada no vuelve.
+ const ver=Array.isArray(S.set.tacticas)&&!S.set.tacPre?1:+S.set.tacPre||0;
+ if(ver<TAC_PRE){
+  const hay=new Set((S.set.tacticas||[]).map(t=>String(t.name).toLowerCase()));
+  const nuevas=TACTICAS_INICIALES.slice(ver?2:0).filter(t=>!hay.has(t.name.toLowerCase())).map(t=>crearTactica(t.name,t.xml));
+  S.set.tacticas=[...(S.set.tacticas||[]),...nuevas];S.set.tacPre=TAC_PRE;save('set',true);
+ }
 }
 
 export {DB,STORE,idbOpen,idbGet,idbSet,timers,alCambiar,save,saveAll,backup,aplicarRespaldo,csv,cargar};

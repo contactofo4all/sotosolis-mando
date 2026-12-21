@@ -210,7 +210,7 @@ const CT_DEF=[
 ];
 
 /* Tácticas del usuario exportadas desde ManagerZone («Importar / Exportar táctica»), entregadas por él (dic. 2026).
-   Se precargan una sola vez en «Mis tácticas» si el usuario aún no tiene ninguna. */
+   Se precargan en «Mis tácticas» (ver cargar() en almacen.js); una táctica que el usuario borre no vuelve. */
 const TACTICAS_INICIALES=[
  {name:'PANAL',xml:`<?xml version="1.0" ?>
 <SoccerTactics>
@@ -261,6 +261,135 @@ const TACTICAS_INICIALES=[
 	<TacticRule name="PERDIENDO X 2 PASAMOS A ALTERNATIVA 1" check_time="false" time="5" check_goal_condition="true" goal_condition="down_by_at_least" goals="2" check_player_event="false" player_event_player_type="anyone" player_event="receives_yellow" out_player="no_change" in_player_id="NULL" tactics="wings" playstyle="normal" aggression="normal" formation="1" />
 	<TacticRule name="45 EMPATE PASAMOS A SUECA" check_time="true" time="50" check_goal_condition="true" goal_condition="tie" goals="1" check_player_event="false" player_event_player_type="anyone" player_event="receives_yellow" out_player="no_change" in_player_id="NULL" tactics="wings" playstyle="offensive" aggression="normal" formation="1" />
 	<TacticRule name="Regla táctica" check_time="true" time="45" check_goal_condition="true" goal_condition="ahead_by_at_least" goals="1" check_player_event="false" player_event_player_type="anyone" player_event="receives_yellow" out_player="no_change" in_player_id="NULL" tactics="no_change" playstyle="no_change" aggression="no_change" formation="2" />
+</SoccerTactics>`},
+ {name:'CABILDO',xml:`<?xml version="1.0" ?>
+<SoccerTactics>
+	<Team tactics="shortpass" playstyle="normal" aggression="normal" captain="223618468" />
+	<Pos pos="normal" pid="223618468" x="108" y="81" x1="84" y1="80" x2="103" y2="63" pt="1" fk="4" />
+	<Sub pos="sub" pid="232943988" x="228" y="186" x1="228" y1="186" x2="228" y2="186" pt="2" fk="8" />
+	<Pos pos="normal" pid="228445338" x="81" y="131" x1="131" y1="63" x2="137" y2="94" pt="3" fk="11" />
+	<Pos pos="normal" pid="224519471" x="150" y="226" x1="151" y1="185" x2="200" y2="223" pt="4" fk="5" />
+	<Pos pos="goalie" pid="225272786" x="103" y="315" x1="103" y1="315" x2="103" y2="315" pt="5" fk="6" />
+	<Pos pos="normal" pid="234659128" x="54" y="224" x1="127" y1="225" x2="151" y2="225" pt="6" fk="3" />
+	<Pos pos="normal" pid="222803686" x="200" y="215" x1="33" y1="225" x2="9" y2="222" pt="7" fk="7" />
+	<Pos pos="normal" pid="223738311" x="128" y="131" x1="103" y1="138" x2="103" y2="127" pt="8" fk="2" />
+	<Sub pos="sub" pid="224518201" x="228" y="140" x1="228" y1="140" x2="228" y2="140" pt="9" fk="1" />
+	<Sub pos="sub" pid="227133772" x="228" y="209" x1="228" y1="209" x2="228" y2="209" pt="10" fk="9" />
+	<Pos pos="normal" pid="221844537" x="80" y="186" x1="196" y1="63" x2="129" y2="184" pt="11" fk="10" />
+	<Sub pos="sub" pid="224247383" x="228" y="163" x1="228" y1="163" x2="228" y2="163" pt="12" fk="12" />
+	<Pos pos="normal" pid="224474110" x="103" y="227" x1="174" y1="225" x2="103" y2="226" pt="13" fk="13" />
+	<Pos pos="normal" pid="225851622" x="127" y="186" x1="103" y1="185" x2="81" y2="184" pt="14" fk="14" />
+	<Sub pos="subgoalie" pid="234724333" x="228" y="117" x1="228" y1="117" x2="228" y2="117" pt="15" fk="15" />
+	<Pos pos="normal" pid="224672908" x="9" y="214" x1="80" y1="225" x2="56" y2="225" pt="16" fk="16" />
+	<TacticRule name="EXT 50 PERDIENDO X 2" check_time="true" time="50" check_goal_condition="true" goal_condition="down_by_at_least" goals="2" check_player_event="false" player_event_player_type="anyone" player_event="receives_yellow" out_player="221844537" in_player_id="227133772" tactics="wings" playstyle="offensive" aggression="normal" formation="1" />
+	<TacticRule name="DEL X DEL" check_time="true" time="70" check_goal_condition="false" goal_condition="tie" goals="1" check_player_event="false" player_event_player_type="anyone" player_event="receives_yellow" out_player="223618468" in_player_id="232943988" tactics="no_change" playstyle="no_change" aggression="no_change" formation="no_change" />
+	<TacticRule name="MIN 80 OF AGRESIVO SI VAMOS PERDIENDO" check_time="true" time="80" check_goal_condition="true" goal_condition="down_by_at_least" goals="1" check_player_event="false" player_event_player_type="anyone" player_event="receives_yellow" out_player="no_change" in_player_id="NULL" tactics="no_change" playstyle="offensive" aggression="aggressive" formation="no_change" />
+	<TacticRule name="DEF LESIONADO" check_time="false" time="5" check_goal_condition="false" goal_condition="tie" goals="1" check_player_event="true" player_event_player_type="defender" player_event="injured" out_player="player_event_player" in_player_id="227133772" tactics="no_change" playstyle="no_change" aggression="no_change" formation="no_change" />
+	<TacticRule name="DEL LESIONADO" check_time="false" time="5" check_goal_condition="false" goal_condition="tie" goals="1" check_player_event="true" player_event_player_type="attacker" player_event="injured" out_player="player_event_player" in_player_id="232943988" tactics="no_change" playstyle="no_change" aggression="no_change" formation="no_change" />
+	<TacticRule name="Regla táctica" check_time="false" time="5" check_goal_condition="true" goal_condition="down_by_at_least" goals="3" check_player_event="false" player_event_player_type="anyone" player_event="receives_yellow" out_player="no_change" in_player_id="NULL" tactics="wings" playstyle="offensive" aggression="aggressive" formation="1" />
+</SoccerTactics>`},
+ {name:'SUECA',xml:`<?xml version="1.0" ?>
+<SoccerTactics>
+	<Team tactics="wings" playstyle="offensive" aggression="normal" captain="223618468" />
+	<Pos pos="normal" pid="223618468" x="84" y="80" x1="113" y1="63" x2="122" y2="80" pt="1" fk="4" />
+	<Pos pos="normal" pid="221844537" x="104" y="137" x1="80" y1="186" x2="104" y2="137" pt="2" fk="3" />
+	<Pos pos="normal" pid="223738311" x="151" y="185" x1="150" y1="226" x2="56" y2="185" pt="3" fk="2" />
+	<Pos pos="normal" pid="232943988" x="131" y="63" x1="88" y1="102" x2="69" y2="63" pt="4" fk="9" />
+	<Pos pos="normal" pid="227133772" x="196" y="63" x1="103" y1="146" x2="12" y2="63" pt="5" fk="8" />
+	<Sub pos="sub" pid="224519471" x="228" y="140" x1="228" y1="140" x2="228" y2="140" pt="6" fk="5" />
+	<Pos pos="goalie" pid="225272786" x="103" y="315" x1="103" y1="315" x2="103" y2="315" pt="7" fk="6" />
+	<Pos pos="normal" pid="222803686" x="174" y="225" x1="56" y1="226" x2="33" y2="225" pt="8" fk="7" />
+	<Pos pos="normal" pid="224518201" x="103" y="185" x1="127" y1="186" x2="103" y2="185" pt="9" fk="1" />
+	<Pos pos="normal" pid="224474110" x="80" y="225" x1="103" y1="226" x2="127" y2="225" pt="10" fk="10" />
+	<Sub pos="sub" pid="224247383" x="228" y="163" x1="228" y1="163" x2="228" y2="163" pt="11" fk="11" />
+	<Sub pos="sub" pid="224556519" x="228" y="186" x1="228" y1="186" x2="228" y2="186" pt="12" fk="12" />
+	<Sub pos="sub" pid="228445338" x="228" y="209" x1="228" y1="209" x2="228" y2="209" pt="13" fk="13" />
+	<Pos pos="normal" pid="225851622" x="127" y="225" x1="197" y1="214" x2="174" y2="225" pt="14" fk="14" />
+	<Pos pos="normal" pid="224672908" x="33" y="225" x1="9" y1="214" x2="80" y2="225" pt="15" fk="15" />
+	<TacticRule name="45 PERDIENDO X 1 ALT 2 (OTRA BANDA)" check_time="true" time="45" check_goal_condition="true" goal_condition="down_by_at_least" goals="1" check_player_event="false" player_event_player_type="anyone" player_event="receives_yellow" out_player="no_change" in_player_id="NULL" tactics="shortpass" playstyle="offensive" aggression="normal" formation="1" />
+	<TacticRule name="55 MCO X MCO" check_time="true" time="60" check_goal_condition="false" goal_condition="tie" goals="1" check_player_event="false" player_event_player_type="anyone" player_event="receives_yellow" out_player="223738311" in_player_id="224556519" tactics="no_change" playstyle="no_change" aggression="no_change" formation="no_change" />
+	<TacticRule name="65 MCD X MCD" check_time="true" time="60" check_goal_condition="false" goal_condition="tie" goals="1" check_player_event="false" player_event_player_type="anyone" player_event="receives_yellow" out_player="221844537" in_player_id="228445338" tactics="no_change" playstyle="no_change" aggression="no_change" formation="no_change" />
+	<TacticRule name="70 DEL X DEL" check_time="true" time="70" check_goal_condition="false" goal_condition="tie" goals="1" check_player_event="false" player_event_player_type="anyone" player_event="receives_yellow" out_player="232943988" in_player_id="224556519" tactics="no_change" playstyle="no_change" aggression="no_change" formation="no_change" />
+	<TacticRule name="DEF LESIONADO X 16" check_time="false" time="5" check_goal_condition="false" goal_condition="tie" goals="1" check_player_event="true" player_event_player_type="defender" player_event="injured" out_player="player_event_player" in_player_id="224519471" tactics="no_change" playstyle="no_change" aggression="no_change" formation="no_change" />
+	<TacticRule name="DEF EXPULSADO" check_time="false" time="5" check_goal_condition="false" goal_condition="tie" goals="1" check_player_event="true" player_event_player_type="defender" player_event="sent_off" out_player="232943988" in_player_id="224519471" tactics="no_change" playstyle="no_change" aggression="no_change" formation="no_change" />
+	<TacticRule name="Regla táctica" check_time="true" time="70" check_goal_condition="true" goal_condition="down_by_at_least" goals="1" check_player_event="false" player_event_player_type="anyone" player_event="receives_yellow" out_player="no_change" in_player_id="NULL" tactics="wings" playstyle="offensive" aggression="aggressive" formation="2" />
+</SoccerTactics>`},
+ {name:'ANTI SUECA',xml:`<?xml version="1.0" ?>
+<SoccerTactics>
+	<Team tactics="wings" playstyle="offensive" aggression="normal" captain="223618468" />
+	<Pos pos="goalie" pid="225272786" x="103" y="315" x1="103" y1="315" x2="103" y2="315" pt="1" fk="1" />
+	<Pos pos="normal" pid="222803686" x="174" y="218" x1="174" y1="225" x2="57" y2="240" pt="2" fk="2" />
+	<Pos pos="normal" pid="224474110" x="80" y="233" x1="80" y1="225" x2="156" y2="164" pt="3" fk="3" />
+	<Pos pos="normal" pid="224247383" x="127" y="233" x1="127" y1="225" x2="104" y2="164" pt="4" fk="4" />
+	<Pos pos="normal" pid="225851622" x="80" y="185" x1="151" y1="185" x2="52" y2="164" pt="5" fk="5" />
+	<Pos pos="normal" pid="221844537" x="127" y="185" x1="103" y1="185" x2="104" y2="240" pt="6" fk="6" />
+	<Sub pos="sub" pid="232943988" x="228" y="186" x1="228" y1="186" x2="228" y2="186" pt="7" fk="7" />
+	<Sub pos="sub" pid="224518201" x="228" y="140" x1="228" y1="140" x2="228" y2="140" pt="8" fk="8" />
+	<Sub pos="sub" pid="224556519" x="228" y="209" x1="228" y1="209" x2="228" y2="209" pt="9" fk="9" />
+	<Pos pos="normal" pid="223738311" x="104" y="145" x1="104" y1="137" x2="9" y2="240" pt="10" fk="10" />
+	<Pos pos="normal" pid="227133772" x="133" y="105" x1="196" y1="63" x2="74" y2="86" pt="11" fk="11" />
+	<Sub pos="sub" pid="224519471" x="228" y="163" x1="228" y1="163" x2="228" y2="163" pt="12" fk="12" />
+	<Pos pos="normal" pid="223618468" x="107" y="63" x1="84" y1="80" x2="134" y2="86" pt="13" fk="13" />
+	<Pos pos="normal" pid="228445338" x="78" y="105" x1="131" y1="63" x2="151" y2="240" pt="14" fk="14" />
+	<Pos pos="normal" pid="224672908" x="33" y="218" x1="33" y1="225" x2="199" y2="240" pt="15" fk="15" />
+	<TacticRule name="70 DEL X DEL" check_time="true" time="70" check_goal_condition="false" goal_condition="tie" goals="1" check_player_event="false" player_event_player_type="anyone" player_event="receives_yellow" out_player="228445338" in_player_id="232943988" tactics="no_change" playstyle="no_change" aggression="no_change" formation="no_change" />
+	<TacticRule name="60 MCD X MCD" check_time="true" time="60" check_goal_condition="false" goal_condition="tie" goals="1" check_player_event="false" player_event_player_type="anyone" player_event="receives_yellow" out_player="221844537" in_player_id="224556519" tactics="no_change" playstyle="no_change" aggression="no_change" formation="no_change" />
+	<TacticRule name="50 DEF X DEF" check_time="true" time="50" check_goal_condition="false" goal_condition="tie" goals="1" check_player_event="false" player_event_player_type="anyone" player_event="receives_yellow" out_player="224247383" in_player_id="224519471" tactics="no_change" playstyle="no_change" aggression="no_change" formation="no_change" />
+	<TacticRule name="DEF LESIONADO" check_time="false" time="5" check_goal_condition="false" goal_condition="tie" goals="1" check_player_event="true" player_event_player_type="defender" player_event="injured" out_player="player_event_player" in_player_id="224518201" tactics="no_change" playstyle="no_change" aggression="no_change" formation="no_change" />
+	<TacticRule name="DEF EXPULSADO" check_time="false" time="5" check_goal_condition="false" goal_condition="tie" goals="1" check_player_event="true" player_event_player_type="defender" player_event="sent_off" out_player="227133772" in_player_id="224518201" tactics="no_change" playstyle="no_change" aggression="no_change" formation="no_change" />
+	<TacticRule name="Regla táctica" check_time="true" time="10" check_goal_condition="false" goal_condition="tie" goals="1" check_player_event="false" player_event_player_type="anyone" player_event="receives_yellow" out_player="no_change" in_player_id="NULL" tactics="no_change" playstyle="normal" aggression="normal" formation="no_change" />
+	<TacticRule name="Regla táctica" check_time="true" time="35" check_goal_condition="true" goal_condition="down_by_at_least" goals="1" check_player_event="false" player_event_player_type="anyone" player_event="receives_yellow" out_player="no_change" in_player_id="NULL" tactics="wings" playstyle="normal" aggression="normal" formation="1" />
+	<TacticRule name="Regla táctica" check_time="true" time="55" check_goal_condition="true" goal_condition="down_by_at_least" goals="1" check_player_event="false" player_event_player_type="anyone" player_event="receives_yellow" out_player="no_change" in_player_id="NULL" tactics="wings" playstyle="offensive" aggression="normal" formation="1" />
+	<TacticRule name="Regla táctica" check_time="true" time="70" check_goal_condition="true" goal_condition="down_by_at_least" goals="1" check_player_event="false" player_event_player_type="anyone" player_event="receives_yellow" out_player="no_change" in_player_id="NULL" tactics="wings" playstyle="offensive" aggression="aggressive" formation="1" />
+</SoccerTactics>`},
+ {name:'MATANZA',xml:`<?xml version="1.0" ?>
+<SoccerTactics>
+	<Team tactics="shortpass" playstyle="normal" aggression="normal" captain="223618468" />
+	<Pos pos="normal" pid="223618468" x="88" y="102" x1="124" y1="80" x2="133" y2="63" pt="1" fk="6" />
+	<Pos pos="normal" pid="232943988" x="113" y="63" x1="77" y1="63" x2="87" y2="81" pt="2" fk="5" />
+	<Pos pos="normal" pid="224247383" x="56" y="226" x1="174" y1="224" x2="37" y2="226" pt="3" fk="3" />
+	<Pos pos="goalie" pid="225272786" x="103" y="315" x1="103" y1="315" x2="103" y2="315" pt="4" fk="4" />
+	<Pos pos="normal" pid="224518201" x="80" y="186" x1="105" y1="185" x2="104" y2="183" pt="5" fk="1" />
+	<Sub pos="sub" pid="224519471" x="228" y="186" x1="228" y1="186" x2="228" y2="186" pt="6" fk="7" />
+	<Pos pos="normal" pid="225851622" x="9" y="214" x1="57" y1="185" x2="151" y2="183" pt="7" fk="8" />
+	<Pos pos="normal" pid="228445338" x="103" y="146" x1="104" y1="137" x2="57" y2="183" pt="8" fk="9" />
+	<Pos pos="normal" pid="222803686" x="197" y="214" x1="33" y1="226" x2="178" y2="226" pt="9" fk="10" />
+	<Pos pos="normal" pid="221844537" x="127" y="186" x1="12" y1="64" x2="131" y2="226" pt="10" fk="2" />
+	<Pos pos="normal" pid="224474110" x="150" y="226" x1="128" y1="225" x2="84" y2="226" pt="11" fk="11" />
+	<Sub pos="sub" pid="227133772" x="228" y="209" x1="228" y1="209" x2="228" y2="209" pt="12" fk="12" />
+	<Sub pos="sub" pid="223738311" x="228" y="163" x1="228" y1="163" x2="228" y2="163" pt="13" fk="13" />
+	<Sub pos="sub" pid="234659128" x="228" y="140" x1="228" y1="140" x2="228" y2="140" pt="14" fk="14" />
+	<Pos pos="normal" pid="224672908" x="103" y="226" x1="80" y1="226" x2="197" y2="70" pt="15" fk="15" />
+	<TacticRule name="25 PERDIENDO X 2 PASAMOS A SUECA" check_time="true" time="25" check_goal_condition="true" goal_condition="down_by_at_least" goals="2" check_player_event="false" player_event_player_type="anyone" player_event="receives_yellow" out_player="221844537" in_player_id="227133772" tactics="wings" playstyle="normal" aggression="normal" formation="1" />
+	<TacticRule name="45 PERDIENDO PASAMOS A SUECA" check_time="true" time="45" check_goal_condition="true" goal_condition="down_by_at_least" goals="1" check_player_event="false" player_event_player_type="anyone" player_event="receives_yellow" out_player="221844537" in_player_id="227133772" tactics="wings" playstyle="normal" aggression="normal" formation="1" />
+	<TacticRule name="PERDIENDO X 3 PASAMOS A SUECA" check_time="false" time="5" check_goal_condition="true" goal_condition="down_by_at_least" goals="3" check_player_event="false" player_event_player_type="anyone" player_event="receives_yellow" out_player="221844537" in_player_id="227133772" tactics="wings" playstyle="offensive" aggression="normal" formation="1" />
+	<TacticRule name="DEF EXPULSADO" check_time="false" time="5" check_goal_condition="false" goal_condition="tie" goals="1" check_player_event="true" player_event_player_type="defender" player_event="sent_off" out_player="232943988" in_player_id="234659128" tactics="no_change" playstyle="no_change" aggression="no_change" formation="no_change" />
+	<TacticRule name="DEF LESIONADO" check_time="false" time="5" check_goal_condition="false" goal_condition="tie" goals="1" check_player_event="true" player_event_player_type="defender" player_event="injured" out_player="player_event_player" in_player_id="234659128" tactics="no_change" playstyle="no_change" aggression="no_change" formation="no_change" />
+	<TacticRule name="45 9 X 10 MCO X MCO" check_time="true" time="45" check_goal_condition="false" goal_condition="tie" goals="1" check_player_event="false" player_event_player_type="anyone" player_event="receives_yellow" out_player="228445338" in_player_id="223738311" tactics="no_change" playstyle="no_change" aggression="no_change" formation="no_change" />
+</SoccerTactics>`},
+ {name:'LADEADA',xml:`<?xml version="1.0" ?>
+<SoccerTactics>
+	<Team tactics="wings" playstyle="offensive" aggression="normal" captain="223618468" />
+	<Pos pos="normal" pid="223618468" x="96" y="81" x1="112" y1="81" x2="84" y2="80" pt="1" fk="11" />
+	<Pos pos="normal" pid="221844537" x="177" y="182" x1="31" y1="182" x2="103" y2="185" pt="2" fk="3" />
+	<Pos pos="normal" pid="223738311" x="175" y="121" x1="33" y1="121" x2="131" y2="63" pt="3" fk="2" />
+	<Pos pos="goalie" pid="225272786" x="103" y="315" x1="103" y1="315" x2="103" y2="315" pt="4" fk="4" />
+	<Pos pos="normal" pid="224247383" x="59" y="222" x1="149" y1="222" x2="33" y2="225" pt="5" fk="5" />
+	<Sub pos="sub" pid="224519471" x="228" y="140" x1="228" y1="140" x2="228" y2="140" pt="6" fk="6" />
+	<Pos pos="normal" pid="224518201" x="130" y="182" x1="78" y1="182" x2="104" y2="137" pt="7" fk="1" />
+	<Pos pos="normal" pid="225851622" x="83" y="182" x1="125" y1="182" x2="151" y2="185" pt="8" fk="7" />
+	<Pos pos="normal" pid="224474110" x="106" y="222" x1="102" y1="222" x2="127" y2="225" pt="9" fk="8" />
+	<Pos pos="normal" pid="222803686" x="200" y="222" x1="8" y1="222" x2="174" y2="225" pt="10" fk="9" />
+	<Sub pos="sub" pid="234659128" x="228" y="209" x1="228" y1="209" x2="228" y2="209" pt="11" fk="10" />
+	<Sub pos="sub" pid="232943988" x="228" y="186" x1="228" y1="186" x2="228" y2="186" pt="12" fk="12" />
+	<Pos pos="normal" pid="227133772" x="197" y="72" x1="11" y1="72" x2="196" y2="63" pt="13" fk="13" />
+	<Sub pos="sub" pid="228445338" x="228" y="163" x1="228" y1="163" x2="228" y2="163" pt="14" fk="14" />
+	<Pos pos="normal" pid="224672908" x="153" y="222" x1="55" y1="222" x2="80" y2="225" pt="15" fk="15" />
+	<TacticRule name="Regla táctica" check_time="true" time="50" check_goal_condition="false" goal_condition="tie" goals="1" check_player_event="false" player_event_player_type="anyone" player_event="receives_yellow" out_player="224247383" in_player_id="234659128" tactics="no_change" playstyle="no_change" aggression="no_change" formation="no_change" />
+	<TacticRule name="Regla táctica" check_time="true" time="50" check_goal_condition="false" goal_condition="tie" goals="1" check_player_event="false" player_event_player_type="anyone" player_event="receives_yellow" out_player="221844537" in_player_id="228445338" tactics="no_change" playstyle="no_change" aggression="no_change" formation="no_change" />
+	<TacticRule name="Regla táctica" check_time="true" time="65" check_goal_condition="false" goal_condition="tie" goals="1" check_player_event="false" player_event_player_type="anyone" player_event="receives_yellow" out_player="223618468" in_player_id="232943988" tactics="no_change" playstyle="no_change" aggression="no_change" formation="no_change" />
+	<TacticRule name="Regla táctica" check_time="true" time="60" check_goal_condition="true" goal_condition="ahead_by_at_least" goals="1" check_player_event="false" player_event_player_type="anyone" player_event="receives_yellow" out_player="no_change" in_player_id="NULL" tactics="wings" playstyle="offensive" aggression="normal" formation="2" />
+	<TacticRule name="Regla táctica" check_time="true" time="75" check_goal_condition="true" goal_condition="down_by_at_least" goals="1" check_player_event="false" player_event_player_type="anyone" player_event="receives_yellow" out_player="no_change" in_player_id="NULL" tactics="no_change" playstyle="offensive" aggression="aggressive" formation="2" />
 </SoccerTactics>`}
 ];
 
