@@ -3,10 +3,10 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {seedAnalysis,seedPlayers,TACTICAS_INICIALES} from '../js/datos.js';
 import {crearTactica} from '../js/tacticas-lib.js';
-import {S} from '../js/estado.js';
+import {S,U} from '../js/estado.js';
 import {perfOf} from '../js/analisis.js';
 import {tablaPlantel} from '../js/historial-jugador.js';
-import {analisisDe,partidoDe,filtrarPartidos,filtrarAnalisis,seleccion,alternar,activos,N_ULTIMOS} from '../js/seleccion.js';
+import {CLAVE_VISTA,limpiarVista,guardarVista,cargarVista,analisisDe,partidoDe,filtrarPartidos,filtrarAnalisis,seleccion,alternar,activos,N_ULTIMOS} from '../js/seleccion.js';
 
 const fecha=i=>`2026-${String(1+Math.floor(i/28)).padStart(2,'0')}-${String(1+i%28).padStart(2,'0')}`;
 // 20 análisis (copias del partido de ejemplo) con fechas distintas
@@ -70,4 +70,19 @@ test('rendimiento del jugador según la selección', ()=>{
  assert.equal(perfOf(lung,s.ans).length,15);
  const f=tablaPlantel(S.players,s.ans).find(x=>x.p===lung);
  assert.equal(f.pj,15);
+});
+
+test('filtros y partidos elegidos se guardan entre sesiones (localStorage)', ()=>{
+ const mem={};const ls={setItem:(k,v)=>{mem[k]=v},getItem:k=>mem[k]??null};
+ U.fil={...U.fil,comp:'Liga',rival:'Yerber'};U.sel=['a1','a2'];
+ guardarVista(ls);
+ assert.ok(mem[CLAVE_VISTA]);
+ U.fil={};U.sel=[];
+ cargarVista(ls);
+ assert.equal(U.fil.comp,'Liga');assert.equal(U.fil.rival,'Yerber');assert.equal(U.fil.tier,'');
+ assert.deepEqual(U.sel,['a1','a2']);
+ // datos dañados o ajenos no rompen la app
+ mem[CLAVE_VISTA]='{no es json';cargarVista(ls);assert.deepEqual(U.sel,[]);assert.equal(U.fil.comp,'');
+ assert.deepEqual(limpiarVista({fil:{comp:5,otra:'x'},sel:['a',3]}),{fil:{comp:'',tier:'',rival:'',tac:'',desde:'',hasta:''},sel:['a']});
+ cargarVista(null);assert.deepEqual(U.sel,[]);
 });

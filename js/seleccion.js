@@ -56,4 +56,22 @@ function alternar(sel,id){
 const seleccionActual=()=>seleccion(S.analyses,S.matches,U.fil,U.sel);
 const textoSeleccion=s=>s.modo==='manual'?`${s.ans.length} partido${s.ans.length===1?'':'s'} elegido${s.ans.length===1?'':'s'} a mano`:`últimos ${s.ans.length} partido${s.ans.length===1?'':'s'} analizado${s.ans.length===1?'':'s'}${s.disponibles.length>s.n?` (de ${s.disponibles.length})`:''}`;
 
-export {N_ULTIMOS,FIL0,analisisDe,partidoDe,filtrarPartidos,filtrarAnalisis,seleccion,alternar,activos,seleccionActual,textoSeleccion,rivalDe};
+/* Filtros y partidos elegidos se guardan en este equipo (localStorage), no en el respaldo ni en la nube. */
+const CLAVE_VISTA='sotosolis-vista';
+const almac=()=>{try{return typeof localStorage!=='undefined'?localStorage:null}catch(e){return null}};
+function limpiarVista(o){
+ o=o&&typeof o==='object'?o:{};
+ const f={...FIL0};
+ if(o.fil&&typeof o.fil==='object')for(const k of Object.keys(FIL0))if(typeof o.fil[k]==='string')f[k]=o.fil[k].slice(0,80);
+ const sel=Array.isArray(o.sel)?o.sel.filter(x=>typeof x==='string').slice(0,500):[];
+ return {fil:f,sel};
+}
+function guardarVista(ls=almac()){
+ if(!ls)return;try{ls.setItem(CLAVE_VISTA,JSON.stringify({fil:U.fil,sel:U.sel}))}catch(e){/* sin espacio o modo privado */}
+}
+function cargarVista(ls=almac()){
+ let o=null;try{o=ls?JSON.parse(ls.getItem(CLAVE_VISTA)||'null'):null}catch(e){o=null}
+ const v=limpiarVista(o);U.fil=v.fil;U.sel=v.sel;
+}
+
+export {CLAVE_VISTA,limpiarVista,guardarVista,cargarVista,N_ULTIMOS,FIL0,analisisDe,partidoDe,filtrarPartidos,filtrarAnalisis,seleccion,alternar,activos,seleccionActual,textoSeleccion,rivalDe};

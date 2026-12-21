@@ -138,7 +138,7 @@ Está en `nota()` y **no se modifica**. Ar: 6 + 0,3·Par − 0,9·GC + ajuste de
 ### Historial ↔ Partidos (`js/seleccion.js`, sin DOM; `js/vistas/filtros.js`)
 - Dos pestañas enlazadas (decisión del usuario). Cada partido del historial se une a su análisis (`anaId` o misma fecha y rival) y despliega «Mejores jugadores» (Nota SS de mayor a menor) y «Ver análisis completo»; el análisis muestra «Ver en historial».
 - Filtros compartidos `U.fil` (competición, nivel del rival, mi táctica, rival, desde, hasta). El nivel sale del partido del historial enlazado.
-- Rendimiento de jugadores: por defecto los 15 análisis más recientes según los filtros; con casillas se eligen a mano (`U.sel`, parte de la selección actual). La ficha, la comparación y la tabla por jugador usan esa selección. `U.fil` y `U.sel` no se guardan.
+- Rendimiento de jugadores: por defecto los 15 análisis más recientes según los filtros; con casillas se eligen a mano (`U.sel`, parte de la selección actual). La ficha, la comparación y la tabla por jugador usan esa selección. `U.fil` y `U.sel` se guardan en `localStorage` (`sotosolis-vista`, por equipo; no van en el respaldo ni en la nube) con `guardarVista()` y se leen al abrir con `cargarVista()`.
 
 ### Comparar jugadores (`js/comparar.js`, sin DOM; tarjeta en Partidos → «Por jugador»)
 - Filtro por posición habitual y hasta 4 jugadores (al inicio, los 2 con más minutos). Botón «Comparar con otros jugadores» en la ficha.

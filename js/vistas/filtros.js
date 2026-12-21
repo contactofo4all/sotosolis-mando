@@ -7,7 +7,7 @@ import {miTac} from '../historial-tacticas.js';
 import {lista,tipoDe} from '../tacticas-lib.js';
 import {competiciones} from './competicion.js';
 import {render} from '../ui.js';
-import {FIL0,activos,alternar,partidoDe,rivalDe,seleccionActual,textoSeleccion} from '../seleccion.js';
+import {FIL0,activos,alternar,guardarVista,partidoDe,rivalDe,seleccionActual,textoSeleccion} from '../seleccion.js';
 
 function opciones(vals,v,todos){return `<option value="">${todos}</option>${vals.map(x=>`<option ${x===v?'selected':''}>${esc(x)}</option>`).join('')}`}
 
@@ -27,7 +27,7 @@ function barraFiltros(){
 /* Cambio en un filtro: guarda el valor y vuelve a dibujar la pestaña. */
 function cambioFiltro(t){
  const k=t.dataset&&t.dataset.fil;if(!k||!(k in FIL0))return false;
- U.fil={...FIL0,...U.fil,[k]:t.value};render();return true;
+ U.fil={...FIL0,...U.fil,[k]:t.value};guardarVista();render();return true;
 }
 
 /* Partidos que se usan para el rendimiento: casilla por partido, «Usar últimos 15». */
@@ -45,7 +45,7 @@ function tarjetaSeleccion(){
 function cambioSeleccion(t){
  if(!t.dataset||!t.dataset.sel)return false;
  U.sel=alternar(seleccionActual(),t.dataset.sel);
- render();return true;
+ guardarVista();render();return true;
 }
 
 export {barraFiltros,cambioFiltro,tarjetaSeleccion,cambioSeleccion};

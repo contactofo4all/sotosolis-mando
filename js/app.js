@@ -17,6 +17,7 @@ import {cambioTacticaHist,leerTacticaHist,renderHist} from './vistas/historial.j
 import {MAX_CMP,confirmarDesdePartido,detectarEquipos,guardarDesdePartido,openNewAna,openRaw,procAna,readRaw,renderAna} from './vistas/partidos.js';
 import {importBackup,offerFile,openSettings} from './vistas/ajustes.js';
 import {cambioFiltro,cambioSeleccion} from './vistas/filtros.js';
+import {cargarVista,guardarVista} from './seleccion.js';
 import {accionSync,cambioSync,iniciarSync} from './vistas/sincronizacion.js';
 
 Object.assign(RENDER,{plantel:renderPlantel,posiciones:renderPos,tacticas:renderTac,historial:renderHist,partidos:renderAna});
@@ -54,8 +55,8 @@ document.addEventListener('click',async e=>{
   case 'h-goto':U.hOpen[id]=true;go('historial');setTimeout(()=>{const x=document.querySelector(`[data-act=h-open][data-id="${id}"]`);if(x)x.closest('.mp').scrollIntoView({block:'start'})},50);break;
   case 'ana-open':U.ana=id;U.anaModo='partido';go('partidos');break;
   case 'go-rend':U.anaModo='jugador';go('partidos');break;
-  case 'fil-clear':U.fil={comp:'',tier:'',rival:'',tac:'',desde:'',hasta:''};render();break;
-  case 'sel-auto':U.sel=[];render();break;
+  case 'fil-clear':U.fil={comp:'',tier:'',rival:'',tac:'',desde:'',hasta:''};guardarVista();render();break;
+  case 'sel-auto':U.sel=[];guardarVista();render();break;
   case 'h-edit':U.hEdit=id;U.hPrefill=null;renderHist();$('#hForm').scrollIntoView({behavior:'smooth'});break;
   case 'h-cancel':U.hEdit=null;U.hPrefill=null;renderHist();break;
   case 'h-del':if(b.dataset.armed){S.matches=S.matches.filter(m=>m.id!==id);save('matches');renderHist();toast('Partido eliminado')}else{b.dataset.armed='1';b.textContent='Confirmar'}break;
@@ -148,6 +149,7 @@ document.addEventListener('submit',e=>{
 /* ========== Arranque ========== */
 async function boot(){
  await cargar();
+ cargarVista();
  $('#loading').remove();
  const h=location.hash.slice(1);U.tab=TABS.includes(h)?h:'plantel';
  render();
