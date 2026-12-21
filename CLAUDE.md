@@ -140,8 +140,9 @@ Está en `nota()` y **no se modifica**. Ar: 6 + 0,3·Par − 0,9·GC + ajuste de
 - Filas: Nota SS promedio, partidos, minutos, resultados, goles, asistencias, G+A por 90', remates a puerta, pases %, entradas %, entradas ganadas e intercepciones por 90', atajadas (si hay arquero), tarjetas (gana el menor) y tendencia; luego afinidad con su puesto y las habilidades del ideal de su posición (Ar→ARQ, De→DEF, Me→MPC o MED Sub-21, At→DPC).
 - ▲ marca el mejor valor solo si hay 2 o más valores y no son todos iguales.
 
-### Posiciones: cantidad por rol (pedido del usuario)
-- «Mejores por rol» muestra `CUPO`: 4 arqueros, 6 defensores, 5 medios (en cada tipo de medio), 4 extremos, 4 delanteros de pases cortos y 3 cabeceadores. Un jugador puede aparecer en más de un rol.
+### Posiciones: plantilla recomendada (`js/plantilla.js`, sin DOM; pedido del usuario)
+- Cada jugador en un solo rol: 4 arqueros, 6 defensores, 5 mediocampistas (MED-PC o MED-EX, el mejor de los dos para el jugador; MED en Sub-21), 4 extremos, 4 delanteros de pases cortos y 3 cabeceadores (26).
+- Asignación óptima (método húngaro) que maximiza la suma de afinidades; en modo Auto cada jugador se mide con su estándar por edad. Si faltan jugadores, se indica cuántos por rol.
 
 ### Orientación de entrenamiento (`js/entrenamiento.js`, sin DOM; ficha y «Desarrollo de juveniles» en Posiciones)
 - Informe del ojeador: se pega la página «Perfiles de Jugadores» (`1. Nombre[H4 Hab,Hab] [L2 Hab,Hab] S1` + `id: …`); se une por pid o nombre y completa el pid si falta. Las habilidades al máximo (rojo) se marcan a mano en «Editar datos» (al copiar se pierde el color).
