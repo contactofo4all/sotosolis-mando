@@ -1,0 +1,140 @@
+/* Pestaña Plantel: tarjetas, ficha del jugador, edición, importador y fotos. */
+import {$,clamp,esc,fmtD,fmtM,fmtN,norm,sum} from '../util.js';
+import {CATF,FAM,FAMN,R,SETN,SK,SKL,SKN,best,devPlan,isJuv,isSen,isU21,rank,setOf,total,wear} from '../modelo.js';
+import {S,U} from '../estado.js';
+import {save} from '../almacen.js';
+import {notaCls,perfOf} from '../analisis.js';
+import {avatar,radar,rolePitch} from '../graficos.js';
+import {closeSheet,openSheet,render,toast} from '../ui.js';
+
+/* ========== Render: Plantel ========== */
+function renderPlantel(){
+ const ps=S.players,el=$('#v-plantel'),c=f=>ps.filter(f).length;
+ const vs=ps.map(p=>p.value).sort((a,b)=>b-a);
+ const tiles=[['Todos',ps.length,''],['U23',c(p=>p.age<=23),''],['U21',c(p=>p.age<=21),''],['U18',c(p=>p.age<=18),''],['Valor total',fmtM(sum(vs)),'g'],['Top 16',fmtM(sum(vs.slice(0,16))),'c'],['Top 11',fmtM(sum(vs.slice(0,11))),'c'],['Sueldos / sem.',fmtM(sum(ps.map(p=>p.salary))),'']];
+ const cats=[['all','Todos',ps.length],['sen','Senior',c(isSen)],['u21','Sub-21',c(isU21)],['juv','Juveniles',c(isJuv)]];
+ el.innerHTML=`
+ <div class="card"><div class="tiles">${tiles.map(([l,v,k])=>`<div class="tile ${k}"><b>${v}</b><span>${l}</span></div>`).join('')}</div></div>
+ <div class="row" style="margin-bottom:10px"><button class="pri" data-act="import">+ Importar Plantel Resumido</button><button class="sec" data-act="newp" style="flex:0 1 150px">+ Jugador</button></div>
+ <div class="pills" role="group" aria-label="Categoría">${cats.map(([k,l,n])=>`<button class="pill" data-act="cat" data-v="${k}" aria-pressed="${U.cat===k}">${l} (${n})</button>`).join('')}</div>
+ <div class="row" style="margin-bottom:12px">
+  <input id="q" type="search" placeholder="Buscar por nombre o dorsal" value="${esc(U.q)}" aria-label="Buscar jugador">
+  <select id="ffam" aria-label="Posición ideal"><option value="">Todas las posiciones</option>${Object.keys(FAMN).map(k=>`<option value="${k}" ${U.fam===k?'selected':''}>${FAMN[k]}</option>`).join('')}</select>
+  <select id="fsort" aria-label="Ordenar">${[['aff','Afinidad'],['t','T pelotitas'],['value','Valor'],['salary','Sueldo'],['age','Edad'],['res','Resistencia'],['ef','EF'],['bp','Balón parado'],['num','Dorsal']].map(([k,l])=>`<option value="${k}" ${U.sort===k?'selected':''}>Ordenar: ${l}</option>`).join('')}</select>
+ </div>
+ <div id="plist" class="plist"></div>`;
+ renderPlist();
+}
+function renderPlist(){
+ let list=S.players.filter(CATF[U.cat]);
+ if(U.q.trim()){const q=norm(U.q);list=list.filter(p=>norm(p.name).includes(q)||String(p.num)===U.q.trim())}
+ const bm=new Map(S.players.map(p=>[p.id,best(p)]));
+ if(U.fam)list=list.filter(p=>FAM[bm.get(p.id).k]===U.fam);
+ const key={aff:p=>bm.get(p.id).pct,t:p=>p.t,value:p=>p.value,salary:p=>p.salary,age:p=>p.age,res:p=>p.s.res,ef:p=>p.ef,bp:p=>p.s.bp,num:p=>-p.num}[U.sort]||(p=>0);
+ list.sort((a,b)=>key(b)-key(a)||b.t-a.t);
+ $('#plist').innerHTML=list.length?list.map(p=>card(p,bm.get(p.id))).join(''):'<div class="empty">No hay jugadores con estos filtros.</div>';
+}
+function card(p,b){
+ const bad=total(p)!==p.t;
+ return `<button class="pc" data-act="player" data-id="${p.id}">
+ <div class="pc-h">${avatar(p,52)}<div class="pc-n"><b>${esc(p.num)}. ${esc(p.name)}</b><span>${p.age} años · T${esc(p.temp)}</span><span>${fmtM(p.value)} USD · ${fmtN(p.salary)}/sem</span></div>
+ <div class="pc-r"><span class="ef ${p.ef<9?'bad':''}">EF ${p.ef}</span><span class="tt">T ${p.t}</span></div></div>
+ <div class="pc-role"><span class="rn">${esc(b.n)}</span><span class="chip g">${b.pct}%</span><span class="chip">${SETN[b.set]}</span>${p.s.res<=7?`<span class="chip w">Res ${p.s.res} · cae al ${p.s.res*9}'</span>`:''}${bad?'<span class="chip r">Cuadratura T</span>':''}${p.s.bp>=5?'<span class="chip y">Esp. BP</span>':''}</div>
+ <div class="sk">${SK.map(k=>`<div><span class="mu">${SKL[k]}</span><span class="bar"><span style="width:${clamp(p.s[k],0,10)*10}%"></span></span><b>${p.s[k]}</b></div>`).join('')}</div></button>`;
+}
+
+/* ========== Ficha de jugador ========== */
+function openPlayer(id){
+ const p=S.players.find(x=>x.id===id);if(!p)return;
+ U.pid=id;if(!U.pMode)U.pMode='auto';
+ const set=setOf(p,U.pMode),rk=rank(p,set),b=rk[0];
+ const bpRank=[...S.players].sort((a,c)=>c.s.bp-a.s.bp||c.s.pa-a.s.pa).findIndex(x=>x.id===p.id)+1;
+ const dp=devPlan(p),perf=perfOf(p),nn=perf.map(x=>x.n).filter(x=>x!=null),avg=nn.length?Math.round(sum(nn)/nn.length*10)/10:null;
+ const verdict=avg==null?'Sin partidos analizados todavía.':nn.length<3?`Promedio ${avg} en ${nn.length} partido${nn.length>1?'s':''}: muestra insuficiente (mínimo 3).`:avg>=7.5?`Rendimiento alto: ${avg} en ${nn.length} partidos.`:avg>=6?`Cumple: ${avg} en ${nn.length} partidos.`:`Rendimiento bajo: ${avg} en ${nn.length} partidos. Evaluar rol o reemplazo.`;
+ openSheet(`
+ <div style="display:flex;gap:14px;align-items:center;margin-top:6px">${avatar(p,88)}
+  <div style="flex:1"><h2>${esc(p.num)}. ${esc(p.name)}</h2><div class="mu">${p.age} años · Temporada ${esc(p.temp)} · Exp ${p.exp}${p.pid?' · ID '+esc(p.pid):''}</div>
+  <div class="row" style="margin-top:6px;gap:6px"><span class="ef ${p.ef<9?'bad':''}" style="flex:none">EF ${p.ef}${p.ef<9?' · fuera de forma':''}</span><span class="chip y" style="flex:none">T ${p.t}${total(p)!==p.t?' ≠ '+total(p):''}</span></div></div></div>
+ <div class="row" style="margin:10px 0"><label class="sec" style="display:grid;place-items:center;border-radius:12px;min-height:44px;font-weight:600;cursor:pointer">Subir foto<input id="photoIn" type="file" accept="image/*" hidden></label>${p.photo?'<button data-act="photo-del">Quitar foto</button>':''}<button data-act="edit-p">Editar datos</button></div>
+ <div class="g2" style="margin-bottom:12px"><div class="tile"><b>${fmtN(p.value)}</b><span>Valor USD</span></div><div class="tile"><b>${fmtN(p.salary)}</b><span>Sueldo semanal USD</span></div></div>
+ <div class="card"><div class="sec-t" style="margin:0 0 6px"><h3 style="margin:0">Habilidades</h3><span class="note">línea cian = ideal ${esc(b.n)}</span></div>${radar(p,R[set][b.k].b)}
+  <div style="display:grid;gap:4px;margin-top:8px">${SK.map(k=>`<div style="display:grid;grid-template-columns:7.5em minmax(0,1fr) 1.5em;gap:8px;align-items:center;font-size:14px"><span>${SKN[k]}</span><span class="dots">${Array.from({length:10},(_,i)=>`<i class="${i<p.s[k]?'on':''}"></i>`).join('')}</span><b style="text-align:right">${p.s[k]}</b></div>`).join('')}</div></div>
+ <div class="card"><div class="sec-t" style="margin:0 0 8px"><h3 style="margin:0">Posiciones <span class="est">Cálculo estimado</span></h3></div>
+  <div class="pills">${[['auto','Auto (edad)'],['sen','Estándar Senior'],['u21','Estándar Sub-21']].map(([k,l])=>`<button class="pill" data-act="pmode" data-v="${k}" aria-pressed="${U.pMode===k}">${l}</button>`).join('')}</div>
+  <div class="g2" style="align-items:center"><div>${rolePitch(set,b.k)}</div><div><div class="mu" style="font-size:13px">Rol principal</div><div style="font-family:var(--hd);font-size:26px;color:var(--g)">${esc(b.n)}</div><div style="font-family:var(--hd);font-size:40px">${b.pct}%</div><div class="note">Benchmark ${SETN[set]}. Cada skill pondera según su valor ideal y se topa al 100%: un exceso no tapa un déficit.</div></div></div>
+  <div style="margin-top:8px">${rk.map(r=>`<div class="rk"><span>${esc(r.n)}</span><span class="bar ${r===b?'g':'c'}"><span style="width:${r.pct}%"></span></span><b style="text-align:right">${r.pct}%</b><div class="miss">${r.miss.length?r.miss.map(([k,g])=>`<span class="chip w">${SKL[k]} +${g}</span>`).join(''):'<span class="chip g">Cumple el ideal</span>'}</div></div>`).join('')}</div></div>
+ <div class="card"><h3>Plan de desarrollo</h3><p class="note" style="margin-top:0">Proyección contra el estándar Senior: su mejor destino es <b style="color:var(--ink)">${esc(dp.r.n)}</b> (${dp.r.pct}%).</p>
+  ${dp.list.length?`<ol style="margin:0;padding-left:20px">${dp.list.map(x=>`<li style="margin:4px 0">Subir <b>${SKN[x.k]}</b> de ${p.s[x.k]} a ${R.sen[dp.r.k].b[x.k]} <span class="chip w">+${x.gap}</span></li>`).join('')}</ol>`:'<p style="margin:0">Ya alcanza el ideal Senior de su rol.</p>'}
+  <p class="note">Prioridad = pelotitas faltantes × peso de la habilidad en el rol.</p></div>
+ <div class="card"><h3>Simulador de desgaste</h3><p class="note" style="margin-top:0">Regla: 100% hasta el minuto Res × 9 (${p.s.res} × 9 = ${p.s.res*9}'); luego −1 pelotita cada 9'.</p>
+  <label class="f">Minuto: <b id="wm2v">${U.wm}'</b><input id="wm2" type="range" min="0" max="90" step="1" value="${U.wm}"></label>
+  <div id="wearOut">${wearBlock(p,b)}</div></div>
+ <div class="card"><h3>Rendimiento en partidos</h3><p style="margin-top:0">${esc(verdict)}</p>
+  ${perf.length?`<div class="scroll"><table><thead><tr><th>Fecha</th><th>Rival</th><th>Po</th><th class="n">Min</th><th class="n">Nota SS</th><th class="n">R MZ</th></tr></thead><tbody>${perf.map(x=>`<tr><td>${fmtD(x.an.date)}</td><td>${esc(x.opp)}</td><td>${esc(x.st.po)}</td><td class="n">${x.st.min}'</td><td class="n"><span class="nota ${notaCls(x.n)}" style="font-size:17px">${x.n??'–'}</span></td><td class="n">${x.r??'–'}</td></tr>`).join('')}</tbody></table></div>`:''}</div>
+ <div class="card"><h3>Indicadores</h3><div class="kv"><div>Exp<b>${p.exp}</b></div><div>EF<b>${p.ef}</b></div><div>BP<b>${p.s.bp}</b></div><div>Rank BP<b>#${bpRank}</b></div></div>
+  ${p.s.bp>=5?'<p style="margin:8px 0 0"><span class="chip y">Especialista en balón parado del club</span></p>':''}
+  <label class="f" style="margin-top:10px">Notas personales<textarea id="pnotes" placeholder="Observaciones, plan de entrenamiento, ofertas…" style="font-family:inherit">${esc(p.notes||'')}</textarea></label></div>
+ <button class="dng" data-act="del-p" style="width:100%">Eliminar jugador</button>`);
+}
+function wearBlock(p,b){
+ const d=wear(p.s.res,U.wm),set=b.set,keys=Object.keys(R[set][b.k].b);
+ return `<p style="margin:6px 0">${d?`Al ${U.wm}' pierde <b style="color:var(--r)">${d} pelotita${d>1?'s':''}</b> en sus habilidades principales.`:`Al ${U.wm}' rinde al 100%.`}</p>
+ ${keys.map(k=>{const v=p.s[k],e=Math.max(0,v-d);return `<div style="display:grid;grid-template-columns:7.5em minmax(0,1fr) 2.6em;gap:8px;align-items:center;font-size:14px;margin:3px 0"><span>${SKN[k]}</span><span class="dots">${Array.from({length:10},(_,i)=>`<i class="${i<e?'on':i<v?'lost':''}"></i>`).join('')}</span><b style="text-align:right">${e}${d?`<small class="mu">/${v}</small>`:''}</b></div>`}).join('')}`;
+}
+function editForm(p){
+ const isNew=!p;p=p||{num:'',name:'',value:0,salary:0,age:18,temp:'',s:Object.fromEntries(SK.map(k=>[k,0])),exp:0,ef:9};
+ openSheet(`<h2 style="margin:6px 0 12px">${isNew?'Nuevo jugador':'Editar '+esc(p.name)}</h2>
+ <form id="pform" data-id="${isNew?'':p.id}">
+ <div class="g3"><label class="f">N°<input id="e_num" inputmode="numeric" value="${esc(p.num)}"></label><label class="f" style="grid-column:span 2">Nombre<input id="e_name" value="${esc(p.name)}" required></label></div>
+ <div class="g2" style="margin-top:8px"><label class="f">Valor USD<input id="e_value" inputmode="numeric" value="${p.value}"></label><label class="f">Sueldo USD<input id="e_salary" inputmode="numeric" value="${p.salary}"></label></div>
+ <div class="g3" style="margin-top:8px"><label class="f">Edad<input id="e_age" inputmode="numeric" value="${p.age}"></label><label class="f">Temp<input id="e_temp" inputmode="numeric" value="${esc(p.temp)}"></label><label class="f">Exp<input id="e_exp" inputmode="numeric" value="${p.exp}"></label></div>
+ <label class="f" style="margin-top:8px">ID ManagerZone (pid)<input id="e_pid" inputmode="numeric" value="${esc(p.pid||'')}" placeholder="Opcional: une el jugador con los XML"></label>
+ <h3 style="margin-top:14px">Habilidades (0–10)</h3>
+ <div class="g3">${SK.map(k=>`<label class="f">${SKN[k]}<input id="e_${k}" type="number" min="0" max="10" inputmode="numeric" value="${p.s[k]}"></label>`).join('')}<label class="f">EF (0–9)<input id="e_ef" type="number" min="0" max="9" inputmode="numeric" value="${p.ef}"></label></div>
+ <p class="note">T se calcula sumando las 11 habilidades.</p>
+ <button class="pri" type="submit" style="width:100%">Guardar</button></form>`);
+}
+
+/* ========== Importador de plantel ========== */
+function openImport(){
+ U.imp=null;
+ openSheet(`<h2 style="margin:6px 0 4px">Importar Plantilla Resumida</h2>
+ <p class="note" style="margin-top:0">Copia la tabla desde ManagerZone (vista «Plantilla Resumida», extensión MZY) y pégala aquí. Acepta 5 líneas por jugador (N°, Nombre, Valor, Sueldo y 16 números) o una línea por jugador separada por tabulador, | o ;.</p>
+ <textarea id="impTxt" placeholder="N° | Nombre | Valor | Sueldo | Edad | Temp | Ve | Res | In | Pa | Rem | Ca | At | Ctrl | En | PL | BP | Exp | EF | T" style="min-height:180px"></textarea>
+ <button class="pri" data-act="imp-parse" style="width:100%;margin-top:8px">Analizar pegado</button>
+ <div id="impOut"></div>`);
+}
+function renderImpPreview(){
+ const r=U.imp;if(!r)return;
+ const byName=new Map(S.players.map(p=>[norm(p.name),p])),byNum=new Map(S.players.map(p=>[p.num,p]));
+ const inNames=new Set(r.out.map(p=>norm(p.name)));
+ const rows=r.out.map(p=>{let m=byName.get(norm(p.name));if(!m){const q=byNum.get(p.num);if(q&&!inNames.has(norm(q.name)))m=q}return {p,m}});
+ const used=new Set(rows.filter(x=>x.m).map(x=>x.m.id));
+ const bajas=S.players.filter(p=>!used.has(p.id));
+ r.rows=rows;r.bajas=bajas;
+ const nNew=rows.filter(x=>!x.m).length;
+ $('#impOut').innerHTML=`<div class="card" style="margin-top:12px"><div class="tiles"><div class="tile g"><b>${r.out.length}</b><span>Detectados</span></div><div class="tile c"><b>${rows.length-nNew}</b><span>Actualizados</span></div><div class="tile"><b>${nNew}</b><span>Nuevos</span></div><div class="tile"><b>${bajas.length}</b><span>Bajas</span></div></div>
+ ${r.errs.length?`<div style="margin-top:10px"><b style="color:var(--r)">Errores de cuadratura o lectura</b><ul style="margin:4px 0;padding-left:18px;font-size:14px">${r.errs.map(e=>`<li>${esc(e)}</li>`).join('')}</ul></div>`:'<p style="margin:10px 0 0;color:var(--g)">Sin errores: todas las sumas cuadran con T.</p>'}
+ ${bajas.length?`<p class="note">Bajas (en la app pero no en el pegado): ${bajas.map(p=>esc(p.name)).join(', ')}</p>`:''}</div>
+ ${r.out.length?`<div class="scroll card" style="padding:6px"><table><thead><tr><th>Estado</th><th>N°</th><th>Nombre</th><th class="n">Edad</th><th class="n">T</th><th class="n">EF</th><th class="n">Valor</th></tr></thead><tbody>${rows.map(({p,m})=>`<tr><td>${m?'<span class="chip c">Actualiza</span>':'<span class="chip g">Nuevo</span>'}</td><td>${p.num}</td><td>${esc(p.name)}</td><td class="n">${p.age}</td><td class="n" style="${total(p)!==p.t?'color:var(--r)':''}">${p.t}</td><td class="n">${p.ef}</td><td class="n">${fmtM(p.value)}</td></tr>`).join('')}</tbody></table></div>
+ <fieldset class="card" style="margin:0 0 10px"><legend class="note">Modo de guardado</legend>
+ <label style="display:flex;gap:10px;align-items:flex-start;padding:6px 0"><input type="radio" name="impMode" value="sync" checked style="width:22px;min-height:22px;margin-top:2px"><span><b>Actualizar / Sincronizar</b> (recomendado): actualiza habilidades, edad, valor, sueldo y EF; conserva fotos, notas y configuración.</span></label>
+ <label style="display:flex;gap:10px;align-items:flex-start;padding:6px 0"><input type="radio" name="impMode" value="add" style="width:22px;min-height:22px;margin-top:2px"><span><b>Agregar</b> solo los nuevos, sin tocar los existentes.</span></label>
+ <label style="display:flex;gap:10px;align-items:flex-start;padding:6px 0"><input type="radio" name="impMode" value="replace" style="width:22px;min-height:22px;margin-top:2px"><span><b>Reemplazar todo</b> el plantel (se pierden fotos y notas).</span></label>
+ ${bajas.length?`<label style="display:flex;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--ln);margin-top:6px"><input id="impBajas" type="checkbox" style="width:22px;min-height:22px"><span>En modo Sincronizar, eliminar las ${bajas.length} bajas</span></label>`:''}
+ </fieldset><button class="pri" data-act="imp-save" style="width:100%">Guardar en el plantel</button>`:'<div class="empty">No se detectaron jugadores. Revisa que el pegado incluya N°, Nombre, Valor, Sueldo y los 16 números.</div>'}`;
+}
+function applyImport(){
+ const r=U.imp;if(!r||!r.out.length)return;
+ const mode=(document.querySelector('input[name=impMode]:checked')||{}).value||'sync';
+ if(mode==='replace')S.players=r.out;
+ else if(mode==='add')S.players.push(...r.rows.filter(x=>!x.m).map(x=>x.p));
+ else{
+  r.rows.forEach(({p,m})=>{if(m){Object.assign(m,{num:p.num,name:p.name,value:p.value,salary:p.salary,age:p.age,temp:p.temp,s:p.s,exp:p.exp,ef:p.ef,t:p.t})}else S.players.push(p)});
+  if($('#impBajas')&&$('#impBajas').checked){const del=new Set(r.bajas.map(p=>p.id));S.players=S.players.filter(p=>!del.has(p.id))}
+ }
+ save('players');closeSheet();toast(`Plantel actualizado: ${S.players.length} jugadores`);render();
+}
+function procPhoto(file){return new Promise((res,rej)=>{const fr=new FileReader();fr.onerror=rej;fr.onload=()=>{const img=new Image();img.onerror=rej;img.onload=()=>{const c=document.createElement('canvas');c.width=c.height=256;const s=Math.min(img.naturalWidth,img.naturalHeight);c.getContext('2d').drawImage(img,(img.naturalWidth-s)/2,(img.naturalHeight-s)/2,s,s,0,0,256,256);res(c.toDataURL('image/jpeg',0.75))};img.src=fr.result};fr.readAsDataURL(file)})}
+
+export {renderPlantel,renderPlist,card,openPlayer,wearBlock,editForm,openImport,renderImpPreview,applyImport,procPhoto};

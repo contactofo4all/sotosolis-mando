@@ -1,0 +1,50 @@
+/* Pestaña Posiciones: matriz de afinidad y resistencia. */
+import {$,esc} from '../util.js';
+import {CATF,R,SETN,SKL,aff,best,devPlan,isSen,wear} from '../modelo.js';
+import {S,U} from '../estado.js';
+
+/* ========== Render: Posiciones y Resistencia ========== */
+function matrix(players,set){
+ const keys=Object.keys(R[set]);
+ const col=v=>v>=90?'rgba(16,185,129,.55)':v>=80?'rgba(16,185,129,.3)':v>=70?'rgba(250,204,21,.22)':v>=55?'rgba(245,158,11,.16)':'transparent';
+ return `<div class="scroll"><table><thead><tr><th>Jugador</th>${keys.map(k=>`<th class="n">${R[set][k].s}</th>`).join('')}</tr></thead><tbody>${players.map(p=>{const rs=keys.map(k=>aff(p,set,k).pct),mx=Math.max(...rs);return `<tr data-act="player" data-id="${p.id}" style="cursor:pointer"><td>${esc(p.num)}. ${esc(p.name)}</td>${rs.map(v=>`<td class="n" style="background:${col(v)};${v===mx?'font-weight:700;color:#fff':''}">${v}</td>`).join('')}</tr>`}).join('')}</tbody></table></div>`;
+}
+function topByRole(players,set){
+ return Object.keys(R[set]).map(k=>{const top=players.map(p=>({p,a:aff(p,set,k)})).sort((a,b)=>b.a.pct-a.a.pct).slice(0,3);
+  return `<div class="tile"><span style="color:var(--c);font-weight:700">${R[set][k].n}</span>${top.map((x,i)=>`<div data-act="player" data-id="${x.p.id}" style="display:flex;justify-content:space-between;gap:6px;font-size:14px;cursor:pointer;padding:2px 0"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${i+1}. ${esc(x.p.name)}</span><b>${x.a.pct}%</b></div>`).join('')}</div>`}).join('');
+}
+function renderPos(){
+ const el=$('#v-posiciones'),m=U.posMode;
+ const pl=S.players.filter(CATF[U.posCat]);
+ const blocks=m==='auto'?[['sen',pl.filter(isSen),'Senior (> 21) vs estándar Senior'],['u21',pl.filter(p=>!isSen(p)),'Sub-21 y juveniles vs estándar Sub-21']]:[[m,pl,`${pl.length} jugadores vs estándar ${SETN[m]}`]];
+ const bpr=[...S.players].sort((a,b)=>b.s.bp-a.s.bp||b.s.pa-a.s.pa||b.s.ctrl-a.s.ctrl).slice(0,8);
+ const sen=S.players.filter(isSen).sort((a,b)=>a.s.res-b.s.res||a.name.localeCompare(b.name));
+ const youth=S.players.filter(p=>p.age<=21).map(p=>({p,d:devPlan(p),u:best(p,'u21')})).sort((a,b)=>b.d.r.pct-a.d.r.pct);
+ el.innerHTML=`<div class="sec-t" style="margin-top:4px"><h2>Posiciones y resistencia</h2><span class="est">Cálculo estimado</span></div>
+ <div class="pills">${[['auto','Auto: > 21 Senior / ≤ 21 Sub-21'],['sen','Todos vs Senior'],['u21','Todos vs Sub-21']].map(([k,l])=>`<button class="pill" data-act="posmode" data-v="${k}" aria-pressed="${m===k}">${l}</button>`).join('')}</div>
+ <div class="pills">${[['all','Todos'],['sen','Senior'],['u21','Sub-21'],['juv','Juveniles']].map(([k,l])=>`<button class="pill" data-act="poscat" data-v="${k}" aria-pressed="${U.posCat===k}">${l}</button>`).join('')}</div>
+ ${blocks.map(([set,ps,t])=>ps.length?`<div class="card"><h3>Mejores por rol · ${esc(t)}</h3><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px">${topByRole(ps,set)}</div>
+  <details style="margin-top:12px"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--c)">Matriz completa de afinidad (%)</summary>${matrix(ps,set)}</details></div>`:'').join('')}
+ <p class="note" style="margin:-4px 2px 14px">Regla: cada habilidad aporta según su peso ideal, topada al 100% del benchmark; un exceso no compensa un déficit crítico. Toca un jugador para ver qué pelotitas le faltan.</p>
+
+ <div class="card"><h3>Especialistas en balón parado</h3><p class="note" style="margin-top:0">Tiros libres y córners: BP, con desempate por Pa y Ctrl.</p>
+ ${bpr.map((p,i)=>`<div class="rk" data-act="player" data-id="${p.id}" style="cursor:pointer"><span>${i+1}. ${esc(p.name)}</span><span class="dots">${Array.from({length:10},(_,j)=>`<i class="${j<p.s.bp?'on':''}"></i>`).join('')}</span><b style="text-align:right">${p.s.bp}</b></div>`).join('')}</div>
+
+ <div class="card"><h3>Resistencia: 9 minutos por pelotita</h3>
+ <label class="f">Minuto del partido: <b id="wmv" style="color:var(--ink)">${U.wm}'</b><input id="wm" type="range" min="0" max="90" value="${U.wm}"></label>
+ <div id="resOut">${resBlock(sen)}</div>
+ <h3 style="margin-top:16px">Tabla de referencia (pelotitas perdidas)</h3>
+ <div class="scroll"><table><thead><tr><th>Res</th><th>Aguanta</th>${[45,54,63,72,81,90].map(x=>`<th class="n">${x}'</th>`).join('')}</tr></thead><tbody>${[5,6,7,8,9,10].map(r=>`<tr><td><b>${r}</b></td><td>${r*9>=90?'90\' completo':r*9+'\''}</td>${[45,54,63,72,81,90].map(x=>{const d=wear(r,x);return `<td class="n" style="color:${d===0?'var(--g)':d===1?'var(--y)':d===2?'var(--o)':'var(--r)'}">${d?'−'+d:'0'}</td>`}).join('')}</tr>`).join('')}</tbody></table></div></div>
+
+ <div class="card"><h3>Desarrollo de juveniles y Sub-21</h3><p class="note" style="margin-top:0">Proyección contra el estándar Senior y las 3 habilidades que más acercan a cada uno a su mejor rol.</p>
+ ${youth.map(({p,d,u})=>`<div class="rk" data-act="player" data-id="${p.id}" style="cursor:pointer;grid-template-columns:minmax(0,1fr) auto"><span><b>${esc(p.name)}</b> <span class="mu">${p.age} años</span><br><span style="font-size:13px">Sub-21: ${esc(u.n)} ${u.pct}% · Senior: <b style="color:var(--g)">${esc(d.r.n)} ${d.r.pct}%</b></span></span><span class="chip ${d.r.pct>=75?'g':d.r.pct>=60?'y':'w'}">${d.r.pct}%</span><div class="miss">${d.list.slice(0,3).map(x=>`<span class="chip w">${SKL[x.k]} +${x.gap}</span>`).join('')||'<span class="chip g">Listo</span>'}</div></div>`).join('')}</div>`;
+}
+function resBlock(sen){
+ const m=U.wm;
+ const critical=sen.filter(p=>p.s.res<=7);
+ const relief=p=>{const b=best(p,'sen');return S.players.filter(q=>q.id!==p.id&&q.s.res>p.s.res).map(q=>({q,a:aff(q,'sen',b.k)})).sort((x,y)=>y.a.pct-x.a.pct)[0]};
+ return `<div class="scroll"><table><thead><tr><th>Senior</th><th class="n">Res</th><th class="n">Aguanta</th><th class="n">${m}'</th></tr></thead><tbody>${sen.map(p=>{const d=wear(p.s.res,m);return `<tr data-act="player" data-id="${p.id}" style="cursor:pointer"><td>${esc(p.name)}</td><td class="n">${p.s.res}</td><td class="n">${Math.min(90,p.s.res*9)}'</td><td class="n" style="font-weight:700;color:${d===0?'var(--g)':d===1?'var(--y)':'var(--r)'}">${d?'−'+d:'100%'}</td></tr>`}).join('')}</tbody></table></div>
+ ${critical.length?`<h3 style="margin-top:14px">Alertas de cambio (Res ≤ 7)</h3>${critical.map(p=>{const r=relief(p),b=best(p,'sen');return `<div class="mp"><b>${esc(p.name)}</b> <span class="chip w">Res ${p.s.res}</span><div style="font-size:14px;margin-top:4px">Cae desde el ${p.s.res*9}': −1 al ${p.s.res*9+9}', −${wear(p.s.res,90)} al 90'. Cambio sugerido entre ${p.s.res*9+9}' y ${Math.min(85,p.s.res*9+18)}'.${r?` Relevo: <b style="color:var(--g)">${esc(r.q.name)}</b> (${esc(b.n)} ${r.a.pct}%, Res ${r.q.s.res}).`:''}</div></div>`}).join('')}`:''}`;
+}
+
+export {matrix,topByRole,renderPos,resBlock};

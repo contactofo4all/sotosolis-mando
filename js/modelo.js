@@ -1,0 +1,53 @@
+/* Modelo de juego: habilidades, roles y benchmarks, afinidad, resistencia y Teoría de Combos. */
+import {sum} from './util.js';
+import {S} from './estado.js';
+
+/* ========== Modelo de habilidades y roles ========== */
+const SK=['ve','res','int','pa','rem','ca','at','ctrl','en','pl','bp'];
+const SKL={ve:'Ve',res:'Res',int:'In',pa:'Pa',rem:'Rem',ca:'Ca',at:'At',ctrl:'Ctrl',en:'En',pl:'PL',bp:'BP'};
+const SKN={ve:'Velocidad',res:'Resistencia',int:'Inteligencia',pa:'Pases cortos',rem:'Remates',ca:'Cabezazos',at:'Atajando',ctrl:'Control de balón',en:'Entrada',pl:'Pases largos',bp:'Balón parado'};
+const R={
+ sen:{
+  ARQ:{n:'Arquero',s:'ARQ',b:{at:10,int:10,res:8,pl:7},xy:[50,93]},
+  DEF:{n:'Defensor',s:'DEF',b:{en:10,res:9,int:9,pl:8,ve:7},xy:[36,78]},
+  MPC:{n:'Medio (P. Cortos)',s:'MED-PC',b:{en:9,res:9,int:9,ve:8,ctrl:8,pa:8},xy:[40,55]},
+  MEX:{n:'Medio (Extremos)',s:'MED-EX',b:{pl:9,en:9,int:9,res:9,ctrl:8,pa:7,ve:7},xy:[64,52]},
+  EXT:{n:'Extremo',s:'EXT',b:{pl:10,ve:9,int:9,ctrl:9,res:6},xy:[88,24]},
+  DPC:{n:'Delantero (P. Cortos)',s:'DEL-PC',b:{rem:10,int:9,ctrl:9,pa:8,ve:8,res:7},xy:[40,20]},
+  DCA:{n:'Del. Cabeceador',s:'DEL-CA',b:{ca:10,rem:10,ctrl:9,int:9,res:7,ve:6},xy:[58,13]}},
+ u21:{
+  ARQ:{n:'Arquero',s:'ARQ',b:{at:10,res:7,pl:6,int:5},xy:[50,93]},
+  DEF:{n:'Defensor',s:'DEF',b:{en:9,res:9,ve:7,pl:7,int:5},xy:[36,78]},
+  MED:{n:'Medio',s:'MED',b:{en:8,res:8,pl:7,ve:5,ctrl:5,int:4,pa:4},xy:[46,54]},
+  EXT:{n:'Extremo',s:'EXT',b:{pl:10,ve:7,res:7,ctrl:7,int:4},xy:[88,24]},
+  DPC:{n:'Delantero (P. Cortos)',s:'DEL-PC',b:{rem:9,ve:8,ctrl:8,res:6,pa:6,int:4},xy:[40,20]},
+  DCA:{n:'Del. Cabeceador',s:'DEL-CA',b:{ca:9,rem:9,ctrl:7,res:6,ve:5,int:5},xy:[58,13]}}
+};
+const FAM={ARQ:'ARQ',DEF:'DEF',MPC:'MED',MEX:'MED',MED:'MED',EXT:'EXT',DPC:'DEL',DCA:'DEL'};
+const FAMN={ARQ:'Arquero',DEF:'Defensor',MED:'Medio',EXT:'Extremo',DEL:'Delantero'};
+const SETN={sen:'Senior',u21:'Sub-21'};
+const isSen=p=>p.age>21, isU21=p=>p.age>=19&&p.age<=21, isJuv=p=>p.age<=18;
+const CATF={all:()=>true,sen:isSen,u21:isU21,juv:isJuv};
+const total=p=>sum(SK.map(k=>p.s[k]));
+
+function setOf(p,m){m=m||S.set.mode;return m==='auto'?(p.age>21?'sen':'u21'):m}
+function aff(p,set,k){
+ const b=R[set][k].b;let w=0,a=0,gap=0;const miss=[];
+ for(const s in b){w+=b[s];a+=Math.min((p.s[s]||0)/b[s],1)*b[s];const g=b[s]-(p.s[s]||0);if(g>0){miss.push([s,g]);gap+=g}}
+ return {k,set,n:R[set][k].n,sh:R[set][k].s,pct:Math.round(a/w*100),miss,gap};
+}
+function rank(p,set){return Object.keys(R[set]).map(k=>aff(p,set,k)).sort((a,b)=>b.pct-a.pct||a.gap-b.gap)}
+function best(p,m){return rank(p,setOf(p,m))[0]}
+const wear=(res,min)=>min<=res*9?0:Math.floor((min-res*9)/9);
+function devPlan(p){
+ const r=rank(p,'sen')[0];const b=R.sen[r.k].b;
+ const list=Object.keys(b).map(k=>({k,gap:b[k]-(p.s[k]||0),pr:(b[k]-(p.s[k]||0))*b[k]})).filter(x=>x.gap>0).sort((a,b)=>b.pr-a.pr);
+ return {r,list};
+}
+/* ========== Render: Tácticas ========== */
+const TIERS={mf:{n:'Muy Fuerte',pts:3,c:['N-P','D-N']},f:{n:'Fuerte',pts:4,c:['O-P','N-N','D-A']},m:{n:'Medio',pts:5,c:['O-N','N-A']},d:{n:'Débil',pts:6,c:['O-A']}};
+const STY={O:'Ofensivo',N:'Normal',D:'Defensivo'},AGG={A:'Agresivo',N:'Normal',P:'Pasivo'};
+const comboName=c=>{const [a,b]=String(c).split('-');return (STY[a]||'?')+' – '+(AGG[b]||'?')};
+const tierFromPos=(pos,n)=>{const q=pos/n;return q<=.25?'mf':q<=.5?'f':q<=.75?'m':'d'};
+
+export {SK,SKL,SKN,R,FAM,FAMN,SETN,isSen,isU21,isJuv,CATF,total,setOf,aff,rank,best,wear,devPlan,TIERS,STY,AGG,comboName,tierFromPos};

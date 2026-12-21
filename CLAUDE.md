@@ -30,7 +30,13 @@ App web **mobile-first** para administrar el club **SOTOSOLIS F.C** en ManagerZo
 
 ## Estado actual
 
-`index.html` (unas 1300 líneas) contiene la app completa y funcional, con 5 pestañas: Plantel, Posiciones, Tácticas, Historial y Partidos, más una hoja de Ajustes. La primera vez que se abre carga los 53 jugadores y el partido de ejemplo vs Yerber FC. Hay código que solo existía para el entorno de artefactos de claude.ai (`window.claude.use('downloads')`) y que queda inactivo fuera de él; la exportación usa una descarga normal con `<a download>`.
+La app tiene 5 pestañas (Plantel, Posiciones, Tácticas, Historial y Partidos) más una hoja de Ajustes. La primera vez que se abre carga los 53 jugadores y el partido de ejemplo vs Yerber FC. La exportación usa una descarga normal con `<a download>` y, si falla, muestra el texto para copiar.
+
+Estructura (módulos ES nativos, sin build; no abre con `file://`):
+- `index.html` (estructura), `css/app.css`, `js/app.js` (eventos y arranque).
+- `js/util.js`, `js/modelo.js`, `js/estado.js` (`S` datos del usuario, `U` estado de la interfaz), `js/parsers.js`, `js/datos.js`, `js/almacen.js` (IndexedDB, `cargar()`, `backup()`, `csv()`), `js/analisis.js`, `js/graficos.js`, `js/ui.js` (hoja modal, avisos, navegación; `RENDER` lo completa `app.js`).
+- `js/vistas/`: `plantel.js`, `posiciones.js`, `tacticas.js`, `historial.js`, `partidos.js`, `ajustes.js`.
+- `S` y `U` son objetos compartidos: se modifican sus propiedades, nunca se reasignan. `DB` y `STORE` solo se asignan dentro de `almacen.js`.
 
 ## Modelo de datos
 

@@ -3,7 +3,7 @@
 App web para ManagerZone: plantel, afinidad por posición, resistencia, tácticas y contratácticas, historial de partidos y análisis por jugador. Funciona sin servidor ni instalación.
 
 ## Abrirla en el PC
-Haz doble clic en `index.html`, o, mejor, ejecuta en la carpeta:
+Desde la versión 2 la app está dividida en módulos y **no abre con doble clic** sobre `index.html` (el navegador lo bloquea). Usa su dirección de GitHub Pages o ejecuta en la carpeta:
 
 ```
 python3 -m http.server 8000
@@ -18,7 +18,11 @@ Publícala en GitHub Pages (los pasos están en `docs/PROMPT_CLAUDE_CODE.md`, et
 En la versión anterior: Ajustes → Exportar .json. En esta versión: Ajustes → Importar respaldo .json. Cada dirección web guarda sus datos por separado; el respaldo es la forma de moverlos.
 
 ## Estructura
-- `index.html` – la app completa (versión 1, un solo archivo).
+- `index.html` – página principal (solo la estructura).
+- `css/app.css` – estilos.
+- `js/app.js` – arranque y eventos de la interfaz.
+- `js/util.js`, `js/modelo.js` (roles, afinidad, resistencia, combos), `js/parsers.js` (plantel, estadísticas, ratings, XML y eventos), `js/analisis.js` (Nota SS e interpretación), `js/graficos.js`, `js/datos.js` (datos precargados), `js/estado.js`, `js/almacen.js` (IndexedDB y respaldo), `js/ui.js`.
+- `js/vistas/` – una pestaña por archivo (plantel, posiciones, tácticas, historial, partidos y ajustes).
 - `CLAUDE.md` – contexto, reglas de juego y restricciones para Claude Code.
 - `docs/PROMPT_CLAUDE_CODE.md` – primer mensaje para Claude Code.
 - `docs/referencias/` – imágenes originales (benchmarks, resistencia, combos, contratácticas, capturas de MZ).
