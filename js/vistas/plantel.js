@@ -5,7 +5,7 @@ import {S,U} from '../estado.js';
 import {save} from '../almacen.js';
 import {POSN,escala,perfOf} from '../analisis.js';
 import {avatar,evolucion,radar,rolePitch} from '../graficos.js';
-import {resumen} from '../historial-jugador.js';
+import {porTactica,resumen} from '../historial-jugador.js';
 import {closeSheet,openSheet,render,toast} from '../ui.js';
 
 /* ========== Render: Plantel ========== */
@@ -57,7 +57,15 @@ function historialJugador(perf,E){
  <p class="note" style="margin:8px 0 0">Por 90': goles ${p90(h.g90)} · asistencias ${p90(h.a90)} · intercepciones ${p90(h.int90)} · entradas ganadas ${p90(h.ente90)}${h.min<90?' (desde 90 minutos jugados)':''}.</p>
  ${tend}
  ${evolucion(perf,E)}
+ ${tablaTacticas(perf,E)}
  <div class="scroll"><table><thead><tr><th>Fecha</th><th>Rival</th><th>Resultado</th><th>Posición</th><th class="n">Minutos</th><th class="n">${esc(E.corto)}</th></tr></thead><tbody>${perf.map(x=>`<tr><td>${fmtD(x.an.date)}</td><td>${esc(x.opp)}</td><td>${x.res} ${x.gf}-${x.gc}</td><td>${esc(POSN[x.st.po]||x.st.po)}</td><td class="n">${x.st.min}</td><td class="n"><span class="nota ${E.cls(x.n)}" style="font-size:17px">${x.n??'–'}</span></td></tr>`).join('')}</tbody></table></div>`;
+}
+
+function tablaTacticas(perf,E){
+ const t=porTactica(perf);
+ if(!t.length||(t.length===1&&t[0].k==='Sin XML'))return '';
+ return `<h3 style="font-size:17px;margin:12px 0 4px">Según la táctica del equipo</h3><div class="scroll"><table><thead><tr><th>Táctica</th><th class="n">Partidos</th><th class="n">Minutos</th><th class="n">Resultados</th><th class="n">${esc(E.corto)} prom.</th></tr></thead><tbody>${t.map(r=>`<tr><td>${esc(r.k)}</td><td class="n">${r.pj}</td><td class="n">${r.min}</td><td class="n">${r.v}V ${r.e}E ${r.d}D</td><td class="n"><span class="nota ${E.cls(r.prom)}" style="font-size:17px">${r.prom??'–'}</span></td></tr>`).join('')}</tbody></table></div>
+ <p class="note" style="margin:4px 0 0">Con pocos partidos por táctica, la diferencia puede deberse al rival y no a la táctica.</p>`;
 }
 
 /* ========== Ficha de jugador ========== */

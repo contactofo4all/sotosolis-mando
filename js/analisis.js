@@ -3,6 +3,7 @@ import {clamp,sum} from './util.js';
 import {wear} from './modelo.js';
 import {S} from './estado.js';
 import {matchPlayer} from './parsers.js';
+import {identificar} from './tacticas-lib.js';
 
 /* ========== Evaluación de rendimiento por partido ========== */
 function nota(st,ctx){
@@ -88,8 +89,8 @@ function perfOf(p){
  const out=[];
  for(const an of S.analyses){
   const ti=an.mine;if(ti==null||!an.teams[ti])continue;
-  const ctx=anaCtx(an,ti);
-  for(const st of an.teams[ti].players){if(st.min>0&&matchPlayer(st)===p){out.push({an,st,n:nota(st,ctx),opp:(an.teams[1-ti]||{}).name||'Rival',gf:ctx.gf,gc:ctx.gc,res:ctx.gf>ctx.gc?'V':ctx.gf<ctx.gc?'D':'E'})}}
+  const ctx=anaCtx(an,ti),xt=an.tac&&an.tac[ti===0?'home':'away'],it=xt&&xt.ok?identificar(xt):null,tac=it&&it.ok?it.t.name:(xt&&xt.ok?xt.formation:'');
+  for(const st of an.teams[ti].players){if(st.min>0&&matchPlayer(st)===p){out.push({an,st,n:nota(st,ctx),tac,opp:(an.teams[1-ti]||{}).name||'Rival',gf:ctx.gf,gc:ctx.gc,res:ctx.gf>ctx.gc?'V':ctx.gf<ctx.gc?'D':'E'})}}
  }
  return out.sort((a,b)=>String(b.an.date).localeCompare(String(a.an.date)));
 }

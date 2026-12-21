@@ -61,6 +61,8 @@ async function cargar(){
   const nuevas=TACTICAS_INICIALES.slice(ver?2:0).filter(t=>!hay.has(t.name.toLowerCase())).map(t=>crearTactica(t.name,t.xml));
   S.set.tacticas=[...(S.set.tacticas||[]),...nuevas];S.set.tacPre=TAC_PRE;save('set',true);
  }
+ // Las reglas de las tácticas ya no se guardan (decisión del usuario).
+ if(Array.isArray(S.set.tacticas)&&S.set.tacticas.some(t=>t&&t.reglas)){S.set.tacticas.forEach(t=>{if(t)delete t.reglas});save('set',true)}
 }
 
 export {DB,STORE,idbOpen,idbGet,idbSet,timers,alCambiar,save,saveAll,backup,aplicarRespaldo,csv,cargar};

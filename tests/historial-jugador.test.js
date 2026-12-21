@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {seedPlayers,seedAnalysis} from '../js/datos.js';
 import {S} from '../js/estado.js';
 import {perfOf} from '../js/analisis.js';
-import {resumen,tendencia,posHabitual,tablaPlantel,ordenar} from '../js/historial-jugador.js';
+import {resumen,porTactica,tendencia,posHabitual,tablaPlantel,ordenar} from '../js/historial-jugador.js';
 
 S.players=seedPlayers();
 S.set.calib=null;
@@ -63,4 +63,16 @@ test('ordenar: por puntaje y luego por minutos; vacíos al final', ()=>{
  const f=[{p:{name:'B'},prom:7,min:90},{p:{name:'A'},prom:null,min:90},{p:{name:'C'},prom:7,min:180}];
  assert.deepEqual(ordenar(f,'prom').map(x=>x.p.name),['C','B','A']);
  assert.deepEqual(ordenar(f,'inexistente').map(x=>x.p.name),['C','B','A']);
+});
+
+test('nota por táctica: el partido de ejemplo se jugó con SUECA', async ()=>{
+ const {TACTICAS_INICIALES}=await import('../js/datos.js');
+ const {crearTactica}=await import('../js/tacticas-lib.js');
+ S.set.tacticas=TACTICAS_INICIALES.map(t=>crearTactica(t.name,t.xml));
+ const t=porTactica(perfOf(jug('Carlos Alberto Fierro')));
+ assert.deepEqual(t.map(r=>[r.k,r.pj,r.v]),[['SUECA',1,1]]);
+ S.set.tacticas=[];
+ assert.equal(porTactica(perfOf(jug('Carlos Alberto Fierro')))[0].k,'4-2-1-3');
+ const g=porTactica([fake('2026-01-01',8),{...fake('2026-01-02',6),tac:'PANAL'},{...fake('2026-01-03',7),tac:'PANAL'}]);
+ assert.deepEqual(g.map(r=>[r.k,r.pj,r.prom]),[['Sin XML',1,8],['PANAL',2,6.5]]);
 });

@@ -59,7 +59,7 @@ function nombreTactica(tac,lib){
 }
 
 /* Crea una táctica desde un XML. Lanza un error con un mensaje claro si no sirve. */
-function crearTactica(nombre,xml){
+function crearTactica(nombre,xml,tipo='mia'){
  const name=String(nombre||'').trim();
  if(!name)throw new Error('Escribe un nombre para la táctica.');
  const t=parseTacXML(xml);
@@ -67,25 +67,16 @@ function crearTactica(nombre,xml){
  if(!t.ok)throw new Error(t.msg);
  if(campo(t.pos).length!==10)throw new Error(`El XML trae ${campo(t.pos).length} jugadores de campo; se esperan 10.`);
  const pos=t.pos.map(p=>({pos:p.pos,pid:p.pid,x:p.x,y:p.y,x1:p.x1,y1:p.y1,x2:p.x2,y2:p.y2}));
- return {id:uid(),name,formation:formacionZonas(campo(pos)),estilo:{tactics:t.tactics,playstyle:t.playstyle,aggression:t.aggression},reglas:t.reglas||[],pos};
+ return {id:uid(),name,tipo:tipo==='rival'?'rival':'mia',formation:formacionZonas(campo(pos)),estilo:{tactics:t.tactics,playstyle:t.playstyle,aggression:t.aggression},pos};
 }
 
-/* Textos de las reglas de la táctica (se aplican durante el partido). Valores desconocidos se muestran tal cual. */
-const TXT={shortpass:'pases cortos',wings:'extremos',offensive:'ofensivo',normal:'normal',defensive:'defensivo',aggressive:'agresivo',passive:'pasivo'};
-const EVT={receives_yellow:'recibe tarjeta amarilla',injured:'se lesiona',sent_off:'es expulsado'};
-const TIPO={anyone:'un jugador',defender:'un defensa',midfielder:'un mediocampista',attacker:'un delantero'};
+/* Estilo de la táctica en los términos del historial (ataque, estilo y agresión). Valores desconocidos se omiten. */
+const ATK={shortpass:'Pases cortos',wings:'Extremos'},STYK={offensive:'O',normal:'N',defensive:'D'},AGGK={aggressive:'A',normal:'N'};
+function estiloHistorial(t){const e=(t&&t.estilo)||{};return {atk:ATK[e.tactics],sty:STYK[e.playstyle],agg:AGGK[e.aggression]}}
+const TXT={shortpass:'pases cortos',wings:'extremos',offensive:'ofensivo',normal:'normal',defensive:'defensivo',aggressive:'agresivo'};
 const tx=v=>TXT[v]||v;
-function textoRegla(r,jug=pid=>null){
- const cond=[];
- if(r.check_time==='true')cond.push(`desde el minuto ${r.time}`);
- if(r.check_goal_condition==='true'){const g=+r.goals||0;cond.push(r.goal_condition==='down_by_at_least'?`perdiendo por ${g} o más`:r.goal_condition==='ahead_by_at_least'?`ganando por ${g} o más`:r.goal_condition==='tie'?'empatando':r.goal_condition)}
- if(r.check_player_event==='true')cond.push(`si ${TIPO[r.player_event_player_type]||r.player_event_player_type||'un jugador'} ${EVT[r.player_event]||r.player_event}`);
- const acc=[];
- if(r.formation&&r.formation!=='no_change')acc.push(r.formation==='0'?'vuelve a la formación inicial':`pasa a la alternativa ${r.formation}`);
- const est=['tactics','playstyle','aggression'].filter(k=>r[k]&&r[k]!=='no_change').map(k=>tx(r[k]));
- if(est.length)acc.push('juega '+est.join(', '));
- if(r.out_player&&r.out_player!=='no_change'){const o=r.out_player==='player_event_player'?'ese jugador':jug(r.out_player),i=jug(r.in_player_id);acc.push(`cambio: sale ${o||'pid '+r.out_player}${r.in_player_id&&r.in_player_id!=='NULL'?', entra '+(i||'pid '+r.in_player_id):''}`)}
- return {nombre:r.name||'',cuando:cond.join(', ')||'siempre',accion:acc.join('; ')||'sin cambios'};
-}
+/* Tipo de una táctica guardada: 'mia' (por defecto) o 'rival'. */
+const tipoDe=t=>t&&t.tipo==='rival'?'rival':'mia';
+const porId=id=>lista().find(t=>t.id===id)||null;
 
-export {UMBRAL,distanciaMedia,identificar,nombreTactica,crearTactica,lista,formacionZonas,variantes,textoRegla,tx};
+export {UMBRAL,distanciaMedia,identificar,nombreTactica,crearTactica,lista,formacionZonas,variantes,tx,estiloHistorial,tipoDe,porId};

@@ -44,10 +44,18 @@ function tablaPlantel(players=S.players){
  return out;
 }
 
+/* Nota del jugador según la táctica que usó el equipo (identificada desde el XML del partido). */
+function porTactica(entradas){
+ const g=new Map();
+ for(const x of entradas){const k=x.tac||'Sin XML';if(!g.has(k))g.set(k,[]);g.get(k).push(x)}
+ return [...g].map(([k,a])=>{const nn=a.map(x=>x.n).filter(x=>x!=null);return {k,pj:a.length,min:sum(a.map(x=>+x.st.min||0)),prom:prom(nn),v:a.filter(x=>x.res==='V').length,e:a.filter(x=>x.res==='E').length,d:a.filter(x=>x.res==='D').length}})
+  .sort((x,y)=>(y.prom??-1)-(x.prom??-1)||y.pj-x.pj||x.k.localeCompare(y.k));
+}
+
 const ORDEN={prom:'Nota SS',pj:'Partidos',min:'Minutos',gs:'Goles',a:'Asistencias',pasp:'Pases %',entp:'Entradas %',int:'Intercepciones'};
 function ordenar(filas,clave){
  const k=ORDEN[clave]?clave:'prom';
  return [...filas].sort((x,y)=>(y[k]??-Infinity)-(x[k]??-Infinity)||y.min-x.min||x.p.name.localeCompare(y.p.name));
 }
 
-export {resumen,tendencia,posHabitual,tablaPlantel,ordenar,ORDEN,MIN_TENDENCIA,UMBRAL_TENDENCIA};
+export {resumen,porTactica,tendencia,posHabitual,tablaPlantel,ordenar,ORDEN,MIN_TENDENCIA,UMBRAL_TENDENCIA};

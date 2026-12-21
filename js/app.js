@@ -1,6 +1,6 @@
 /* Punto de entrada: eventos de la interfaz y arranque. */
 import {cambioCompeticion,leerCompeticion} from './vistas/competicion.js';
-import {identificar} from './tacticas-lib.js';
+import {estiloHistorial,identificar} from './tacticas-lib.js';
 import {$,clamp,hex,money,sum,today,uid} from './util.js';
 import {SK,isSen,rank,setOf} from './modelo.js';
 import {S,U} from './estado.js';
@@ -12,7 +12,7 @@ import {RENDER,TABS,closeSheet,go,render,renderIfTab,toast} from './ui.js';
 import {applyImport,editForm,openImport,openPlayer,procPhoto,renderImpPreview,renderPlantel,renderPlist,wearBlock} from './vistas/plantel.js';
 import {renderPos,resBlock} from './vistas/posiciones.js';
 import {agregarTactica,borrarTactica,renderTac} from './vistas/tacticas.js';
-import {renderHist} from './vistas/historial.js';
+import {cambioTacticaHist,leerTacticaHist,renderHist} from './vistas/historial.js';
 import {confirmarDesdePartido,detectarEquipos,guardarDesdePartido,openNewAna,openRaw,procAna,readRaw,renderAna} from './vistas/partidos.js';
 import {importBackup,offerFile,openSettings} from './vistas/ajustes.js';
 import {accionSync,cambioSync,iniciarSync} from './vistas/sincronizacion.js';
@@ -64,7 +64,7 @@ document.addEventListener('click',async e=>{
   case 'ana-toggle':U.open[b.dataset.k]=!U.open[b.dataset.k];renderAna();break;
   case 'ana-del':if(b.dataset.armed){S.analyses=S.analyses.filter(x=>x.id!==U.ana);U.ana=null;save('analyses');renderAna();toast('Análisis eliminado')}else{b.dataset.armed='1';b.textContent='Confirmar'}break;
   case 'ana-hist':{const an=S.analyses.find(x=>x.id===U.ana);if(!an)break;const me=an.teams[an.mine],op=an.teams[1-an.mine];const A=agg(me),B=op?agg(op):{gs:0};
-   const sm=an.mine===0?'home':'away',so2=sm==='home'?'away':'home',tf=x=>an.tac&&an.tac[x]&&an.tac[x].ok?an.tac[x].formation:'',tn=x=>{const m=an.tac&&an.tac[x]&&an.tac[x].ok?identificar(an.tac[x]):null;return m&&m.ok?m.t.name:''};U.hPrefill={date:an.date,tourn:an.comp||'Liga',rival:op?op.name:'',tier:'m',tname:tn(sm),form:tf(sm),rtac:[tn(so2),tf(so2)].filter(Boolean).join(' · '),atk:'Pases cortos',sty:'N',agg:'N',gf:A.gs,gc:B.gs,pos:me.sum&&me.sum.poss!=null?me.sum.poss:'',shots:A.dg,notes:''};U.hEdit=null;go('historial');toast('Completa tu táctica y la del rival');break}
+   const sm=an.mine===0?'home':'away',so2=sm==='home'?'away':'home',tf=x=>an.tac&&an.tac[x]&&an.tac[x].ok?an.tac[x].formation:'',idf=x=>{const m=an.tac&&an.tac[x]&&an.tac[x].ok?identificar(an.tac[x]):null;return m&&m.ok?m.t:null},mT=idf(sm),rT=idf(so2),eH=estiloHistorial(mT);U.hPrefill={date:an.date,tourn:an.comp||'Liga',rival:op?op.name:'',tier:'m',tid:mT?mT.id:'',tname:mT?mT.name:tf(sm),form:mT?mT.formation:tf(sm),rtid:rT?rT.id:'',rtac:rT?rT.name:tf(so2),mval:me.sum&&+me.sum.value||'',rval:op&&op.sum&&+op.sum.value||'',atk:eH.atk||'Pases cortos',sty:eH.sty||'N',agg:eH.agg||'N',gf:A.gs,gc:B.gs,pos:me.sum&&me.sum.poss!=null?me.sum.poss:'',shots:A.dg,notes:''};U.hEdit=null;go('historial');toast('Revisa las tácticas y el valor de los equipos');break}
   case 'set-save':S.set={...S.set,club:$('#s_club').value.trim()||'SOTOSOLIS F.C',kit1:hex($('#s_k1').value,'#10B981'),kit2:hex($('#s_k2').value,'#0f2a3a'),kitN:hex($('#s_kn').value,'#ffffff'),league:clamp(+$('#s_league').value||12,4,40)};save('set');closeSheet();toast('Ajustes guardados');render();break;
   case 'exp-json':offerFile('sotosolis-respaldo-'+today()+'.json',backup(),'application/json');break;
   case 'exp-csv':offerFile('sotosolis-plantel-'+today()+'.csv',csv(),'text/csv');break;
@@ -85,6 +85,7 @@ document.addEventListener('change',async e=>{
  const t=e.target;
  if(cambioSync(t))return;
  if(cambioCompeticion(t))return;
+ if(cambioTacticaHist(t))return;
  if(t.id==='ffam'){U.fam=t.value;renderPlist()}
  else if(t.id==='fsort'){U.sort=t.value;renderPlist()}
  else if(t.id==='rivalPos'){U.rivalPos=t.value;U.tier='';renderTac()}
@@ -116,8 +117,15 @@ document.addEventListener('submit',e=>{
  }
  else if(f.id==='hf'){
   const g=k=>$('#h_'+k).value;
-  const m={date:g('date')||today(),tourn:leerCompeticion('h_tourn'),tier:g('tier'),rival:g('rival').trim(),tname:g('tname').trim(),form:g('form').trim(),atk:g('atk'),sty:g('sty'),agg:g('agg'),rtac:g('rtac').trim(),gf:+g('gf')||0,gc:+g('gc')||0,pos:g('pos')===''?'':+g('pos'),shots:g('shots')===''?'':+g('shots'),notes:g('notes').trim()};
-  if(!m.rival){toast('Indica el rival');return}
+  if(!g('rival').trim()){toast('Indica el rival');return}
+  const prev=(U.hEdit?S.matches.find(q=>q.id===U.hEdit):U.hPrefill)||{};
+  let mt,rt;
+  try{mt=leerTacticaHist('h_tid','mia');rt=leerTacticaHist('h_rtid','rival')}catch(err){toast(err.message);return}
+  const val=k=>{const v=parseFloat(String(g(k)).replace(',','.'));return v>0?Math.round(v*1e6):''};
+  const m={date:g('date')||today(),tourn:leerCompeticion('h_tourn'),tier:g('tier'),rival:g('rival').trim(),
+   tid:mt?mt.id:'',tname:mt?mt.name:(prev.tname||''),form:mt?mt.formation:(prev.form||''),atk:g('atk'),sty:g('sty'),agg:g('agg'),
+   rtid:rt?rt.id:'',rtac:rt?rt.name:(prev.rtac||''),mval:val('mval'),rval:val('rval'),
+   gf:+g('gf')||0,gc:+g('gc')||0,pos:g('pos')===''?'':+g('pos'),shots:g('shots')===''?'':+g('shots'),notes:g('notes').trim()};
   if(U.hEdit){const x=S.matches.find(q=>q.id===U.hEdit);if(x)Object.assign(x,m)}else S.matches.push({id:uid(),...m});
   U.hEdit=null;U.hPrefill=null;save('matches');renderHist();toast('Partido guardado');
  }

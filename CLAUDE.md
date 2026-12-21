@@ -45,7 +45,8 @@ Estructura (módulos ES nativos, sin build; no abre con `file://`):
 
 ```js
 player   = { id, num, name, value, salary, age, temp, s:{ve,res,int,pa,rem,ca,at,ctrl,en,pl,bp}, exp, ef, t, photo, notes, pid }
-match    = { id, date, tourn, rival, tier:'mf'|'f'|'m'|'d', tname, form, atk, sty:'O'|'N'|'D', agg:'A'|'N'|'P', rtac, gf, gc, pos, shots, notes }
+match    = { id, date, tourn, rival, tier:'mf'|'f'|'m'|'d', tid, tname, form, atk, sty:'O'|'N'|'D', agg:'A'|'N'|'P', rtid, rtac, mval, rval, gf, gc, pos, shots, notes }
+           // tid/rtid: id de la táctica guardada (S.set.tacticas); mval/rval: valor de cada equipo en USD. Opcionales: los partidos antiguos no los tienen.
 analysis = { id, date, comp, teams:[{name, players:[stat], totalRaw, check, sum:{value,age,fouls,corners,sog,poss}}], mine:0|1,
              ratings:{nombreNormalizado:valor}, raw:{hx,ax,he,ae}, tac:{home,away}, ev:{home:[evento],away:[evento]} }
 stat     = { num, name, po, min, gs, a, dis, gp, dg, dgp, ec, pas, pase, pasf, pasp, distpas, int, ent, ente, entf, entp, pos(seg), posp, dist, distpos, velpos, velcorr, cor, tl, pen, ta, tr, par }
@@ -115,7 +116,7 @@ Está en `nota()` y **no se modifica**. Ar: 6 + 0,3·Par − 0,9·GC + ajuste de
 
 ### Mis tácticas (`js/tacticas-lib.js`, sin DOM; tarjeta 4 de la pestaña Tácticas)
 - `S.set.tacticas = [{id, name, formation, pos:[{pos,x,y}]}]` (viaja en el respaldo y la sincronización). Se agregan pegando el XML exportado de MZ o con «Guardar con nombre» desde un partido.
-- Cada táctica guarda la formación inicial (x, y) y las alternativas 1 y 2 (x1/y1, x2/y2), su estilo (`estilo`) y sus reglas (`reglas`, atributos de cada `<TacticRule>`; `formation="1"|"2"` = pasar a la alternativa 1 o 2). `parseTacXML` devuelve además `reglas` y `captain`.
+- Cada táctica guarda `tipo:'mia'|'rival'` (sin tipo = mía), la formación inicial (x, y), las alternativas 1 y 2 (x1/y1, x2/y2) y su estilo (`estilo`). Las reglas (`<TacticRule>`) no se guardan, por decisión del usuario; `cargar()` borra las que hubieran quedado.
 - Identificación: asignación óptima de los 10 jugadores de campo entre el XML del partido y la formación inicial y cada alternativa de cada táctica (también reflejada izquierda ↔ derecha); se reconoce si la distancia media es ≤ 4 unidades (criterio propio; el XML del partido trae las coordenadas exactas y entre tácticas distintas del usuario la menor distancia es 7,7). Ante la misma distancia gana la formación inicial: varias alternativas son copia de otra táctica (alternativa 1 de PANAL = SUECA, alternativa 2 = MATANZA). En el partido de ejemplo, SOTOSOLIS jugó SUECA (distancia 0).
 - La formación de «Mis tácticas» se nombra por zonas (defensa y ≥ 200, ataque y < 110), como en MZ; comprobado con las 7 tácticas del usuario (PANAL 3-4-3, 5-3-2, CABILDO 5-4-1, SUECA 4-3-3, ANTI SUECA 4-3-3, MATANZA 5-3-2, LADEADA 4-4-2). La formación de los partidos sigue usando `formationOf` (sin cambios).
 - `TACTICAS_INICIALES` (en `datos.js`): las 7 tácticas entregadas por el usuario. `cargar()` agrega las que falten por nombre, una vez por versión de precarga (`S.set.tacPre`, hoy 2), para que una táctica borrada no vuelva.
@@ -125,6 +126,13 @@ Está en `nota()` y **no se modifica**. Ar: 6 + 0,3·Par − 0,9·GC + ajuste de
 - `resumen()` suma minutos, goles, asistencias, remates, pases, entradas, intercepciones, atajadas y tarjetas; promedio y mejor Nota SS; por 90' solo desde 90 minutos jugados; porcentajes sin intentos quedan vacíos.
 - Tendencia (criterio de presentación, no regla de MZ): promedio de los 3 partidos más recientes contra el de los anteriores; requiere 4 partidos con puntaje; «En alza»/«En baja» desde ±0,3.
 - Interfaz: tarjeta «Rendimiento en partidos» de la ficha (totales, por 90', tendencia, gráfico de una serie con las líneas Alto/Bajo de `escala()` y tabla) y el modo «Por jugador» de la pestaña Partidos (tabla ordenable; tocar una fila abre la ficha). Las columnas usan nombres completos (Posición, Pases, Intercepciones…).
+
+### Historial táctico (`js/historial-tacticas.js`, sin DOM)
+- El formulario elige «Mi táctica» y «Táctica del rival» de la lista de tácticas guardadas, o «Nueva: pegar XML…» (se guarda con nombre y tipo). Al elegir la propia se completan ataque, estilo y agresión desde su `estilo`.
+- Valor de ambos equipos (millones USD en el formulario; se guarda en USD). Rival «más caro» / «más barato» = más de 10 % sobre o bajo el valor propio (criterio propio, `MARGEN`).
+- Tablas: mis tácticas (G-E-P total y contra más caros, similares y más baratos), tácticas rivales (ordenadas por cuántos puntos nos quitan, mejor respuesta propia, «nos ganó siendo más barato», «le ganamos siendo más caro») y la matriz mi táctica vs táctica rival.
+- El nuevo análisis también pide el valor de ambos equipos (opcional) y lo pasa al historial.
+- Ficha del jugador: tabla «Según la táctica del equipo» (nota promedio por táctica identificada en el XML del partido).
 
 ## Datos de prueba
 `samples/` tiene el plantel de 53 jugadores y el partido vs Yerber FC (estadísticas, ratings, XML local/visita y eventos). Cualquier cambio en un parser debe seguir procesando estos archivos con los mismos resultados:

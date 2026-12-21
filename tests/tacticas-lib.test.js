@@ -3,7 +3,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {SEED_RAW,TACTICAS_INICIALES} from '../js/datos.js';
 import {parseTacXML} from '../js/parsers.js';
-import {distanciaMedia,identificar,nombreTactica,crearTactica,variantes,textoRegla} from '../js/tacticas-lib.js';
+import {distanciaMedia,identificar,nombreTactica,crearTactica,variantes,estiloHistorial} from '../js/tacticas-lib.js';
 
 const loc=parseTacXML(SEED_RAW.hx),vis=parseTacXML(SEED_RAW.ax);
 const lib=[crearTactica('LOCAL',SEED_RAW.hx),crearTactica('VISITA',SEED_RAW.ax)];
@@ -50,7 +50,9 @@ test('tácticas del usuario: formación por zonas igual a la que muestra Manager
  assert.equal(panal.formation,'3-4-3');
  assert.equal(t532.formation,'5-3-2');
  assert.deepEqual(panal.estilo,{tactics:'shortpass',playstyle:'offensive',aggression:'normal'});
- assert.equal(panal.reglas.length,5);assert.equal(t532.reglas.length,6);
+ assert.equal('reglas' in panal,false);assert.equal(panal.tipo,'mia');
+ assert.deepEqual(estiloHistorial(panal),{atk:'Pases cortos',sty:'O',agg:'N'});
+ assert.equal(crearTactica('R',SEED_RAW.hx,'rival').tipo,'rival');
 });
 
 test('PANAL tiene alternativas 1 y 2 distintas de la inicial', ()=>{
@@ -82,17 +84,3 @@ test('partido de ejemplo: SOTOSOLIS jugó SUECA; el rival no coincide con ningun
  assert.equal(identificar(loc,mias).ok,false);
 });
 
-test('reglas en texto', ()=>{
- const r=textoRegla(panal.reglas[0]);
- assert.equal(r.cuando,'desde el minuto 45, perdiendo por 1 o más');
- assert.equal(r.accion,'pasa a la alternativa 2; juega pases cortos, ofensivo, normal');
- const c=textoRegla(panal.reglas[2],pid=>pid==='222803686'?'Kandal':null);
- assert.equal(c.accion,'cambio: sale Kandal, entra pid 224247383');
-});
-
-test('reglas con lesión o expulsión', ()=>{
- const r=textoRegla(por('CABILDO').reglas.find(x=>x.name==='DEF LESIONADO'));
- assert.equal(r.cuando,'si un defensa se lesiona');
- assert.equal(r.accion,'cambio: sale ese jugador, entra pid 227133772');
- assert.equal(textoRegla(por('SUECA').reglas.find(x=>x.name==='DEF EXPULSADO')).cuando,'si un defensa es expulsado');
-});

@@ -6,7 +6,7 @@ import {CT_ATT,CT_DEF} from '../datos.js';
 import {fullPitch,halfPitch} from '../graficos.js';
 import {stats} from './historial.js';
 import {tacPitch} from './partidos.js';
-import {crearTactica,lista,textoRegla,tx,variantes} from '../tacticas-lib.js';
+import {crearTactica,lista,tipoDe,tx,variantes} from '../tacticas-lib.js';
 import {save} from '../almacen.js';
 import {toast} from '../ui.js';
 
@@ -84,31 +84,30 @@ function renderTac(){
 }
 
 /* ========== Mis tácticas (las de ManagerZone, con su nombre) ========== */
-const jugPid=pid=>{const p=S.players.find(q=>q.pid&&String(q.pid)===String(pid));return p?p.name:null};
 function tacItem(t){
  const e=t.estilo||{},est=[e.tactics,e.playstyle,e.aggression].filter(Boolean).map(tx).join(' · ');
  const alts=variantes(t).filter(v=>v.i);
- const rg=(t.reglas||[]).map(r=>textoRegla(r,jugPid));
  return `<div class="tac-it"><div style="display:flex;justify-content:space-between;gap:6px;align-items:baseline"><b style="font-family:var(--hd);font-size:20px">${esc(t.name)}</b><span class="mu">${esc(t.formation)}</span></div>
  ${est?`<div class="note">${esc(est)}</div>`:''}${tacPitch({pos:t.pos},false)}
  ${alts.length?`<p class="note" style="margin:4px 0 0">Alternativas: ${alts.map(v=>esc(v.nombre+' '+v.formation)).join(' · ')}</p>`:''}
- ${rg.length?`<details style="margin-top:4px"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--c)">Reglas (${rg.length})</summary><ul style="margin:0;padding-left:16px;font-size:13px">${rg.map(r=>`<li style="margin:4px 0"><b>${esc(r.nombre)}</b><br><span class="mu">Cuándo:</span> ${esc(r.cuando)}<br><span class="mu">Qué hace:</span> ${esc(r.accion)}</li>`).join('')}</ul></details>`:''}
  <button class="dng" data-act="tac-del" data-id="${t.id}" style="width:100%;margin-top:6px">Eliminar</button></div>`;
 }
 function misTacticas(){
- const L=lista();
- return `<div class="card" id="misTac"><h3>4 · Mis tácticas</h3>
- <p class="note" style="margin-top:0">Guarde aquí sus tácticas de ManagerZone con el mismo nombre que usa en el juego. En cada partido analizado, la app compara la ubicación de los jugadores del XML con la formación inicial y las alternativas 1 y 2 de estas tácticas, y muestra el nombre de la que coincide. Las reglas se aplican durante el partido (por ejemplo, si va perdiendo).</p>
- ${L.length?`<div class="tac-grid">${L.map(tacItem).join('')}</div>`:'<div class="empty" style="margin-bottom:8px">Todavía no hay tácticas guardadas.</div>'}
- <details ${L.length?'':'open'} style="margin-top:8px"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--c)">+ Agregar táctica</summary>
- <p class="note" style="margin-top:0">En ManagerZone: Tácticas → elija la táctica → «Importar / Exportar táctica» y copie el XML. También puede guardarla desde un partido analizado («Guardar con nombre»).</p>
- <label class="f">Nombre<input id="tac_name" maxlength="40" placeholder="Ej.: PANAL"></label>
+ const L=lista(),mias=L.filter(t=>tipoDe(t)==='mia'),riv=L.filter(t=>tipoDe(t)==='rival');
+ const grid=(l,vacio)=>l.length?`<div class="tac-grid">${l.map(tacItem).join('')}</div>`:`<div class="empty" style="margin-bottom:8px">${vacio}</div>`;
+ return `<div class="card" id="misTac"><h3>4 · Tácticas guardadas</h3>
+ <p class="note" style="margin-top:0">En cada partido, la app compara la ubicación de los jugadores del XML con estas tácticas (formación inicial y alternativas) y muestra su nombre. En Historial se eligen de una lista.</p>
+ <h3 style="font-size:17px;margin:10px 0 6px">Mis tácticas (${mias.length})</h3>${grid(mias,'Todavía no hay tácticas propias guardadas.')}
+ <h3 style="font-size:17px;margin:14px 0 6px">Tácticas de rivales (${riv.length})</h3>${grid(riv,'Las tácticas de rivales que guarde (desde un partido o desde Historial) aparecerán aquí.')}
+ <details style="margin-top:8px"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--c)">+ Agregar táctica</summary>
+ <p class="note" style="margin-top:0">Propia: en ManagerZone, Tácticas → elija la táctica → «Importar / Exportar táctica». Del rival: en la vista 2D del partido, «CopiarXML».</p>
+ <div class="g2"><label class="f">Nombre<input id="tac_name" maxlength="40" placeholder="Ej.: PANAL"></label><label class="f">De quién<select id="tac_tipo"><option value="mia">Mía</option><option value="rival">Del rival</option></select></label></div>
  <label class="f" style="margin-top:8px">XML de la táctica<textarea id="tac_xml" style="min-height:110px" placeholder="&lt;SoccerTactics&gt;…"></textarea></label>
  <div id="tacOut"></div><button class="pri" data-act="tac-add" style="width:100%;margin-top:8px">Guardar táctica</button></details></div>`;
 }
 function agregarTactica(){
  try{
-  const t=crearTactica($('#tac_name').value,$('#tac_xml').value);
+  const t=crearTactica($('#tac_name').value,$('#tac_xml').value,$('#tac_tipo').value);
   const igual=lista().find(x=>x.name.toLowerCase()===t.name.toLowerCase());
   S.set.tacticas=igual?lista().map(x=>x===igual?{...t,id:x.id}:x):[...lista(),t];
   save('set');toast(igual?'Táctica actualizada':'Táctica guardada');renderTac();$('#misTac').scrollIntoView({block:'start'});

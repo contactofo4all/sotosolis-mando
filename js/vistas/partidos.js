@@ -80,6 +80,7 @@ function openNewAna(){
  <div class="g2"><label class="f">Fecha<input id="na_date" type="date" value="${today()}"></label><div>${campoCompeticion('na_comp','Liga')}</div></div>
  <label class="f" style="margin-top:8px">Tabla de estadísticas<textarea id="na_txt" style="min-height:170px" placeholder="SOTOSOLIS F.C&#10;Po  Min  Gs  A  Dis …&#10;1&#10;S. Lung&#10;Ar  93'  0  0 …"></textarea></label>
  <div id="naDet"><p class="note" style="margin:4px 0 0">Al pegar la tabla se detectan aquí el local, la visita y su equipo.</p></div>
+ <div class="g2" style="margin-top:8px"><label class="f">Valor de mi equipo (millones USD)<input id="na_mv" type="number" min="0" step="0.1" inputmode="decimal" placeholder="Ej.: 15"></label><label class="f">Valor del rival (millones USD)<input id="na_rv" type="number" min="0" step="0.1" inputmode="decimal" placeholder="Ej.: 12"></label></div>
  <div class="g2" style="margin-top:8px"><label class="f">Mi posesión % (opcional)<input id="na_pm" type="number" inputmode="numeric"></label><label class="f">Posesión rival % (opcional)<input id="na_po" type="number" inputmode="numeric"></label></div>
  ${rawFields('na',null)}
  <button class="pri" data-act="ana-proc" style="width:100%;margin-top:10px">Procesar partido</button><div id="naOut"></div>`);
@@ -195,6 +196,9 @@ function procAna(){
  const pm=$('#na_pm').value,po=$('#na_po').value;
  if(pm!=='')teams[mine].sum.poss=+pm;
  if(po!=='')teams[1-mine].sum.poss=+po;
+ const mv=parseFloat($('#na_mv').value),rv=parseFloat($('#na_rv').value);
+ if(mv>0)teams[mine].sum.value=Math.round(mv*1e6);
+ if(rv>0)teams[1-mine].sum.value=Math.round(rv*1e6);
  const an={id:uid(),date:$('#na_date').value||today(),comp:leerCompeticion('na_comp'),teams,mine,ratings:{},xml:null};applyRaw(an,raw);
  S.analyses.push(an);save('analyses');U.ana=an.id;U.anaModo='partido';closeSheet();
  toast(`Partido procesado: ${teams[0].name} vs ${teams[1].name}`);
@@ -205,13 +209,13 @@ function procAna(){
 function guardarDesdePartido(lado){
  const an=S.analyses.find(a=>a.id===U.ana);if(!an||!an.raw)return;
  const t=an.tac&&an.tac[lado];if(!t||!t.ok)return;
- U.tacPend={xml:lado==='home'?an.raw.hx:an.raw.ax};
- openSheet(`<h2 style="margin:6px 0 4px">Guardar táctica</h2><p class="note" style="margin-top:0">Formación ${esc(t.formation)} de ${esc((an.teams[lado==='home'?0:1]||{}).name||'')}. Desde ahora, los partidos con esta táctica la mostrarán con este nombre.</p>
+ U.tacPend={xml:lado==='home'?an.raw.hx:an.raw.ax,tipo:(lado==='home')===(an.mine===0)?'mia':'rival'};
+ openSheet(`<h2 style="margin:6px 0 4px">Guardar táctica</h2><p class="note" style="margin-top:0">Formación ${esc(t.formation)} de ${esc((an.teams[lado==='home'?0:1]||{}).name||'')}. Se guardará en ${U.tacPend.tipo==='rival'?'«Tácticas de rivales»':'«Mis tácticas»'}; desde ahora, los partidos con esta táctica la mostrarán con este nombre.</p>
  <label class="f">Nombre<input id="tp_name" maxlength="40" placeholder="Ej.: PANAL"></label><div id="tpOut"></div>
  <button class="pri" data-act="tac-save-ok" style="width:100%;margin-top:10px">Guardar en Mis tácticas</button>`);
 }
 function confirmarDesdePartido(){
- try{const t=crearTactica($('#tp_name').value,U.tacPend&&U.tacPend.xml);S.set.tacticas=[...(S.set.tacticas||[]),t];save('set');U.tacPend=null;closeSheet();renderAna();toast('Táctica guardada')}
+ try{const t=crearTactica($('#tp_name').value,U.tacPend&&U.tacPend.xml,U.tacPend&&U.tacPend.tipo);S.set.tacticas=[...(S.set.tacticas||[]),t];save('set');U.tacPend=null;closeSheet();renderAna();toast('Táctica guardada')}
  catch(e){$('#tpOut').innerHTML=`<p style="color:var(--o)">${esc(e.message)}</p>`}
 }
 
