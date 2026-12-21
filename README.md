@@ -43,6 +43,7 @@ node --test
 - `js/tacticas-lib.js` – «Mis tácticas»: identifica la táctica de cada XML por la ubicación de los jugadores.
 - `js/vistas/competicion.js` – lista de competiciones.
 - `js/historial-jugador.js` – historial por jugador (totales, promedios por 90' y tendencia).
+- `js/seleccion.js` – enlace Historial ↔ Partidos, filtros compartidos y partidos usados para el rendimiento (últimos 15 o elegidos).
 - `js/plantilla.js` – plantilla recomendada: cada jugador en un solo rol (4-6-5-4-4-3).
 - `js/entrenamiento.js` – informe del ojeador (H, L, velocidad), techo estimado, plan de entrenamiento y proyección de juveniles.
 - `js/vistas/` – una pestaña por archivo (plantel, posiciones, tácticas, historial, partidos y ajustes).

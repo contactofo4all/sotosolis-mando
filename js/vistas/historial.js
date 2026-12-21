@@ -6,6 +6,10 @@ import {S,U} from '../estado.js';
 import {crearTactica,estiloHistorial,lista,tipoDe} from '../tacticas-lib.js';
 import {save} from '../almacen.js';
 import {stats,nivelValor,miTac,suTac,misTacticas,tacticasRivales} from '../historial-tacticas.js';
+import {POSN,anaCtx,escala,nota} from '../analisis.js';
+import {matchPlayer} from '../parsers.js';
+import {analisisDe,filtrarPartidos,seleccionActual,textoSeleccion} from '../seleccion.js';
+import {barraFiltros} from './filtros.js';
 
 /* ========== Render: Historial ========== */
 const myKey=miTac;
@@ -31,8 +35,9 @@ function renderHist(){
  const el=$('#v-historial');
  const e=U.hEdit?S.matches.find(m=>m.id===U.hEdit):null;
  const f=e||U.hPrefill||{date:today(),tourn:'Liga',tier:'m',form:'4-3-3',atk:'Pases cortos',sty:'N',agg:'N',gf:'',gc:''};
- const ms=[...S.matches].sort((a,b)=>String(b.date).localeCompare(String(a.date)));
- const fm=U.hTier?S.matches.filter(m=>m.tier===U.hTier):S.matches;
+ const fm=filtrarPartidos(S.matches,U.fil);
+ const ms=[...fm].sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+ const sel=seleccionActual(),usados=new Set(sel.ans.map(a=>a.id));
  const g={};fm.forEach(m=>{(g[myKey(m)]=g[myKey(m)]||[]).push(m)});
  const mt=misTacticas(fm),tr=tacticasRivales(fm),sinValor=fm.filter(m=>!nivelValor(m)).length;
  const rivals=tr.map(r=>r.k);
@@ -53,17 +58,29 @@ function renderHist(){
  <div class="row" style="margin-top:10px"><button class="pri" type="submit">${e?'Guardar cambios':'Registrar partido'}</button>${e||U.hPrefill?'<button type="button" data-act="h-cancel">Cancelar</button>':''}</div>
  </form></details>
 
- <div class="pills">${[['','Todos los rivales'],...Object.entries(TIERS).map(([k,t])=>[k,t.n])].map(([k,l])=>`<button class="pill" data-act="h-tier" data-v="${k}" aria-pressed="${U.hTier===k}">${l}</button>`).join('')}</div>
- ${!fm.length?'<div class="empty">Registra tus partidos para que la app aprenda qué táctica rinde mejor. Desde la pestaña Partidos puedes enviar un análisis al historial con un toque.</div>':`
+ ${barraFiltros()}
+ <div class="card" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:12em"><b>Rendimiento de jugadores</b><div class="note" style="margin:2px 0 0">Se calcula con ${esc(textoSeleccion(sel))}.</div></div><button class="sec" data-act="go-rend" style="flex:none">Ver rendimiento</button></div>
+ ${!fm.length?`<div class="empty">${S.matches.length?'No hay partidos con estos filtros.':'Registra tus partidos para que la app aprenda qué táctica rinde mejor. Desde la pestaña Partidos puedes enviar un análisis al historial con un toque.'}</div>`:`
  <div class="card"><h3>Mis tácticas</h3><div class="scroll"><table><thead><tr><th>Táctica</th><th class="n">Partidos</th><th class="n">G-E-P</th><th class="n">Efectividad</th><th class="n">vs más caros</th><th class="n">vs similares</th><th class="n">vs más baratos</th></tr></thead><tbody>${mt.map((r,i)=>`<tr><td>${i===0&&mt.length>1?'<span class="chip g">Mejor</span> ':''}${esc(r.k)}</td><td class="n">${r.pj}${r.pj<3?'*':''}</td><td class="n">${r.pg}-${r.pe}-${r.pp}</td><td class="n" style="font-weight:700;color:${r.eff>=66?'var(--g)':r.eff>=40?'var(--y)':'var(--r)'}">${r.eff}%</td>${['caro','similar','barato'].map(n=>`<td class="n">${r[n].pj?`${r[n].pg}-${r[n].pe}-${r[n].pp}`:'·'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
  <p class="note">G-E-P = ganados, empatados y perdidos. Efectividad = puntos obtenidos / puntos posibles. Rival «más caro» o «más barato» = vale más de 10 % por encima o por debajo de su equipo (criterio propio). * menos de 3 partidos.${sinValor?` ${sinValor} partido${sinValor>1?'s':''} sin valor de los equipos.`:''}</p></div>
  <div class="card"><h3>Tácticas rivales: cuáles nos dañan y qué les funciona</h3><div class="scroll"><table><thead><tr><th>Táctica rival</th><th class="n">Partidos</th><th class="n">G-E-P</th><th class="n">Mi efectividad</th><th>Mejor respuesta</th><th class="n">Nos ganó siendo más barato</th><th class="n">Le ganamos siendo más caro</th></tr></thead><tbody>${tr.map(r=>`<tr><td>${esc(r.k)}</td><td class="n">${r.pj}</td><td class="n">${r.pg}-${r.pe}-${r.pp}</td><td class="n" style="font-weight:700;color:${r.eff>=66?'var(--g)':r.eff>=40?'var(--y)':'var(--r)'}">${r.eff}%</td><td>${r.mejor&&r.mias.length>1?`${esc(r.mejor.k)} <span class="mu">${r.mejor.eff}% · ${r.mejor.pj} PJ</span>`:r.mejor?`<span class="mu">${esc(r.mejor.k)} (única usada)</span>`:'–'}</td><td class="n" style="${r.nosGanoMasBarato?'color:var(--r);font-weight:700':''}">${r.nosGanoMasBarato}</td><td class="n" style="${r.leGanamosMasCaro?'color:var(--g);font-weight:700':''}">${r.leGanamosMasCaro}</td></tr>`).join('')}</tbody></table></div>
  <p class="note">Ordenadas de la que más puntos nos quita a la que menos. «Nos ganó siendo más barato»: su táctica rindió por sobre lo que indicaba el valor de los equipos.</p></div>
  <div class="card"><h3>Mi táctica vs táctica rival</h3><div class="scroll"><table class="hm"><thead><tr><th>Mi táctica \\ Rival</th>${rivals.map(r=>`<th>${esc(r)}</th>`).join('')}</tr></thead><tbody>${Object.keys(g).map(k=>`<tr><td style="text-align:left;font-weight:600">${esc(k)}</td>${rivals.map(r=>{const a=g[k].filter(m=>suTac(m)===r);if(!a.length)return '<td class="mu">·</td>';const s=stats(a);return `<td style="background:${effCol(s.eff)}">${s.eff}%<small>PJ ${s.pj}${s.pj<3?' · poca muestra':''}</small></td>`}).join('')}</tr>`).join('')}</tbody></table></div></div>
- <div class="card"><h3>Rendimiento por combo${U.hTier?' · rival '+TIERS[U.hTier].n:''}</h3><div class="scroll"><table class="hm"><thead><tr><th>Combo</th>${Object.values(TIERS).map(t=>`<th>${t.n}</th>`).join('')}<th>Total</th></tr></thead><tbody>${combos.filter(c=>fm.some(m=>m.sty+'-'+m.agg===c)).map(c=>`<tr><td style="text-align:left"><b>${c}</b></td>${[...Object.keys(TIERS),''].map(tk=>{const a=fm.filter(m=>m.sty+'-'+m.agg===c&&(!tk||m.tier===tk));if(!a.length)return '<td class="mu">·</td>';const s=stats(a);return `<td style="background:${effCol(s.eff)}">${s.eff}%<small>PJ ${s.pj}</small></td>`}).join('')}</tr>`).join('')}</tbody></table></div></div>`}
- <h3 style="margin:16px 2px 8px">Partidos registrados (${S.matches.length})</h3>
- ${ms.map(m=>{const r=+m.gf>+m.gc?['V','g']:+m.gf===+m.gc?['E','y']:['D','r'];return `<div class="mp"><div style="display:flex;gap:10px;align-items:center"><span class="chip ${r[1]}" style="font-weight:700">${r[0]} ${esc(m.gf)}-${esc(m.gc)}</span><div style="flex:1"><b>${esc(m.rival)}</b> <span class="mu">${fmtD(m.date)} · ${esc(m.tourn||'')} · ${TIERS[m.tier]?TIERS[m.tier].n:''}</span><div style="font-size:14px">${esc(myKey(m))} · <b>${esc(m.sty+'-'+m.agg)}</b> vs ${esc(m.rtac||'—')}${nivelValor(m)?` <span class="mu">· rival ${fmtNivel[nivelValor(m)]} (${millones(m.rval)} M vs ${millones(m.mval)} M)</span>`:''}</div></div></div>
- <div class="row" style="margin-top:6px"><button data-act="h-edit" data-id="${m.id}">Editar</button><button class="dng" data-act="h-del" data-id="${m.id}">Eliminar</button></div></div>`}).join('')}`;
+ <div class="card"><h3>Rendimiento por combo${U.fil.tier&&TIERS[U.fil.tier]?' · rival '+TIERS[U.fil.tier].n:''}</h3><div class="scroll"><table class="hm"><thead><tr><th>Combo</th>${Object.values(TIERS).map(t=>`<th>${t.n}</th>`).join('')}<th>Total</th></tr></thead><tbody>${combos.filter(c=>fm.some(m=>m.sty+'-'+m.agg===c)).map(c=>`<tr><td style="text-align:left"><b>${c}</b></td>${[...Object.keys(TIERS),''].map(tk=>{const a=fm.filter(m=>m.sty+'-'+m.agg===c&&(!tk||m.tier===tk));if(!a.length)return '<td class="mu">·</td>';const s=stats(a);return `<td style="background:${effCol(s.eff)}">${s.eff}%<small>PJ ${s.pj}</small></td>`}).join('')}</tr>`).join('')}</tbody></table></div></div>`}
+ <h3 style="margin:16px 2px 8px">Partidos registrados (${ms.length}${ms.length!==S.matches.length?' de '+S.matches.length:''})</h3>
+ ${ms.map(m=>{const an=analisisDe(m,S.analyses),ab=!!U.hOpen[m.id];const r=+m.gf>+m.gc?['V','g']:+m.gf===+m.gc?['E','y']:['D','r'];return `<div class="mp"><div style="display:flex;gap:10px;align-items:center"><span class="chip ${r[1]}" style="font-weight:700">${r[0]} ${esc(m.gf)}-${esc(m.gc)}</span><div style="flex:1"><b>${esc(m.rival)}</b> <span class="mu">${fmtD(m.date)} · ${esc(m.tourn||'')} · ${TIERS[m.tier]?TIERS[m.tier].n:''}</span><div style="font-size:14px">${esc(myKey(m))} · <b>${esc(m.sty+'-'+m.agg)}</b> vs ${esc(m.rtac||'—')}${nivelValor(m)?` <span class="mu">· rival ${fmtNivel[nivelValor(m)]} (${millones(m.rval)} M vs ${millones(m.mval)} M)</span>`:''}</div></div></div>
+ ${an?`<label class="sel-it" style="border:0;margin-top:4px"><input type="checkbox" data-sel="${an.id}" ${usados.has(an.id)?'checked':''}><span>Usar en el rendimiento de los jugadores</span></label>`:'<p class="note" style="margin:6px 0 0">Sin análisis: pegue las estadísticas en Partidos para ver quiénes jugaron mejor.</p>'}
+ <div class="row" style="margin-top:6px">${an?`<button class="sec" data-act="h-open" data-id="${m.id}" aria-expanded="${ab}">${ab?'Ocultar jugadores':'Mejores jugadores'}</button>`:''}<button data-act="h-edit" data-id="${m.id}">Editar</button><button class="dng" data-act="h-del" data-id="${m.id}">Eliminar</button></div>
+ ${an&&ab?detallePartido(an):''}</div>`}).join('')}`;
+}
+
+/* Jugadores de mi equipo en el partido, de mejor a peor Nota SS. */
+function detallePartido(an){
+ const me=an.teams[an.mine];if(!me)return '';
+ const ctx=anaCtx(an,an.mine),E=escala();
+ const rows=me.players.filter(st=>st.min>0).map(st=>({st,p:matchPlayer(st),n:nota(st,ctx)})).sort((a,b)=>(b.n??-1)-(a.n??-1));
+ return `<div class="scroll" style="margin-top:8px"><table class="hd-t"><thead><tr><th>Jugador</th><th class="n">${esc(E.corto)}</th><th>Posición</th><th class="n">Minutos</th><th class="n">Goles</th><th class="n">Asist.</th></tr></thead><tbody>${rows.map((x,i)=>`<tr ${x.p?`class="hj-row" data-act="player" data-id="${x.p.id}"`:''}><td>${i<3?'<span class="chip g">'+(i+1)+'°</span> ':''}${esc(x.st.name)}</td><td class="n"><span class="nota ${E.cls(x.n)}" style="font-size:17px">${x.n??'–'}</span></td><td>${esc(POSN[x.st.po]||x.st.po)}</td><td class="n">${x.st.min}</td><td class="n">${x.st.gs}</td><td class="n">${x.st.a}</td></tr>`).join('')}</tbody></table></div>
+ <div class="row" style="margin-top:6px"><button data-act="ana-open" data-id="${an.id}">Ver análisis completo</button></div>`;
 }
 
 /* Cambio en las listas de tácticas: muestra el casillero del XML o completa el estilo. */

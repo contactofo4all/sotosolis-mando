@@ -46,8 +46,8 @@ Estructura (módulos ES nativos, sin build; no abre con `file://`):
 ```js
 player   = { id, num, name, value, salary, age, temp, s:{ve,res,int,pa,rem,ca,at,ctrl,en,pl,bp}, exp, ef, t, photo, notes, pid, pot, max }
            // pot:{h:[k,k],hs:2-4,l:[k,k],ls,s:1-4} informe del ojeador; max:[k] habilidades al máximo (rojo en MZ). Opcionales.
-match    = { id, date, tourn, rival, tier:'mf'|'f'|'m'|'d', tid, tname, form, atk, sty:'O'|'N'|'D', agg:'A'|'N'|'P', rtid, rtac, mval, rval, gf, gc, pos, shots, notes }
-           // tid/rtid: id de la táctica guardada (S.set.tacticas); mval/rval: valor de cada equipo en USD. Opcionales: los partidos antiguos no los tienen.
+match    = { id, anaId, date, tourn, rival, tier:'mf'|'f'|'m'|'d', tid, tname, form, atk, sty:'O'|'N'|'D', agg:'A'|'N'|'P', rtid, rtac, mval, rval, gf, gc, pos, shots, notes }
+           // anaId: análisis del partido (se guarda al registrar desde Partidos; los antiguos se enlazan por fecha y rival). tid/rtid: id de la táctica guardada (S.set.tacticas); mval/rval: valor de cada equipo en USD. Opcionales: los partidos antiguos no los tienen.
 analysis = { id, date, comp, teams:[{name, players:[stat], totalRaw, check, sum:{value,age,fouls,corners,sog,poss}}], mine:0|1,
              ratings:{nombreNormalizado:valor}, raw:{hx,ax,he,ae}, tac:{home,away}, ev:{home:[evento],away:[evento]} }
 stat     = { num, name, po, min, gs, a, dis, gp, dg, dgp, ec, pas, pase, pasf, pasp, distpas, int, ent, ente, entf, entp, pos(seg), posp, dist, distpos, velpos, velcorr, cor, tl, pen, ta, tr, par }
@@ -134,6 +134,11 @@ Está en `nota()` y **no se modifica**. Ar: 6 + 0,3·Par − 0,9·GC + ajuste de
 - Tablas: mis tácticas (G-E-P total y contra más caros, similares y más baratos), tácticas rivales (ordenadas por cuántos puntos nos quitan, mejor respuesta propia, «nos ganó siendo más barato», «le ganamos siendo más caro») y la matriz mi táctica vs táctica rival.
 - El nuevo análisis también pide el valor de ambos equipos (opcional) y lo pasa al historial.
 - Ficha del jugador: tabla «Según la táctica del equipo» (nota promedio por táctica identificada en el XML del partido).
+
+### Historial ↔ Partidos (`js/seleccion.js`, sin DOM; `js/vistas/filtros.js`)
+- Dos pestañas enlazadas (decisión del usuario). Cada partido del historial se une a su análisis (`anaId` o misma fecha y rival) y despliega «Mejores jugadores» (Nota SS de mayor a menor) y «Ver análisis completo»; el análisis muestra «Ver en historial».
+- Filtros compartidos `U.fil` (competición, nivel del rival, mi táctica, rival, desde, hasta). El nivel sale del partido del historial enlazado.
+- Rendimiento de jugadores: por defecto los 15 análisis más recientes según los filtros; con casillas se eligen a mano (`U.sel`, parte de la selección actual). La ficha, la comparación y la tabla por jugador usan esa selección. `U.fil` y `U.sel` no se guardan.
 
 ### Comparar jugadores (`js/comparar.js`, sin DOM; tarjeta en Partidos → «Por jugador»)
 - Filtro por posición habitual y hasta 4 jugadores (al inicio, los 2 con más minutos). Botón «Comparar con otros jugadores» en la ficha.

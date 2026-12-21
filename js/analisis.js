@@ -85,11 +85,17 @@ function agg(tm){
  const P=tm.players,s=k=>sum(P.map(p=>p[k]));
  return {gs:s('gs'),dis:s('dis'),dg:s('dg'),pas:s('pas'),pase:s('pase'),ent:s('ent'),ente:s('ente'),int:s('int'),par:s('par'),cor:s('cor'),pos:s('pos'),ta:s('ta')};
 }
-function perfOf(p){
+/* Táctica de mi equipo en el análisis: nombre identificado en «Mis tácticas», o la formación, o ''. */
+function tacDe(an){
+ const ti=an.mine;if(ti==null)return '';
+ const xt=an.tac&&an.tac[ti===0?'home':'away'],it=xt&&xt.ok?identificar(xt):null;
+ return it&&it.ok?it.t.name:(xt&&xt.ok?xt.formation:'');
+}
+function perfOf(p,ans=S.analyses){
  const out=[];
- for(const an of S.analyses){
+ for(const an of ans){
   const ti=an.mine;if(ti==null||!an.teams[ti])continue;
-  const ctx=anaCtx(an,ti),xt=an.tac&&an.tac[ti===0?'home':'away'],it=xt&&xt.ok?identificar(xt):null,tac=it&&it.ok?it.t.name:(xt&&xt.ok?xt.formation:'');
+  const ctx=anaCtx(an,ti),tac=tacDe(an);
   for(const st of an.teams[ti].players){if(st.min>0&&matchPlayer(st)===p){out.push({an,st,n:nota(st,ctx),tac,opp:(an.teams[1-ti]||{}).name||'Rival',gf:ctx.gf,gc:ctx.gc,res:ctx.gf>ctx.gc?'V':ctx.gf<ctx.gc?'D':'E'})}}
  }
  return out.sort((a,b)=>String(b.an.date).localeCompare(String(a.an.date)));
@@ -98,4 +104,4 @@ function perfOf(p){
 /* Escala de la nota que muestra la app (Nota SS, 0–10). */
 const escala=()=>({nombre:'Nota SS',corto:'Nota SS',hi:7.5,lo:6,cls:notaCls});
 
-export {nota,notaCls,escala,POSN,tags,alerts,interp,anaCtx,agg,perfOf};
+export {tacDe,nota,notaCls,escala,POSN,tags,alerts,interp,anaCtx,agg,perfOf};

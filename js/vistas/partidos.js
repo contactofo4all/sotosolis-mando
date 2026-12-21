@@ -12,25 +12,30 @@ import {ORDEN,ordenar,tablaPlantel} from '../historial-jugador.js';
 import {comparar,rolDe,sugeridos} from '../comparar.js';
 import {R,SK,SKN,aff,setOf} from '../modelo.js';
 import {closeSheet,go,openSheet,toast} from '../ui.js';
+import {activos,filtrarAnalisis,partidoDe,seleccionActual,textoSeleccion} from '../seleccion.js';
+import {barraFiltros,tarjetaSeleccion} from './filtros.js';
 
 /* ========== Render: Partidos ========== */
 function renderAna(){
  const el=$('#v-partidos');
- const list=[...S.analyses].sort((a,b)=>String(b.date).localeCompare(String(a.date)));
- if(!U.ana||!S.analyses.find(a=>a.id===U.ana))U.ana=list[0]?list[0].id:null;
+ const fil=filtrarAnalisis(S.analyses,S.matches,U.fil);
+ const list=[...fil,...(activos(U.fil)?[]:S.analyses.filter(a=>!fil.includes(a)))].sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+ if(U.ana&&!list.some(a=>a.id===U.ana))U.ana=null;
+ if(!U.ana)U.ana=list[0]?list[0].id:null;
  const an=S.analyses.find(a=>a.id===U.ana);
  const chip=a=>{const t=a.teams,ga=t[0]?sum(t[0].players.map(p=>p.gs)):0,gb=t[1]?sum(t[1].players.map(p=>p.gs)):0;return `${fmtD(a.date)} · ${esc(t[0]?t[0].name||'Local':'?')} ${ga}-${gb} ${esc(t[1]?t[1].name||'Visita':'')}`};
  const modo=`<div class="pills" role="group" aria-label="Vista">${[['partido','Por partido'],['jugador','Por jugador']].map(([k,l])=>`<button class="pill" data-act="ana-modo" data-v="${k}" aria-pressed="${(U.anaModo||'partido')===k}">${l}</button>`).join('')}</div>`;
- if(U.anaModo==='jugador'){el.innerHTML=`<div class="sec-t" style="margin-top:4px"><h2>Historial por jugador</h2></div>${modo}${tarjetaComparar()}${rankingJugadores()}`;return}
+ if(U.anaModo==='jugador'){el.innerHTML=`<div class="sec-t" style="margin-top:4px"><h2>Rendimiento por jugador</h2></div>${modo}${barraFiltros()}${tarjetaSeleccion()}${tarjetaComparar()}${rankingJugadores()}`;return}
  el.innerHTML=`<div class="sec-t" style="margin-top:4px"><h2>Análisis de partidos</h2><button class="pri" data-act="ana-new" style="flex:none">+ Nuevo</button></div>
  ${modo}
+ ${barraFiltros()}
  ${list.length?`<div class="pills">${list.map(a=>`<button class="pill" data-act="ana-sel" data-id="${a.id}" aria-pressed="${a.id===U.ana}">${chip(a)}</button>`).join('')}</div>`:''}
- ${an?anaView(an):'<div class="empty">Pega la tabla de estadísticas de ManagerZone para analizar tu primer partido.</div>'}`;
+ ${an?anaView(an):`<div class="empty">${S.analyses.length?'No hay partidos analizados con estos filtros.':'Pega la tabla de estadísticas de ManagerZone para analizar tu primer partido.'}</div>`}`;
 }
 /* Comparar jugadores: elegir posición y hasta 4 jugadores; se marca el mejor valor de cada fila. */
 const MAX_CMP=4;
 function tarjetaComparar(){
- const filas=tablaPlantel();if(!filas.length)return '';
+ const filas=tablaPlantel(S.players,seleccionActual().ans);if(!filas.length)return '';
  const po=U.cmpPos||'',dePos=filas.filter(f=>!po||f.po===po).sort((a,b)=>b.min-a.min||a.p.name.localeCompare(b.p.name));
  let sel=(U.cmpSel||[]).filter(id=>filas.some(f=>f.p.id===id));
  if(!sel.length)sel=sugeridos(filas,po,2);
@@ -59,14 +64,13 @@ function tarjetaComparar(){
 
 /* Tabla del plantel con todos los partidos analizados. Toca una fila para abrir la ficha. */
 function rankingJugadores(){
- const filas=tablaPlantel();
- if(!filas.length)return '<div class="empty">Todavía no hay partidos analizados de tu equipo.</div>';
+ const sel=seleccionActual(),filas=tablaPlantel(S.players,sel.ans);
+ if(!filas.length)return '<div class="empty">No hay jugadores con minutos en los partidos elegidos.</div>';
  const E=escala(),k=ORDEN[U.hjSort]?U.hjSort:'prom',pc=v=>v==null?'–':v+'%';
  const TD={sube:'↑',baja:'↓'};
  const cols=[['prom',E.corto],['pj','Partidos'],['min','Minutos'],['gs','Goles'],['a','Asist.'],['pasp','Pases %'],['entp','Entradas %'],['int','Intercep.']];
  const th=cols.map(([c,l])=>`<th class="n"><button class="hj-s" data-act="hj-sort" data-v="${c}" aria-pressed="${k===c}" aria-label="Ordenar por ${esc(ORDEN[c])}">${esc(l)}${k===c?' ▾':''}</button></th>`).join('');
- const nAn=S.analyses.filter(a=>a.teams&&a.teams[a.mine]).length;
- return `<div class="card"><p class="note" style="margin-top:0">${nAn} partido${nAn===1?'':'s'} analizado${nAn===1?'':'s'} · ${filas.length} jugadores con minutos. ${esc(E.nombre)}: promedio por partido, <span class="est">Cálculo estimado</span>. ↑/↓: tendencia de los últimos 3 partidos (desde 4 partidos). Toca un jugador para ver su ficha.</p>
+ return `<div class="card"><p class="note" style="margin-top:0">Según ${esc(textoSeleccion(sel))} · ${filas.length} jugadores con minutos. ${esc(E.nombre)}: promedio por partido, <span class="est">Cálculo estimado</span>. ↑/↓: tendencia de los últimos 3 partidos (desde 4 partidos). Toca un jugador para ver su ficha.</p>
  <div class="scroll"><table><thead><tr><th>Jugador</th><th>Posición</th>${th}</tr></thead><tbody>${ordenar(filas,k).map(f=>`<tr class="hj-row" data-act="player" data-id="${f.p.id}"><td>${esc(f.p.num)}. ${esc(f.p.name)}${f.tend&&f.tend.dir!=='estable'?` <span class="hj-tend ${f.tend.dir}" title="Tendencia">${TD[f.tend.dir]}</span>`:''}</td><td>${esc(POSN[f.po]||f.po)}</td><td class="n"><span class="nota ${E.cls(f.prom)}" style="font-size:17px">${f.prom??'–'}</span></td><td class="n">${f.pj}</td><td class="n">${f.min}</td><td class="n">${f.gs}</td><td class="n">${f.a}</td><td class="n">${pc(f.pasp)}</td><td class="n">${pc(f.entp)}</td><td class="n">${f.int}</td></tr>`).join('')}</tbody></table></div></div>`;
 }
 function anaView(an){
@@ -88,7 +92,8 @@ function anaView(an){
  return `<div class="card"><div class="score">
   <div class="tm ${homeFirst?'me':''}">${esc(an.teams[0].name||'Local')}</div><div class="big">${sum(an.teams[0].players.map(p=>p.gs))} – ${an.teams[1]?sum(an.teams[1].players.map(p=>p.gs)):0}</div><div class="tm ${homeFirst?'':'me'}">${esc(an.teams[1]?an.teams[1].name||'Visita':'')}</div></div>
   <p class="note" style="text-align:center;margin:6px 0 0">${fmtD(an.date)} · ${esc(an.comp||'')} · ${ctx.dur} min · ${gf>gc?'<b style="color:var(--g)">Victoria</b>':gf===gc?'<b style="color:var(--y)">Empate</b>':'<b style="color:var(--r)">Derrota</b>'}${mvp?` · Mejor nota: <b>${esc(mvp.st.name)}</b> ${mvp.n}`:''}</p>
-  <div class="row" style="margin-top:10px"><button class="sec" data-act="ana-hist">Registrar en historial</button><button data-act="ana-raw">XML / eventos</button><button class="dng" data-act="ana-del" style="flex:0 1 130px">Eliminar</button></div></div>
+  <label class="sel-it" style="border:0;justify-content:center;margin-top:6px"><input type="checkbox" data-sel="${an.id}" ${seleccionActual().ans.some(a=>a.id===an.id)?'checked':''}><span>Usar en el rendimiento de los jugadores</span></label>
+  <div class="row" style="margin-top:6px">${(m=>m?`<button class="sec" data-act="h-goto" data-id="${m.id}">Ver en historial</button>`:'<button class="sec" data-act="ana-hist">Registrar en historial</button>')(partidoDe(an,S.matches))}<button data-act="ana-raw">XML / eventos</button><button class="dng" data-act="ana-del" style="flex:0 1 130px">Eliminar</button></div></div>
  <div class="card"><div style="display:flex;justify-content:space-between;font-weight:700;margin-bottom:4px"><span style="color:var(--g)">${esc(me.name||S.set.club)}</span><span class="mu">${esc(opName)}</span></div>
   ${metrics.map(([l,a,b])=>{const t=(+a)+(+b)||1;return `<div class="cmp"><span class="lbl">${l}</span><b>${a}</b><div class="two"><span style="width:${a/t*100}%"></span><span style="width:${b/t*100}%"></span></div><b>${b}</b></div>`}).join('')}
   ${sr?`<div class="scroll" style="margin-top:10px"><table><thead><tr><th>Resumen</th><th class="n">Valor</th><th class="n">Edad</th><th class="n">Faltas</th><th class="n">Córn.</th><th class="n">Disp. gol</th><th class="n">Pos.</th></tr></thead><tbody>${sr}</tbody></table></div>`:''}

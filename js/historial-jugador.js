@@ -38,9 +38,9 @@ function resumen(entradas){
 }
 
 /* Una fila por jugador del plantel con al menos un partido analizado. */
-function tablaPlantel(players=S.players){
+function tablaPlantel(players=S.players,ans=S.analyses){
  const out=[];
- for(const p of players){const e=perfOf(p);if(e.length)out.push({p,...resumen(e)})}
+ for(const p of players){const e=perfOf(p,ans);if(e.length)out.push({p,...resumen(e)})}
  return out;
 }
 
