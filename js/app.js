@@ -13,6 +13,7 @@ import {renderTac} from './vistas/tacticas.js';
 import {renderHist} from './vistas/historial.js';
 import {openNewAna,openRaw,procAna,readRaw,renderAna} from './vistas/partidos.js';
 import {importBackup,offerFile,openSettings} from './vistas/ajustes.js';
+import {accionSync,cambioSync,iniciarSync} from './vistas/sincronizacion.js';
 
 Object.assign(RENDER,{plantel:renderPlantel,posiciones:renderPos,tacticas:renderTac,historial:renderHist,partidos:renderAna});
 
@@ -23,6 +24,7 @@ addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(TABS.includ
 document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-act]');if(!b)return;
  const a=b.dataset.act,v=b.dataset.v,id=b.dataset.id;
+ if(a.startsWith('sync-')){await accionSync(a,b);return}
  switch(a){
   case 'tab':go(b.dataset.t);break;
   case 'close':closeSheet();break;
@@ -71,6 +73,7 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('change',async e=>{
  const t=e.target;
+ if(cambioSync(t))return;
  if(t.id==='ffam'){U.fam=t.value;renderPlist()}
  else if(t.id==='fsort'){U.sort=t.value;renderPlist()}
  else if(t.id==='rivalPos'){U.rivalPos=t.value;U.tier='';renderTac()}
@@ -114,6 +117,7 @@ async function boot(){
  $('#loading').remove();
  const h=location.hash.slice(1);U.tab=TABS.includes(h)?h:'plantel';
  render();
+ iniciarSync();
 }
 boot();
 

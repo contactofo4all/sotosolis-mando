@@ -21,6 +21,9 @@ Cada cambio que se sube a `main` corre los tests y, si pasan, se publica solo en
 
 Nota: con una cuenta gratuita de GitHub, Pages solo publica repositorios **públicos**. Si el repositorio es privado y tu cuenta es gratuita, cámbialo en **Settings → General → Danger Zone → Change repository visibility**, o usa un plan de pago. Tus datos personales no se suben al repositorio: quedan solo en cada dispositivo.
 
+## Usarla en varios equipos
+En **Ajustes → Sincronización entre equipos** se conecta la app a tu Google Drive (se configura una vez, con los pasos que muestra la app). Luego, en ese mismo lugar, «Copiar enlace para otro equipo» y abre ese enlace en cada computador o en el iPhone. Los cambios se suben solos y se descargan al abrir la app. Si dos equipos cambiaron datos a la vez, la app pregunta cuáles conservar. El enlace incluye la clave de tus datos: no lo compartas.
+
 ## Pasar tus datos desde la versión anterior
 En la versión anterior: Ajustes → Exportar .json. En esta versión: Ajustes → Importar respaldo .json. Cada dirección web guarda sus datos por separado; el respaldo es la forma de moverlos.
 
@@ -36,6 +39,7 @@ node --test
 - `css/app.css` – estilos.
 - `js/app.js` – arranque y eventos de la interfaz.
 - `js/util.js`, `js/modelo.js` (roles, afinidad, resistencia, combos), `js/parsers.js` (plantel, estadísticas, ratings, XML y eventos), `js/analisis.js` (Nota SS e interpretación), `js/graficos.js`, `js/datos.js` (datos precargados), `js/estado.js`, `js/almacen.js` (IndexedDB y respaldo), `js/ui.js`.
+- `js/sync.js`, `js/sync-script.js` y `js/vistas/sincronizacion.js` – sincronización con Google Drive.
 - `js/vistas/` – una pestaña por archivo (plantel, posiciones, tácticas, historial, partidos y ajustes).
 - `manifest.webmanifest` e `icons/` – instalación como app (nombre, colores e íconos).
 - `.github/workflows/pages.yml` – tests y publicación automática en GitHub Pages.

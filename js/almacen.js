@@ -1,4 +1,5 @@
 /* Persistencia (IndexedDB con respaldo en localStorage), respaldo .json y exportación .csv. */
+import {uid} from './util.js';
 import {SK} from './modelo.js';
 import {DEF_SET,S} from './estado.js';
 import {applyRaw} from './parsers.js';
@@ -9,15 +10,28 @@ function idbOpen(){return new Promise(res=>{try{const r=indexedDB.open('sotosoli
 function idbGet(k){return new Promise(res=>{try{const q=DB.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>res(undefined)}catch(e){res(undefined)}})}
 function idbSet(k,v){return new Promise(res=>{try{const t=DB.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>res(true);t.onerror=()=>res(false)}catch(e){res(false)}})}
 const timers={};
-function save(k){
+/* Avisos de cambio (los usa la sincronización). Un guardado «silencioso» no avisa: se usa al cargar o al aplicar datos que vienen de la nube. */
+const oyentes=[];
+function alCambiar(fn){oyentes.push(fn)}
+function save(k,silencioso){
+ if(!silencioso)oyentes.forEach(fn=>{try{fn(k)}catch(e){}});
  clearTimeout(timers[k]);
  timers[k]=setTimeout(async()=>{
   if(DB){const ok=await idbSet(k,S[k]);if(ok)return}
   try{localStorage.setItem('sotosolis-'+k,JSON.stringify(S[k]))}catch(e){STORE='mem'}
  },200);
 }
-const saveAll=()=>['players','matches','analyses','set'].forEach(save);
+const saveAll=silencioso=>['players','matches','analyses','set'].forEach(k=>save(k,silencioso));
 function backup(){return JSON.stringify({app:'sotosolis-mando',v:1,exported:new Date().toISOString(),players:S.players,matches:S.matches,analyses:S.analyses,set:S.set})}
+/* Reemplaza los datos con los de un respaldo .json (formato v1). Lanza un error si no es un respaldo válido. */
+function aplicarRespaldo(d,{silencioso=false}={}){
+ if(!d||typeof d!=='object'||!Array.isArray(d.players))throw new Error('respaldo inválido');
+ const okP=d.players.filter(p=>p&&p.name&&p.s);
+ okP.forEach(p=>{p.id=p.id||uid();SK.forEach(k=>p.s[k]=+p.s[k]||0);if(p.photo&&!/^data:image\//.test(p.photo))p.photo=null});
+ S.players=okP;S.matches=Array.isArray(d.matches)?d.matches:[];S.analyses=Array.isArray(d.analyses)?d.analyses:[];S.set={...DEF_SET,...(d.set||{})};
+ saveAll(silencioso);
+ return {players:S.players.length,matches:S.matches.length,analyses:S.analyses.length};
+}
 function csv(){
  const h=['N°','Nombre','Valor','Sueldo','Edad','Temp','Ve','Res','In','Pa','Rem','Ca','At','Ctrl','En','PL','BP','Exp','EF','T'];
  const q=v=>/[;"\n]/.test(String(v))?'"'+String(v).replace(/"/g,'""')+'"':v;
@@ -35,8 +49,8 @@ async function cargar(){
   if(v!==undefined&&v!==null){S[k]=k==='set'?{...DEF_SET,...v}:v;loaded=true}
  }
  if(!DB)STORE='ls';
- if(!loaded){S.players=seedPlayers();S.analyses=[seedAnalysis()];saveAll()}
- if(Array.isArray(S.analyses)){const sa=S.analyses.find(a=>a&&a.id==='seed-yerber');if(sa&&!sa.raw){applyRaw(sa,SEED_RAW);save('analyses')}}
+ if(!loaded){S.players=seedPlayers();S.analyses=[seedAnalysis()];saveAll(true)}
+ if(Array.isArray(S.analyses)){const sa=S.analyses.find(a=>a&&a.id==='seed-yerber');if(sa&&!sa.raw){applyRaw(sa,SEED_RAW);save('analyses',true)}}
 }
 
-export {DB,STORE,idbOpen,idbGet,idbSet,timers,save,saveAll,backup,csv,cargar};
+export {DB,STORE,idbOpen,idbGet,idbSet,timers,alCambiar,save,saveAll,backup,aplicarRespaldo,csv,cargar};
