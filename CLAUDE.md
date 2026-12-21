@@ -37,6 +37,7 @@ Estructura (módulos ES nativos, sin build; no abre con `file://`):
 - `js/util.js`, `js/modelo.js`, `js/estado.js` (`S` datos del usuario, `U` estado de la interfaz), `js/parsers.js`, `js/datos.js`, `js/almacen.js` (IndexedDB, `cargar()`, `backup()`, `csv()`), `js/analisis.js`, `js/graficos.js`, `js/ui.js` (hoja modal, avisos, navegación; `RENDER` lo completa `app.js`).
 - `js/vistas/`: `plantel.js`, `posiciones.js`, `tacticas.js`, `historial.js`, `partidos.js`, `ajustes.js`.
 - El XML se lee con `readXML()` (propio, en `parsers.js`), no con `DOMParser`, para que funcione igual en el navegador y en Node. Rechaza lo mismo que el navegador; además tolera espacios antes de `<?xml`.
+- Publicación: `.github/workflows/pages.yml` corre `node --test` y publica `index.html`, `manifest.webmanifest`, `css/`, `js/` e `icons/` en https://contactofo4all.github.io/sotosolis-mando/. Un archivo nuevo que la app necesite debe agregarse a la lista de copia del workflow.
 - `S` y `U` son objetos compartidos: se modifican sus propiedades, nunca se reasignan. `DB` y `STORE` solo se asignan dentro de `almacen.js`.
 
 ## Modelo de datos
