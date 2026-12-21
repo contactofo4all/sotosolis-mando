@@ -3,7 +3,8 @@ import {uid} from './util.js';
 import {SK} from './modelo.js';
 import {DEF_SET,S} from './estado.js';
 import {applyRaw} from './parsers.js';
-import {SEED_RAW,seedAnalysis,seedPlayers} from './datos.js';
+import {SEED_RAW,TACTICAS_INICIALES,seedAnalysis,seedPlayers} from './datos.js';
+import {crearTactica} from './tacticas-lib.js';
 
 let DB=null,STORE='idb';
 function idbOpen(){return new Promise(res=>{try{const r=indexedDB.open('sotosolis-mando',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>res(null);r.onblocked=()=>res(null);setTimeout(()=>res(null),4000)}catch(e){res(null)}})}
@@ -51,6 +52,8 @@ async function cargar(){
  if(!DB)STORE='ls';
  if(!loaded){S.players=seedPlayers();S.analyses=[seedAnalysis()];saveAll(true)}
  if(Array.isArray(S.analyses)){const sa=S.analyses.find(a=>a&&a.id==='seed-yerber');if(sa&&!sa.raw){applyRaw(sa,SEED_RAW);save('analyses',true)}}
+ // Una sola vez: precarga las tácticas que entregó el usuario si todavía no tiene «Mis tácticas».
+ if(!Array.isArray(S.set.tacticas)){S.set.tacticas=TACTICAS_INICIALES.map(t=>crearTactica(t.name,t.xml));save('set',true)}
 }
 
 export {DB,STORE,idbOpen,idbGet,idbSet,timers,alCambiar,save,saveAll,backup,aplicarRespaldo,csv,cargar};

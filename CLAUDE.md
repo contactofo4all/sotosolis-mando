@@ -115,7 +115,10 @@ Está en `nota()` y **no se modifica**. Ar: 6 + 0,3·Par − 0,9·GC + ajuste de
 
 ### Mis tácticas (`js/tacticas-lib.js`, sin DOM; tarjeta 4 de la pestaña Tácticas)
 - `S.set.tacticas = [{id, name, formation, pos:[{pos,x,y}]}]` (viaja en el respaldo y la sincronización). Se agregan pegando el XML exportado de MZ o con «Guardar con nombre» desde un partido.
-- Identificación: asignación óptima de los 10 jugadores de campo entre el XML y cada táctica guardada (también reflejada izquierda ↔ derecha); se reconoce si la distancia media es ≤ 15 unidades (criterio propio, no de MZ).
+- Cada táctica guarda la formación inicial (x, y) y las alternativas 1 y 2 (x1/y1, x2/y2), su estilo (`estilo`) y sus reglas (`reglas`, atributos de cada `<TacticRule>`; `formation="1"|"2"` = pasar a la alternativa 1 o 2). `parseTacXML` devuelve además `reglas` y `captain`.
+- Identificación: asignación óptima de los 10 jugadores de campo entre el XML del partido y la formación inicial y cada alternativa de cada táctica (también reflejada izquierda ↔ derecha); se reconoce si la distancia media es ≤ 15 unidades (criterio propio, no de MZ). En el partido de ejemplo, SOTOSOLIS jugó PANAL alternativa 1 (distancia 0).
+- La formación de «Mis tácticas» se nombra por zonas (defensa y ≥ 200, ataque y < 110), como en MZ; comprobado con PANAL (3-4-3) y 5-3-2. La formación de los partidos sigue usando `formationOf` (sin cambios).
+- `TACTICAS_INICIALES` (en `datos.js`): PANAL y 5-3-2, entregadas por el usuario. `cargar()` las precarga una sola vez si `S.set.tacticas` no existe. Los XML que el usuario envió para CABILDO, SUECA, ANTI SUECA, MATANZA y LADEADA eran idénticos al de 5-3-2; quedan pendientes.
 
 ### Historial por jugador (`js/historial-jugador.js`, sin DOM)
 - `perfOf(p)` (en `analisis.js`) da los partidos del jugador con su equipo (`an.mine`): `{an, st, n (puntaje), r (R MZ), opp, gf, gc, res:'V'|'E'|'D'}`.

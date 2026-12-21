@@ -131,7 +131,7 @@ function tacPitch(t,mine){
 }
 function tacNombre(t,lado){
  const m=identificar(t);
- if(m&&m.ok)return `<span style="font-family:var(--hd);font-size:24px;white-space:nowrap">${esc(m.t.name)}</span> <span class="mu">${esc(t.formation)}${m.reflejada?' · reflejada':''}</span>`;
+ if(m&&m.ok)return `<span style="font-family:var(--hd);font-size:24px;white-space:nowrap">${esc(m.t.name)}</span> <span class="mu">${esc(m.formation)}${m.variante?' · '+esc(m.varNombre):''}${m.reflejada?' · reflejada':''}</span>`;
  return `<span style="font-family:var(--hd);font-size:24px;white-space:nowrap">${esc(t.formation||'—')}</span><br><span class="note">${m?`Sin identificar (más parecida: ${esc(m.t.name)}).`:'Sin identificar.'}</span> <button data-act="tac-save-xml" data-s="${lado}" style="margin-top:4px;width:100%">Guardar con nombre</button>`;
 }
 function formCard(an){

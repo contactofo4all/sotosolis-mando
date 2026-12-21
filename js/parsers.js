@@ -165,7 +165,8 @@ function parseTacXML(txt){
  const tm=inner.find(e=>e.tag==='Team');
  const at=(e,k)=>{const v=xAttr(e,k);return v&&v!=='null'?v:null};
  const pos=inner.filter(e=>e.tag==='Pos').map(e=>({pos:xAttr(e,'pos')||'',pid:xAttr(e,'pid')||'',x:+xAttr(e,'x')||0,y:+xAttr(e,'y')||0,x1:+xAttr(e,'x1')||0,y1:+xAttr(e,'y1')||0,x2:+xAttr(e,'x2')||0,y2:+xAttr(e,'y2')||0,pt:xAttr(e,'pt'),fk:xAttr(e,'fk')}));
- return {ok:true,tactics:at(tm,'tactics'),playstyle:at(tm,'playstyle'),aggression:at(tm,'aggression'),pos,formation:formationOf(pos),alt:pos.some(p=>p.x1!==p.x||p.y1!==p.y||p.x2!==p.x||p.y2!==p.y)};
+ const reglas=inner.filter(e=>e.tag==='TacticRule').map(e=>Object.fromEntries(e.attrs));
+ return {ok:true,tactics:at(tm,'tactics'),playstyle:at(tm,'playstyle'),aggression:at(tm,'aggression'),captain:at(tm,'captain'),reglas,pos,formation:formationOf(pos),alt:pos.some(p=>p.x1!==p.x||p.y1!==p.y||p.x2!==p.x||p.y2!==p.y)};
 }
 function formationOf(pos){
  const ys=pos.filter(p=>p.pos!=='goalie').map(p=>p.y).sort((a,b)=>b-a);
