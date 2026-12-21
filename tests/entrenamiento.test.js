@@ -1,0 +1,99 @@
+// Orientación de entrenamiento: lectura del informe del ojeador, techo estimado, plan y proyección de juveniles.
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {seedPlayers} from '../js/datos.js';
+import {SK} from '../js/modelo.js';
+import {parsePotencial,emparejar,techo,planEntrenamiento,proyeccion,habDe} from '../js/entrenamiento.js';
+
+const PERFILES=`Perfiles de Jugadores
+1. Silviu Lung[H4 Atajando,Control de balón] [L2 Pases,Remates] S1
+id: 225272786
+Edad: 29
+30. Guido Soto[H4 Velocidad,Entradas] [L2 Balón Parado,Atajando] S3
+id: 234659128`;
+
+const jug=(s,age=25,extra={})=>({age,s:Object.fromEntries(SK.map(k=>[k,s[k]??0])),...extra});
+
+test('parsePotencial: lee H, L, velocidad e ID del encabezado de MZ', ()=>{
+ const {out,errs}=parsePotencial(PERFILES);
+ assert.deepEqual(errs,[]);
+ assert.equal(out.length,2);
+ assert.deepEqual(out[0],{num:1,name:'Silviu Lung',pid:'225272786',pot:{h:['at','ctrl'],hs:4,l:['pa','rem'],ls:2,s:1}});
+ assert.deepEqual(out[1],{num:30,name:'Guido Soto',pid:'234659128',pot:{h:['ve','en'],hs:4,l:['bp','at'],ls:2,s:3}});
+});
+
+test('parsePotencial: espacio duro, nombres en inglés y habilidad desconocida', ()=>{
+ const r=parsePotencial('7.\u00A0Ana Pérez [H3 Speed, Ball control] [L1 Heading,Set plays] S2');
+ assert.deepEqual(r.out[0].pot,{h:['ve','ctrl'],hs:3,l:['ca','bp'],ls:1,s:2});
+ assert.equal(r.out[0].name,'Ana Pérez');
+ const e=parsePotencial('8. X Y[H2 Volar,Pases] [L2 Pases,Remates] S1');
+ assert.equal(e.out.length,0);
+ assert.match(e.errs[0],/Volar/);
+ assert.equal(habDe('Control de balón'),'ctrl');
+ assert.equal(habDe('PASES LARGOS'),'pl');
+});
+
+test('emparejar: por ID y, si no, por nombre', ()=>{
+ const ps=seedPlayers();
+ const {out}=parsePotencial(PERFILES);
+ const m=emparejar(ps,out);
+ assert.equal(m[0].p.name,'Silviu Lung');
+ assert.equal(m[1].p.name,'Guido Soto');
+});
+
+test('techo: H4 limita la suma de las 4 mejores a 40', ()=>{
+ // 4 mejores: 10 + 9 + 9 + 9 = 37 → quedan 3 pelotitas en total
+ const p=jug({at:10,int:9,res:9,pl:9,ve:5},25,{pot:{h:['at','int'],hs:4}});
+ const t=techo(p);
+ assert.equal(t.actual,37);
+ assert.equal(t.restante,3);
+ assert.equal(t.por.res.v,10);   // en el top 4: 9 + 3 → tope 10
+ assert.equal(t.por.ve.v,10);    // fuera del top 4: 9 + 3 → tope 10
+});
+
+test('techo: H3 completo (36) ya no sube; la H al máximo topa a las demás', ()=>{
+ const p=jug({pl:10,ve:10,res:8,ctrl:8,int:8,pa:8},30,{pot:{h:['ve','pl'],hs:3}});
+ const t=techo(p);
+ assert.equal(t.restante,0);
+ assert.equal(t.por.int.v,8);    // no puede pasar a la 4.ª mejor
+ const q=jug({at:9,int:7,res:7},25,{pot:{h:['at','int'],hs:4},max:['at']});
+ const u=techo(q);
+ assert.equal(u.por.at.v,9);
+ assert.equal(u.por.at.motivo,'max');
+ assert.equal(u.por.res.v,9);    // no supera a la H que llegó a 9
+ assert.equal(u.por.res.motivo,'h');
+ assert.equal(u.por.int.v,10);   // la otra H no queda topada
+});
+
+test('plan: no recomienda habilidades al máximo ni Ve/Res desde los 30; H primero y L al final', ()=>{
+ const p=jug({en:6,res:6,int:6,pl:6,ve:5},31,{pot:{h:['int','ve'],hs:4,l:['en'],ls:2,s:2},max:['pl']});
+ const pl=planEntrenamiento(p);
+ assert.equal(pl.r.k,'DEF');
+ const ks=pl.entrenar.map(x=>x.k);
+ assert.deepEqual(ks,['int','en']);
+ assert.equal(pl.entrenar[0].tipo,'H');
+ assert.equal(pl.entrenar[1].tipo,'L');
+ assert.deepEqual(pl.descartadas.map(x=>x.k+':'+x.motivo).sort(),['pl:max','res:edad','ve:edad']);
+ assert.deepEqual(pl.declive,['ve','res']);
+});
+
+test('plan: sin informe del ojeador funciona como antes (ideal Senior)', ()=>{
+ const p=jug({en:8,res:9,int:9,pl:8,ve:7});
+ const pl=planEntrenamiento(p);
+ assert.deepEqual(pl.entrenar.map(x=>[x.k,x.hasta]),[['en',10]]);
+ assert.equal(pl.velocidad,null);
+});
+
+test('proyección: criterio aprobado para juveniles', ()=>{
+ const ps=seedPlayers(),soto=ps.find(p=>p.name==='Guido Soto');
+ soto.pot={h:['ve','en'],hs:4,l:['bp','at'],ls:2,s:3};
+ const a=proyeccion(soto);
+ assert.equal(a.tipo,'primer');
+ assert.equal(a.rol.k,'DEF');
+ assert.equal(a.anos,2);
+ assert.equal(proyeccion({...soto,pot:{...soto.pot,s:2}}).tipo,'vender');
+ // H que no son clave (peso ≥ 8) en ningún rol Senior
+ assert.equal(proyeccion({...soto,pot:{...soto.pot,h:['bp']}}).tipo,'vender');
+ assert.equal(proyeccion({...soto,pot:null}).tipo,null);
+ assert.equal(proyeccion(ps.find(p=>p.name==='Silviu Lung')),null);
+});

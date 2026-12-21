@@ -5,11 +5,12 @@ import {$,clamp,hex,money,sum,today,uid} from './util.js';
 import {SK,isSen,rank,setOf} from './modelo.js';
 import {S,U} from './estado.js';
 import {applyRaw,parseRoster} from './parsers.js';
+import {parsePotencial} from './entrenamiento.js';
 import {seedAnalysis,seedPlayers} from './datos.js';
 import {backup,cargar,csv,save} from './almacen.js';
 import {agg} from './analisis.js';
 import {RENDER,TABS,closeSheet,go,render,renderIfTab,toast} from './ui.js';
-import {applyImport,editForm,openImport,openPlayer,procPhoto,renderImpPreview,renderPlantel,renderPlist,wearBlock} from './vistas/plantel.js';
+import {applyImport,applyPot,editForm,leerPotForm,openImport,openPot,renderPotPreview,openPlayer,procPhoto,renderImpPreview,renderPlantel,renderPlist,wearBlock} from './vistas/plantel.js';
 import {renderPos,resBlock} from './vistas/posiciones.js';
 import {agregarTactica,borrarTactica,renderTac} from './vistas/tacticas.js';
 import {cambioTacticaHist,leerTacticaHist,renderHist} from './vistas/historial.js';
@@ -33,6 +34,9 @@ document.addEventListener('click',async e=>{
   case 'player':openPlayer(id);break;
   case 'cat':U.cat=v;renderPlantel();break;
   case 'import':openImport();break;
+  case 'pot-open':openPot();break;
+  case 'pot-parse':U.pot=parsePotencial($('#potTxt').value);renderPotPreview();break;
+  case 'pot-save':applyPot();break;
   case 'newp':editForm(null);break;
   case 'settings':openSettings();break;
   case 'pmode':U.pMode=v;{const s=$('.sh').scrollTop;openPlayer(U.pid);$('.sh').scrollTop=s}break;
@@ -111,7 +115,7 @@ document.addEventListener('submit',e=>{
  if(f.id==='pform'){
   const g=k=>$('#e_'+k).value;
   const s={};SK.forEach(k=>s[k]=clamp(parseInt(g(k))||0,0,10));
-  const data={num:parseInt(g('num'))||0,name:g('name').trim(),value:money(g('value')),salary:money(g('salary')),age:parseInt(g('age'))||0,temp:g('temp').trim(),exp:parseInt(g('exp'))||0,ef:clamp(parseInt(g('ef'))||0,0,9),s,pid:g('pid').trim()};
+  const data={num:parseInt(g('num'))||0,name:g('name').trim(),value:money(g('value')),salary:money(g('salary')),age:parseInt(g('age'))||0,temp:g('temp').trim(),exp:parseInt(g('exp'))||0,ef:clamp(parseInt(g('ef'))||0,0,9),s,pid:g('pid').trim(),...leerPotForm()};
   if(!data.name){toast('Falta el nombre');return}
   data.t=sum(SK.map(k=>s[k]));
   let p=S.players.find(x=>x.id===f.dataset.id);

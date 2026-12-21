@@ -1,6 +1,7 @@
 /* Pestaña Posiciones: matriz de afinidad y resistencia. */
 import {$,esc} from '../util.js';
-import {CATF,R,SETN,SKL,aff,best,devPlan,isSen,wear} from '../modelo.js';
+import {CATF,R,SETN,SKL,aff,best,isSen,wear} from '../modelo.js';
+import {EDAD_VENTA,planEntrenamiento,proyeccion} from '../entrenamiento.js';
 import {S,U} from '../estado.js';
 
 /* ========== Render: Posiciones y Resistencia ========== */
@@ -19,7 +20,7 @@ function renderPos(){
  const blocks=m==='auto'?[['sen',pl.filter(isSen),'Senior (> 21) vs estándar Senior'],['u21',pl.filter(p=>!isSen(p)),'Sub-21 y juveniles vs estándar Sub-21']]:[[m,pl,`${pl.length} jugadores vs estándar ${SETN[m]}`]];
  const bpr=[...S.players].sort((a,b)=>b.s.bp-a.s.bp||b.s.pa-a.s.pa||b.s.ctrl-a.s.ctrl).slice(0,8);
  const sen=S.players.filter(isSen).sort((a,b)=>a.s.res-b.s.res||a.name.localeCompare(b.name));
- const youth=S.players.filter(p=>p.age<=21).map(p=>({p,d:devPlan(p),u:best(p,'u21')})).sort((a,b)=>b.d.r.pct-a.d.r.pct);
+ const youth=S.players.filter(p=>p.age<=21).map(p=>({p,d:planEntrenamiento(p),u:best(p,'u21'),y:proyeccion(p)})).sort((a,b)=>b.d.r.pct-a.d.r.pct);
  el.innerHTML=`<div class="sec-t" style="margin-top:4px"><h2>Posiciones y resistencia</h2><span class="est">Cálculo estimado</span></div>
  <div class="pills">${[['auto','Auto: > 21 Senior / ≤ 21 Sub-21'],['sen','Todos vs Senior'],['u21','Todos vs Sub-21']].map(([k,l])=>`<button class="pill" data-act="posmode" data-v="${k}" aria-pressed="${m===k}">${l}</button>`).join('')}</div>
  <div class="pills">${[['all','Todos'],['sen','Senior'],['u21','Sub-21'],['juv','Juveniles']].map(([k,l])=>`<button class="pill" data-act="poscat" data-v="${k}" aria-pressed="${U.posCat===k}">${l}</button>`).join('')}</div>
@@ -36,8 +37,8 @@ function renderPos(){
  <h3 style="margin-top:16px">Tabla de referencia (pelotitas perdidas)</h3>
  <div class="scroll"><table><thead><tr><th>Res</th><th>Aguanta</th>${[45,54,63,72,81,90].map(x=>`<th class="n">${x}'</th>`).join('')}</tr></thead><tbody>${[5,6,7,8,9,10].map(r=>`<tr><td><b>${r}</b></td><td>${r*9>=90?'90\' completo':r*9+'\''}</td>${[45,54,63,72,81,90].map(x=>{const d=wear(r,x);return `<td class="n" style="color:${d===0?'var(--g)':d===1?'var(--y)':d===2?'var(--o)':'var(--r)'}">${d?'−'+d:'0'}</td>`}).join('')}</tr>`).join('')}</tbody></table></div></div>
 
- <div class="card"><h3>Desarrollo de juveniles y Sub-21</h3><p class="note" style="margin-top:0">Proyección contra el estándar Senior y las 3 habilidades que más acercan a cada uno a su mejor rol.</p>
- ${youth.map(({p,d,u})=>`<div class="rk" data-act="player" data-id="${p.id}" style="cursor:pointer;grid-template-columns:minmax(0,1fr) auto"><span><b>${esc(p.name)}</b> <span class="mu">${p.age} años</span><br><span style="font-size:13px">Sub-21: ${esc(u.n)} ${u.pct}% · Senior: <b style="color:var(--g)">${esc(d.r.n)} ${d.r.pct}%</b></span></span><span class="chip ${d.r.pct>=75?'g':d.r.pct>=60?'y':'w'}">${d.r.pct}%</span><div class="miss">${d.list.slice(0,3).map(x=>`<span class="chip w">${SKL[x.k]} +${x.gap}</span>`).join('')||'<span class="chip g">Listo</span>'}</div></div>`).join('')}</div>`;
+ <div class="card"><h3>Desarrollo de juveniles y Sub-21</h3><p class="note" style="margin-top:0">Proyección contra el estándar Senior y las 3 habilidades que conviene entrenar (sin las que ya llegaron a su máximo). Con el informe del ojeador se indica si tiene proyección para el primer equipo o conviene venderlo a los ${EDAD_VENTA}.</p>
+ ${youth.map(({p,d,u,y})=>`<div class="rk" data-act="player" data-id="${p.id}" style="cursor:pointer;grid-template-columns:minmax(0,1fr) auto"><span><b>${esc(p.name)}</b> <span class="mu">${p.age} años</span><br><span style="font-size:13px">Sub-21: ${esc(u.n)} ${u.pct}% · Senior: <b style="color:var(--g)">${esc(d.r.n)} ${d.r.pct}%</b></span></span><span class="chip ${d.r.pct>=75?'g':d.r.pct>=60?'y':'w'}">${d.r.pct}%</span><div class="miss">${y&&y.tipo?(y.tipo==='primer'?'<span class="chip g">Primer equipo</span>':`<span class="chip">Vender a los ${EDAD_VENTA}</span>`):''}${d.velocidad?`<span class="chip c">${'★'.repeat(d.velocidad)}</span>`:''}${d.entrenar.slice(0,3).map(x=>`<span class="chip w">${SKL[x.k]} +${x.gap}${x.tipo==='H'?' · H':''}</span>`).join('')||'<span class="chip g">Listo</span>'}</div></div>`).join('')}</div>`;
 }
 function resBlock(sen){
  const m=U.wm;

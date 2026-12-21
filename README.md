@@ -43,6 +43,7 @@ node --test
 - `js/tacticas-lib.js` – «Mis tácticas»: identifica la táctica de cada XML por la ubicación de los jugadores.
 - `js/vistas/competicion.js` – lista de competiciones.
 - `js/historial-jugador.js` – historial por jugador (totales, promedios por 90' y tendencia).
+- `js/entrenamiento.js` – informe del ojeador (H, L, velocidad), techo estimado, plan de entrenamiento y proyección de juveniles.
 - `js/vistas/` – una pestaña por archivo (plantel, posiciones, tácticas, historial, partidos y ajustes).
 - `manifest.webmanifest` e `icons/` – instalación como app (nombre, colores e íconos).
 - `.github/workflows/pages.yml` – tests y publicación automática en GitHub Pages.
