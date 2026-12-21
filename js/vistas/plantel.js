@@ -94,7 +94,7 @@ function openPlayer(id){
  <div class="card"><h3>Simulador de desgaste</h3><p class="note" style="margin-top:0">Regla: 100% hasta el minuto Res × 9 (${p.s.res} × 9 = ${p.s.res*9}'); luego −1 pelotita cada 9'.</p>
   <label class="f">Minuto: <b id="wm2v">${U.wm}'</b><input id="wm2" type="range" min="0" max="90" step="1" value="${U.wm}"></label>
   <div id="wearOut">${wearBlock(p,b)}</div></div>
- <div class="card"><h3>Rendimiento en partidos <span class="est">Cálculo estimado</span></h3><p style="margin-top:0">${esc(verdict)}</p>${perf.length?historialJugador(perf,E):''}</div>
+ <div class="card"><h3>Rendimiento en partidos <span class="est">Cálculo estimado</span></h3><p style="margin-top:0">${esc(verdict)}</p>${perf.length?historialJugador(perf,E)+`<button data-act="cmp-from" data-id="${p.id}" data-v="${esc(resumen(perf).po)}" style="width:100%;margin-top:10px">Comparar con otros jugadores</button>`:''}</div>
  <div class="card"><h3>Indicadores</h3><div class="kv"><div>Exp<b>${p.exp}</b></div><div>EF<b>${p.ef}</b></div><div>BP<b>${p.s.bp}</b></div><div>Rank BP<b>#${bpRank}</b></div></div>
   ${p.s.bp>=5?'<p style="margin:8px 0 0"><span class="chip y">Especialista en balón parado del club</span></p>':''}
   <label class="f" style="margin-top:10px">Notas personales<textarea id="pnotes" placeholder="Observaciones, plan de entrenamiento, ofertas…" style="font-family:inherit">${esc(p.notes||'')}</textarea></label></div>

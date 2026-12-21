@@ -134,6 +134,11 @@ Está en `nota()` y **no se modifica**. Ar: 6 + 0,3·Par − 0,9·GC + ajuste de
 - El nuevo análisis también pide el valor de ambos equipos (opcional) y lo pasa al historial.
 - Ficha del jugador: tabla «Según la táctica del equipo» (nota promedio por táctica identificada en el XML del partido).
 
+### Comparar jugadores (`js/comparar.js`, sin DOM; tarjeta en Partidos → «Por jugador»)
+- Filtro por posición habitual y hasta 4 jugadores (al inicio, los 2 con más minutos). Botón «Comparar con otros jugadores» en la ficha.
+- Filas: Nota SS promedio, partidos, minutos, resultados, goles, asistencias, G+A por 90', remates a puerta, pases %, entradas %, entradas ganadas e intercepciones por 90', atajadas (si hay arquero), tarjetas (gana el menor) y tendencia; luego afinidad con su puesto y las habilidades del ideal de su posición (Ar→ARQ, De→DEF, Me→MPC o MED Sub-21, At→DPC).
+- ▲ marca el mejor valor solo si hay 2 o más valores y no son todos iguales.
+
 ## Datos de prueba
 `samples/` tiene el plantel de 53 jugadores y el partido vs Yerber FC (estadísticas, ratings, XML local/visita y eventos). Cualquier cambio en un parser debe seguir procesando estos archivos con los mismos resultados:
 - 53 jugadores, todos con T cuadrado.

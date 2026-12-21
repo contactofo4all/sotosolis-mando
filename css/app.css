@@ -121,3 +121,4 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 th button.hj-s{background:none;border:0;color:inherit;font:inherit;min-height:44px;padding:0 2px;cursor:pointer}th button.hj-s[aria-pressed=true]{color:var(--g)}
 tr.hj-row{cursor:pointer}
 .tac-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.tac-it{background:var(--p2);border-radius:12px;padding:8px}
+.cmp-best{color:var(--g);font-weight:700}.cmp-t td:first-child{white-space:normal;min-width:9em}

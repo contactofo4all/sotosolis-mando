@@ -13,7 +13,7 @@ import {applyImport,editForm,openImport,openPlayer,procPhoto,renderImpPreview,re
 import {renderPos,resBlock} from './vistas/posiciones.js';
 import {agregarTactica,borrarTactica,renderTac} from './vistas/tacticas.js';
 import {cambioTacticaHist,leerTacticaHist,renderHist} from './vistas/historial.js';
-import {confirmarDesdePartido,detectarEquipos,guardarDesdePartido,openNewAna,openRaw,procAna,readRaw,renderAna} from './vistas/partidos.js';
+import {MAX_CMP,confirmarDesdePartido,detectarEquipos,guardarDesdePartido,openNewAna,openRaw,procAna,readRaw,renderAna} from './vistas/partidos.js';
 import {importBackup,offerFile,openSettings} from './vistas/ajustes.js';
 import {accionSync,cambioSync,iniciarSync} from './vistas/sincronizacion.js';
 
@@ -61,6 +61,9 @@ document.addEventListener('click',async e=>{
   case 'ana-sel':U.ana=id;renderAna();break;
   case 'ana-modo':U.anaModo=v;renderAna();break;
   case 'hj-sort':U.hjSort=v;renderAna();break;
+  case 'cmp-pos':U.cmpPos=v;U.cmpSel=[];renderAna();break;
+  case 'cmp-tog':{const s=U.cmpSel||[];if(s.includes(id))U.cmpSel=s.filter(x=>x!==id);else if(s.length>=MAX_CMP)toast('Máximo '+MAX_CMP+' jugadores');else U.cmpSel=[...s,id];renderAna()}break;
+  case 'cmp-from':{U.anaModo='jugador';U.cmpPos=b.dataset.v||'';U.cmpSel=[id];closeSheet();go('partidos');setTimeout(()=>{const c=$('#cmpCard');if(c)c.scrollIntoView({block:'start'})},50)}break;
   case 'ana-toggle':U.open[b.dataset.k]=!U.open[b.dataset.k];renderAna();break;
   case 'ana-del':if(b.dataset.armed){S.analyses=S.analyses.filter(x=>x.id!==U.ana);U.ana=null;save('analyses');renderAna();toast('Análisis eliminado')}else{b.dataset.armed='1';b.textContent='Confirmar'}break;
   case 'ana-hist':{const an=S.analyses.find(x=>x.id===U.ana);if(!an)break;const me=an.teams[an.mine],op=an.teams[1-an.mine];const A=agg(me),B=op?agg(op):{gs:0};

@@ -9,6 +9,8 @@ import {campoCompeticion,leerCompeticion} from './competicion.js';
 import {crearTactica,identificar} from '../tacticas-lib.js';
 import {fullPitch} from '../graficos.js';
 import {ORDEN,ordenar,tablaPlantel} from '../historial-jugador.js';
+import {comparar,rolDe,sugeridos} from '../comparar.js';
+import {R,SK,SKN,aff,setOf} from '../modelo.js';
 import {closeSheet,go,openSheet,toast} from '../ui.js';
 
 /* ========== Render: Partidos ========== */
@@ -19,12 +21,42 @@ function renderAna(){
  const an=S.analyses.find(a=>a.id===U.ana);
  const chip=a=>{const t=a.teams,ga=t[0]?sum(t[0].players.map(p=>p.gs)):0,gb=t[1]?sum(t[1].players.map(p=>p.gs)):0;return `${fmtD(a.date)} · ${esc(t[0]?t[0].name||'Local':'?')} ${ga}-${gb} ${esc(t[1]?t[1].name||'Visita':'')}`};
  const modo=`<div class="pills" role="group" aria-label="Vista">${[['partido','Por partido'],['jugador','Por jugador']].map(([k,l])=>`<button class="pill" data-act="ana-modo" data-v="${k}" aria-pressed="${(U.anaModo||'partido')===k}">${l}</button>`).join('')}</div>`;
- if(U.anaModo==='jugador'){el.innerHTML=`<div class="sec-t" style="margin-top:4px"><h2>Historial por jugador</h2></div>${modo}${rankingJugadores()}`;return}
+ if(U.anaModo==='jugador'){el.innerHTML=`<div class="sec-t" style="margin-top:4px"><h2>Historial por jugador</h2></div>${modo}${tarjetaComparar()}${rankingJugadores()}`;return}
  el.innerHTML=`<div class="sec-t" style="margin-top:4px"><h2>Análisis de partidos</h2><button class="pri" data-act="ana-new" style="flex:none">+ Nuevo</button></div>
  ${modo}
  ${list.length?`<div class="pills">${list.map(a=>`<button class="pill" data-act="ana-sel" data-id="${a.id}" aria-pressed="${a.id===U.ana}">${chip(a)}</button>`).join('')}</div>`:''}
  ${an?anaView(an):'<div class="empty">Pega la tabla de estadísticas de ManagerZone para analizar tu primer partido.</div>'}`;
 }
+/* Comparar jugadores: elegir posición y hasta 4 jugadores; se marca el mejor valor de cada fila. */
+const MAX_CMP=4;
+function tarjetaComparar(){
+ const filas=tablaPlantel();if(!filas.length)return '';
+ const po=U.cmpPos||'',dePos=filas.filter(f=>!po||f.po===po).sort((a,b)=>b.min-a.min||a.p.name.localeCompare(b.p.name));
+ let sel=(U.cmpSel||[]).filter(id=>filas.some(f=>f.p.id===id));
+ if(!sel.length)sel=sugeridos(filas,po,2);
+ U.cmpSel=sel;
+ const elegidos=sel.map(id=>filas.find(f=>f.p.id===id)).filter(Boolean);
+ const E=escala(),c=comparar(elegidos);
+ const corto=n=>{const t=String(n).split(' ');return t.length>1?t[0][0]+'. '+t.slice(1).join(' '):n};
+ const celda=(r,i)=>{const v=r.vals[i];if(v==null)return '<td class="n mu">–</td>';const b=r.mejor.has(i);return `<td class="n${b?' cmp-best':''}">${r.k==='prom'?`<span class="nota ${E.cls(+v)}" style="font-size:17px">${esc(v)}</span>`:esc(v)}${b&&r.k!=='prom'?' ▲':''}</td>`};
+ // Habilidades del puesto (benchmark Senior/Sub-21 según la edad) y afinidad: cálculo estimado
+ const roles=elegidos.map(f=>{const set=setOf(f.p),k=rolDe(f.po,set);return {set,k,b:k&&R[set][k]?R[set][k].b:null}});
+ const claves=[...new Set(roles.flatMap(r=>r.b?Object.keys(r.b):[]))].sort((a,b)=>SK.indexOf(a)-SK.indexOf(b));
+ const filaSk=k=>{const v=elegidos.map(f=>f.p.s[k]),mx=Math.max(...v),dif=new Set(v).size>1;return `<tr><td>${esc(SKN[k])}</td>${v.map(x=>`<td class="n${dif&&x===mx?' cmp-best':''}">${x}${dif&&x===mx?' ▲':''}</td>`).join('')}</tr>`};
+ const af=roles.map((r,i)=>r.k?aff(elegidos[i].p,r.set,r.k).pct:null),afMx=Math.max(...af.filter(x=>x!=null));
+ return `<div class="card" id="cmpCard"><h3>Comparar jugadores <span class="est">Cálculo estimado</span></h3>
+ <div class="pills">${[['','Todas'],['Ar','Arqueros'],['De','Defensas'],['Me','Mediocampistas'],['At','Delanteros']].map(([k,l])=>`<button class="pill" data-act="cmp-pos" data-v="${k}" aria-pressed="${po===k}">${l}</button>`).join('')}</div>
+ <p class="note" style="margin:0 0 6px">Elija hasta ${MAX_CMP} jugadores (${elegidos.length} elegidos). Se ordenan por minutos jugados.</p>
+ <div class="pills" style="flex-wrap:wrap">${dePos.map(f=>`<button class="pill" data-act="cmp-tog" data-id="${f.p.id}" aria-pressed="${sel.includes(f.p.id)}">${esc(f.p.num)}. ${esc(corto(f.p.name))} <span class="mu">${f.min}'</span></button>`).join('')||'<span class="note">No hay jugadores con minutos en esa posición.</span>'}</div>
+ ${elegidos.length<2?'<p class="note">Elija al menos 2 jugadores para comparar.</p>':`
+ <div class="scroll"><table class="cmp-t"><thead><tr><th></th>${elegidos.map(f=>`<th class="n"><button class="hj-s" data-act="player" data-id="${f.p.id}">${esc(corto(f.p.name))}</button><div class="mu" style="font-weight:400">${esc(POSN[f.po]||f.po)} · ${f.p.age} años</div></th>`).join('')}</tr></thead>
+ <tbody>${c.map(r=>`<tr><td>${esc(r.l)}</td>${elegidos.map((_,i)=>celda(r,i)).join('')}</tr>`).join('')}
+ <tr><th colspan="${elegidos.length+1}" style="padding-top:12px">Habilidades del puesto</th></tr>
+ <tr><td>Afinidad con su puesto</td>${af.map(x=>`<td class="n${x!=null&&x===afMx&&new Set(af).size>1?' cmp-best':''}">${x==null?'–':x+'%'}</td>`).join('')}</tr>
+ ${claves.map(filaSk).join('')}</tbody></table></div>
+ <p class="note">▲ = mejor valor de la fila (en tarjetas, el menor). Por 90': solo desde 90 minutos jugados. Habilidades del ideal ${roles.some(r=>r.set==='u21')?'Senior o Sub-21 según la edad':'Senior'} de su posición habitual. Con pocos partidos, la comparación es poco confiable.</p>`}</div>`;
+}
+
 /* Tabla del plantel con todos los partidos analizados. Toca una fila para abrir la ficha. */
 function rankingJugadores(){
  const filas=tablaPlantel();
@@ -219,4 +251,4 @@ function confirmarDesdePartido(){
  catch(e){$('#tpOut').innerHTML=`<p style="color:var(--o)">${esc(e.message)}</p>`}
 }
 
-export {renderAna,anaView,openNewAna,readRaw,rawFields,openRaw,tacPitch,formCard,EVN,timelineCard,procAna,detectarEquipos,guardarDesdePartido,confirmarDesdePartido};
+export {MAX_CMP,renderAna,anaView,openNewAna,readRaw,rawFields,openRaw,tacPitch,formCard,EVN,timelineCard,procAna,detectarEquipos,guardarDesdePartido,confirmarDesdePartido};
