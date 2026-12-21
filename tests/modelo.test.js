@@ -11,10 +11,18 @@ test('afinidad: 100% si cumple todos los ideales y el exceso no suma', ()=>{
  assert.deepEqual(aff(p,'sen','ARQ').miss,[]);
 });
 
-test('afinidad: Σ min(skill/ideal,1)·ideal / Σ ideal', ()=>{
+test('afinidad: Σ (cumplimiento)²·ideal / Σ ideal, con habilidad imprescindible', ()=>{
  // Arquero Senior: At 10, In 10, Res 8, PL 7 (Σ ideal = 35)
  const p=jugador({at:5,int:10,res:8,pl:7});
- assert.equal(aff(p,'sen','ARQ').pct,Math.round((5+10+8+7)/35*100));
+ // Atajando 5 de 10: aporta 0,25·10; además es imprescindible (ideal 10, faltan 5) → × 0,5
+ assert.equal(aff(p,'sen','ARQ').pct,Math.round((2.5+10+8+7)/35*0.5*100));
+ assert.deepEqual(aff(p,'sen','ARQ').criticas,['at']);
+ // falta 1 pelotita en una imprescindible: solo el cuadrado, sin multiplicar
+ const q=jugador({at:9,int:10,res:8,pl:7});
+ assert.equal(aff(q,'sen','ARQ').pct,Math.round((8.1+10+8+7)/35*100));
+ // un jugador de campo ya no sirve de arquero (antes 74 %)
+ const mancini=jugador({ve:7,res:7,int:10,pa:7,rem:7,ca:9,at:2,ctrl:9,en:8,pl:9,bp:5},30);
+ assert.equal(aff(mancini,'sen','ARQ').pct,13);
  assert.deepEqual(aff(p,'sen','ARQ').miss,[['at',5]]);
  assert.equal(aff(p,'sen','ARQ').gap,5);
 });

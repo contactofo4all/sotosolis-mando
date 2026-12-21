@@ -33,10 +33,20 @@ const CATF={all:()=>true,sen:isSen,u21:isU21,juv:isJuv};
 const total=p=>sum(SK.map(k=>p.s[k]));
 
 function setOf(p,m){m=m||S.set.mode;return m==='auto'?(p.age>21?'sen':'u21'):m}
+/* Afinidad (cálculo estimado; fórmula aprobada por el usuario en diciembre de 2026):
+   cada habilidad aporta (cumplimiento)² × su ideal, así el déficit pesa más que antes;
+   y si a una habilidad imprescindible (ideal 9 o 10) le faltan 2 pelotitas o más, toda la afinidad
+   se multiplica por lo que cumple de ella. */
+const IMPRESCINDIBLE=9, FALTA_IMPRESCINDIBLE=2;
 function aff(p,set,k){
- const b=R[set][k].b;let w=0,a=0,gap=0;const miss=[];
- for(const s in b){w+=b[s];a+=Math.min((p.s[s]||0)/b[s],1)*b[s];const g=b[s]-(p.s[s]||0);if(g>0){miss.push([s,g]);gap+=g}}
- return {k,set,n:R[set][k].n,sh:R[set][k].s,pct:Math.round(a/w*100),miss,gap};
+ const b=R[set][k].b;let w=0,a=0,gap=0,factor=1;const miss=[],criticas=[];
+ for(const s in b){
+  const v=p.s[s]||0,r=Math.min(v/b[s],1);
+  w+=b[s];a+=r*r*b[s];
+  const g=b[s]-v;if(g>0){miss.push([s,g]);gap+=g}
+  if(b[s]>=IMPRESCINDIBLE&&g>=FALTA_IMPRESCINDIBLE){factor=Math.min(factor,r);criticas.push(s)}
+ }
+ return {k,set,n:R[set][k].n,sh:R[set][k].s,pct:Math.round(a/w*factor*100),miss,gap,criticas};
 }
 function rank(p,set){return Object.keys(R[set]).map(k=>aff(p,set,k)).sort((a,b)=>b.pct-a.pct||a.gap-b.gap)}
 function best(p,m){return rank(p,setOf(p,m))[0]}
@@ -52,4 +62,4 @@ const STY={O:'Ofensivo',N:'Normal',D:'Defensivo'},AGG={A:'Agresivo',N:'Normal',P
 const comboName=c=>{const [a,b]=String(c).split('-');return (STY[a]||'?')+' – '+(AGG[b]||'?')};
 const tierFromPos=(pos,n)=>{const q=pos/n;return q<=.25?'mf':q<=.5?'f':q<=.75?'m':'d'};
 
-export {SK,SKL,SKN,R,FAM,FAMN,SETN,isSen,isU21,isJuv,CATF,total,setOf,aff,rank,best,wear,devPlan,TIERS,STY,AGG,comboName,tierFromPos};
+export {IMPRESCINDIBLE,FALTA_IMPRESCINDIBLE,SK,SKL,SKN,R,FAM,FAMN,SETN,isSen,isU21,isJuv,CATF,total,setOf,aff,rank,best,wear,devPlan,TIERS,STY,AGG,comboName,tierFromPos};

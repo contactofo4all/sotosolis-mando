@@ -3,7 +3,7 @@ import {$,esc} from '../util.js';
 import {CATF,R,SETN,SKL,aff,best,isSen,wear} from '../modelo.js';
 import {EDAD_VENTA,planEntrenamiento,proyeccion} from '../entrenamiento.js';
 import {S,U} from '../estado.js';
-import {GRUPOS,plantilla} from '../plantilla.js';
+import {GRUPOS,UMBRAL,MAX_ROLES,plantilla} from '../plantilla.js';
 
 /* ========== Render: Posiciones y Resistencia ========== */
 function matrix(players,set){
@@ -13,8 +13,8 @@ function matrix(players,set){
 }
 function tarjetaPlantilla(pl){
  const r=plantilla(pl,'sen'),n=r.reduce((t,x)=>t+x.items.length,0),tot=GRUPOS.reduce((t,g)=>t+g.cupo,0);
- return `<div class="card"><h3>Plantilla recomendada · ${n} de ${tot}</h3><p class="note" style="margin-top:0">Cada jugador en un solo rol: ${GRUPOS.map(g=>g.cupo+' '+g.n.toLowerCase()).join(', ')}. Todos se miden con el estándar Senior, sin importar la edad; se elige el reparto con la mayor afinidad total.</p>
- <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px">${r.map(x=>`<div class="tile"><span style="color:var(--c);font-weight:700">${esc(x.g.n)} <span class="mu" style="font-weight:400">· ${x.g.cupo}</span></span>${x.items.map((it,i)=>`<div data-act="player" data-id="${it.p.id}" style="display:flex;justify-content:space-between;gap:6px;font-size:14px;cursor:pointer;padding:2px 0"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${i+1}. ${esc(it.p.name)}${x.g.k==='MED'?` <span class="mu">${esc(it.a.sh)}</span>`:''}${it.p.age<=21?` <span class="mu">${it.p.age} años</span>`:''}</span><b>${it.a.pct}%</b></div>`).join('')}${x.faltan?`<div class="note" style="margin:4px 0 0;color:var(--w)">Faltan ${x.faltan} jugador${x.faltan>1?'es':''}.</div>`:''}</div>`).join('')}</div></div>`;
+ return `<div class="card"><h3>Plantilla recomendada · ${n} de ${tot}</h3><p class="note" style="margin-top:0">${GRUPOS.map(g=>g.cupo+' '+g.n.toLowerCase()).join(', ')}. Solo entran jugadores con ${UMBRAL} % de afinidad o más (criterio propio) y cada uno puede aparecer hasta en ${MAX_ROLES} roles; si un rol no se completa, se indica cuántos faltan. Todos se miden con el estándar Senior, sin importar la edad.</p>
+ <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px">${r.map(x=>`<div class="tile"><span style="color:var(--c);font-weight:700">${esc(x.g.n)} <span class="mu" style="font-weight:400">· ${x.g.cupo}</span></span>${x.items.map((it,i)=>`<div data-act="player" data-id="${it.p.id}" style="display:flex;justify-content:space-between;gap:6px;font-size:14px;cursor:pointer;padding:2px 0"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${i+1}. ${esc(it.p.name)}${x.g.k==='MED'?` <span class="mu">${esc(it.a.sh)}</span>`:''}${it.p.age<=21?` <span class="mu">${it.p.age} años</span>`:''}${it.otros.length?`<span class="mu" style="display:block;font-size:12px;white-space:normal">También en ${esc(it.otros.map(g=>g.n.toLowerCase()).join(', '))}</span>`:''}</span><b>${it.a.pct}%</b></div>`).join('')}${x.faltan?`<div class="note" style="margin:4px 0 0;color:var(--w)">${x.faltan>1?'Faltan':'Falta'} ${x.faltan} jugador${x.faltan>1?'es':''} con ${UMBRAL} % o más.</div>`:''}</div>`).join('')}</div></div>`;
 }
 function renderPos(){
  const el=$('#v-posiciones'),m=U.posMode;
@@ -29,7 +29,7 @@ function renderPos(){
  ${tarjetaPlantilla(pl)}
  ${blocks.map(([set,ps,t])=>ps.length?`<div class="card"><h3 style="margin:0">Afinidad · ${esc(t)}</h3>
   <details style="margin-top:6px"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--c)">Matriz completa de afinidad (%)</summary>${matrix(ps,set)}</details></div>`:'').join('')}
- <p class="note" style="margin:-4px 2px 14px">Regla: cada habilidad aporta según su peso ideal, topada al 100% del benchmark; un exceso no compensa un déficit crítico. Toca un jugador para ver qué pelotitas le faltan.</p>
+ <p class="note" style="margin:-4px 2px 14px">Regla: cada habilidad aporta según su peso ideal y según el cuadrado de cuánto cumple (un exceso no suma; un déficit pesa más). Si a una habilidad imprescindible del rol (ideal 9 o 10) le faltan 2 pelotitas o más, toda la afinidad se multiplica por lo que cumple de ella. Toca un jugador para ver qué pelotitas le faltan.</p>
 
  <div class="card"><h3>Especialistas en balón parado</h3><p class="note" style="margin-top:0">Tiros libres y córners: Balón parado, con desempate por Pases cortos y Control de balón.</p>
  ${bpr.map((p,i)=>`<div class="rk" data-act="player" data-id="${p.id}" style="cursor:pointer"><span>${i+1}. ${esc(p.name)}</span><span class="dots">${Array.from({length:10},(_,j)=>`<i class="${j<p.s.bp?'on':''}"></i>`).join('')}</span><b style="text-align:right">${p.s.bp}</b></div>`).join('')}</div>

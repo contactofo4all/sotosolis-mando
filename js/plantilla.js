@@ -1,6 +1,13 @@
-/* Plantilla recomendada: cada jugador en un solo rol, con la cantidad pedida por el usuario.
-   Asignación óptima (método húngaro) que maximiza la suma de afinidades. Sin DOM. */
+/* Plantilla recomendada (pedido del usuario, diciembre de 2026):
+   - cupos 4-6-5-4-4-3;
+   - cada jugador puede aparecer hasta en 2 roles (nunca dos veces en el mismo);
+   - solo entran jugadores aptos: afinidad de 65 % o más (criterio propio, ajustable);
+   - si un rol no se completa, se informa cuántos faltan en vez de rellenarlo por descarte.
+   Reparto: de mayor a menor afinidad, cada par jugador-rol entra si hay cupo y el jugador
+   no superó sus roles. Sin DOM. */
 import {aff,setOf} from './modelo.js';
+
+const UMBRAL=65, MAX_ROLES=2;
 
 const GRUPOS=[
  {k:'ARQ',n:'Arqueros',cupo:4,roles:{sen:['ARQ'],u21:['ARQ']}},
@@ -17,42 +24,25 @@ function afGrupo(p,g,modo){
  return g.roles[set].map(k=>aff(p,set,k)).sort((a,b)=>b.pct-a.pct)[0];
 }
 
-/* Húngaro: a[i][j] = puntaje (filas ≤ columnas); devuelve la columna de cada fila, con suma máxima. */
-function hungaro(a){
- const n=a.length,m=n?a[0].length:0;if(!n)return [];
- const INF=1e18,u=new Array(n+1).fill(0),v=new Array(m+1).fill(0),p=new Array(m+1).fill(0),way=new Array(m+1).fill(0);
- for(let i=1;i<=n;i++){
-  p[0]=i;let j0=0;const minv=new Array(m+1).fill(INF),used=new Array(m+1).fill(false);
-  do{
-   used[j0]=true;const i0=p[j0];let d=INF,j1=0;
-   for(let j=1;j<=m;j++)if(!used[j]){const cur=-a[i0-1][j-1]-u[i0]-v[j];if(cur<minv[j]){minv[j]=cur;way[j]=j0}if(minv[j]<d){d=minv[j];j1=j}}
-   for(let j=0;j<=m;j++){if(used[j]){u[p[j]]+=d;v[j]-=d}else minv[j]-=d}
-   j0=j1;
-  }while(p[j0]!==0);
-  do{const j1=way[j0];p[j0]=p[j1];j0=j1}while(j0);
- }
- const r=new Array(n).fill(-1);for(let j=1;j<=m;j++)if(p[j])r[p[j]-1]=j-1;
- return r;
-}
-
-function plantilla(players,modo='auto'){
- const cupos=GRUPOS.flatMap(g=>Array.from({length:g.cupo},()=>g));
- const af=players.map(p=>GRUPOS.map(g=>afGrupo(p,g,modo)));
- const gi=new Map(GRUPOS.map((g,i)=>[g,i]));
+function plantilla(players,modo='auto',umbral=UMBRAL,maxRoles=MAX_ROLES){
  const res=GRUPOS.map(g=>({g,items:[],faltan:0}));
- if(players.length){
-  let par;// [cupo, jugador]
-  if(cupos.length<=players.length){
-   const a=cupos.map(g=>players.map((_,j)=>af[j][gi.get(g)].pct));
-   par=hungaro(a).map((j,i)=>[i,j]);
-  }else{
-   const a=players.map((_,j)=>cupos.map(g=>af[j][gi.get(g)].pct));
-   par=hungaro(a).map((i,j)=>[i,j]);
-  }
-  for(const [i,j] of par){if(i<0||j<0)continue;const g=cupos[i],k=gi.get(g);res[k].items.push({p:players[j],a:af[j][k]})}
+ const pares=[];
+ players.forEach((p,j)=>GRUPOS.forEach((g,k)=>{const a=afGrupo(p,g,modo);if(a.pct>=umbral)pares.push({p,j,k,a})}));
+ pares.sort((x,y)=>y.a.pct-x.a.pct||x.p.name.localeCompare(y.p.name)||x.k-y.k);
+ const usados=new Map();
+ for(const x of pares){
+  const r=res[x.k],n=usados.get(x.j)||0;
+  if(r.items.length>=r.g.cupo||n>=maxRoles)continue;
+  r.items.push({p:x.p,a:x.a});usados.set(x.j,n+1);
  }
- for(const r of res){r.items.sort((x,y)=>y.a.pct-x.a.pct||x.p.name.localeCompare(y.p.name));r.faltan=r.g.cupo-r.items.length}
+ // otros roles de cada jugador, para mostrarlo en la interfaz
+ const roles=new Map();
+ res.forEach(r=>r.items.forEach(i=>{const l=roles.get(i.p.id)||[];l.push(r.g);roles.set(i.p.id,l)}));
+ for(const r of res){
+  r.items.forEach(i=>{i.otros=roles.get(i.p.id).filter(g=>g!==r.g)});
+  r.faltan=r.g.cupo-r.items.length;
+ }
  return res;
 }
 
-export {GRUPOS,afGrupo,hungaro,plantilla};
+export {UMBRAL,MAX_ROLES,GRUPOS,afGrupo,plantilla};

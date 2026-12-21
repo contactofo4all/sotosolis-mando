@@ -81,7 +81,10 @@ Sub-21 (edad ≤ 21):
 - Delantero (P. Cortos): Rem 9, Ve 8, Ctrl 8, Res 6, Pa 6, In 4
 - Del. Cabeceador: Ca 9, Rem 9, Ctrl 7, Res 6, Ve 5, In 5
 
-`afinidad = Σ min(skill/ideal, 1) × ideal / Σ ideal`. Se etiqueta como «Cálculo estimado».
+Afinidad (fórmula aprobada por el usuario en diciembre de 2026; antes era `Σ min(skill/ideal,1) × ideal / Σ ideal`):
+- `r = min(skill/ideal, 1)`; `base = Σ r² × ideal / Σ ideal` (el déficit pesa más que el cumplimiento).
+- Habilidad imprescindible: ideal ≥ 9 en el rol. Si a alguna le faltan 2 pelotitas o más, `afinidad = base × r` de la peor de ellas.
+- Está en `aff()` (`modelo.js`), con `IMPRESCINDIBLE` y `FALTA_IMPRESCINDIBLE`. Se etiqueta como «Cálculo estimado».
 
 ### Resistencia
 100% hasta el minuto `Res × 9`; después pierde 1 pelotita cada 9 minutos: `pérdida = floor((min − Res×9)/9)` si min > Res×9.
@@ -152,8 +155,9 @@ Está en `nota()` (`analisis.js`), con los pesos en `NOTA_POS` y `NOTA_COMUN`. R
 - ▲ marca el mejor valor solo si hay 2 o más valores y no son todos iguales.
 
 ### Posiciones: plantilla recomendada (`js/plantilla.js`, sin DOM; pedido del usuario)
-- Cada jugador en un solo rol: 4 arqueros, 6 defensores, 5 mediocampistas (MED-PC o MED-EX, el mejor de los dos para el jugador), 4 extremos, 4 delanteros de pases cortos y 3 cabeceadores (26).
-- Asignación óptima (método húngaro) que maximiza la suma de afinidades; todos se miden con el estándar Senior (decisión del usuario), sin importar el modo elegido. Si faltan jugadores, se indica cuántos por rol.
+- Cupos: 4 arqueros, 6 defensores, 5 mediocampistas (pases cortos o extremos, el mejor de los dos para el jugador), 4 extremos, 4 delanteros de pases cortos y 3 cabeceadores.
+- Cada jugador puede aparecer hasta en 2 roles (`MAX_ROLES`), nunca dos veces en el mismo; solo entran jugadores con afinidad ≥ 65 % (`UMBRAL`, criterio propio). Si un rol no se completa se muestra «Faltan N» (no se rellena por descarte).
+- Reparto de mayor a menor afinidad; todos se miden con el estándar Senior (decisión del usuario), sin importar el modo elegido.
 
 ### Orientación de entrenamiento (`js/entrenamiento.js`, sin DOM; ficha y «Desarrollo de juveniles» en Posiciones)
 - Informe del ojeador: se pega la página «Perfiles de Jugadores» (`1. Nombre[H4 Hab,Hab] [L2 Hab,Hab] S1` + `id: …`); se une por pid o nombre y completa el pid si falta. Las habilidades al máximo (rojo) se marcan a mano en «Editar datos» (al copiar se pierde el color).
