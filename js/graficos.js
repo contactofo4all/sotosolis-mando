@@ -35,4 +35,24 @@ function halfPitch(goalTop,pts){
  return `<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#05080f"/><g fill="none" stroke="#3a4558" stroke-width=".8">${box}${mid}</g>${m}</svg>`;
 }
 
-export {avatar,radar,fullPitch,rolePitch,halfPitch};
+/* Evolución del puntaje por partido (una serie; la R oficial va en la tabla). Orden cronológico. */
+function evolucion(entradas,E){
+ const pts=[...entradas].filter(x=>x.n!=null).sort((a,b)=>String(a.an.date).localeCompare(String(b.an.date)));
+ if(pts.length<2)return '';
+ const W=320,H=160,L=30,Rr=12,T=22,B=26,vals=pts.map(x=>x.n).concat([E.hi,E.lo]);
+ let lo=Math.floor(Math.min(...vals)),hi=Math.ceil(Math.max(...vals));if(hi-lo<2){hi+=1;lo-=1}
+ const step=hi-lo>8?2:1,X=i=>L+(W-L-Rr)*(pts.length===1?.5:i/(pts.length-1)),Y=v=>T+(H-T-B)*(1-(v-lo)/(hi-lo));
+ let g='';
+ for(let v=Math.ceil(lo/step)*step;v<=hi;v+=step)g+=`<line x1="${L}" x2="${W-Rr}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="#1f2c44" stroke-width="1"/><text x="${L-6}" y="${(Y(v)+4).toFixed(1)}" text-anchor="end" font-size="11" fill="#97a8c0">${v}</text>`;
+ for(const [v,t] of [[E.hi,'Alto'],[E.lo,'Bajo']])g+=`<line x1="${L}" x2="${W-Rr}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="#97a8c0" stroke-width="1.5" stroke-dasharray="6 4"/><text x="${W-Rr}" y="${(Y(v)-4).toFixed(1)}" text-anchor="end" font-size="10" fill="#97a8c0">${t} ${v}</text>`;
+ const d=pts.map((x,i)=>`${i?'L':'M'}${X(i).toFixed(1)} ${Y(x.n).toFixed(1)}`).join('');
+ g+=`<path d="${d}" fill="none" stroke="#10B981" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+ const lbl=i=>{const m=/^\d{4}-(\d{2})-(\d{2})/.exec(pts[i].an.date||'');return m?m[2]+'/'+m[1]:''};
+ const marcas=pts.length<=6?pts.map((_,i)=>i):[0,pts.length-1];
+ for(const i of marcas)g+=`<text x="${X(i).toFixed(1)}" y="${H-8}" text-anchor="${i===0?'start':i===pts.length-1?'end':'middle'}" font-size="11" fill="#97a8c0">${lbl(i)}</text>`;
+ pts.forEach((x,i)=>{const cx=X(i).toFixed(1),cy=Y(x.n).toFixed(1);g+=`<g class="pt"><title>${esc(lbl(i))} vs ${esc(x.opp)} · ${x.n} · ${x.st.min}'</title><circle cx="${cx}" cy="${cy}" r="12" fill="transparent"/><circle cx="${cx}" cy="${cy}" r="4.5" fill="#10B981" stroke="#131d2e" stroke-width="2"/></g>`});
+ const u=pts[pts.length-1];g+=`<text x="${X(pts.length-1).toFixed(1)}" y="${(Y(u.n)-10).toFixed(1)}" text-anchor="end" font-size="12" font-weight="700" fill="#e6edf6">${u.n}</text>`;
+ return `<svg class="evo" viewBox="0 0 ${W} ${H}" role="img" aria-label="Evolución del ${esc(E.nombre)} por partido">${g}</svg>`;
+}
+
+export {avatar,radar,fullPitch,rolePitch,halfPitch,evolucion};

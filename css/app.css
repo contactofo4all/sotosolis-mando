@@ -116,3 +116,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .score .big{font-family:var(--hd);font-size:46px;line-height:1}
 .score .tm{font-family:var(--hd);font-size:19px}
 .score .me{color:var(--g)}
+.evo{display:block;width:100%;height:auto;margin:6px 0 4px}
+.hj-tend{font-weight:700}.hj-tend.sube{color:var(--g)}.hj-tend.baja{color:var(--r)}
+th button.hj-s{background:none;border:0;color:inherit;font:inherit;min-height:44px;padding:0 2px;cursor:pointer}th button.hj-s[aria-pressed=true]{color:var(--g)}
+tr.hj-row{cursor:pointer}

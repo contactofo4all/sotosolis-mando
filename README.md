@@ -40,6 +40,8 @@ node --test
 - `js/app.js` – arranque y eventos de la interfaz.
 - `js/util.js`, `js/modelo.js` (roles, afinidad, resistencia, combos), `js/parsers.js` (plantel, estadísticas, ratings, XML y eventos), `js/analisis.js` (Nota SS e interpretación), `js/graficos.js`, `js/datos.js` (datos precargados), `js/estado.js`, `js/almacen.js` (IndexedDB y respaldo), `js/ui.js`.
 - `js/sync.js`, `js/sync-script.js` y `js/vistas/sincronizacion.js` – sincronización con Google Drive.
+- `js/calibracion.js` y `js/vistas/calibracion.js` – calibración de la Nota SS contra el rating R de MZ.
+- `js/historial-jugador.js` – historial por jugador (totales, promedios por 90' y tendencia).
 - `js/vistas/` – una pestaña por archivo (plantel, posiciones, tácticas, historial, partidos y ajustes).
 - `manifest.webmanifest` e `icons/` – instalación como app (nombre, colores e íconos).
 - `.github/workflows/pages.yml` – tests y publicación automática en GitHub Pages.

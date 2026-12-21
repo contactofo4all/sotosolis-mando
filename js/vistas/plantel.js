@@ -5,7 +5,8 @@ import {S,U} from '../estado.js';
 import {save} from '../almacen.js';
 import {perfOf} from '../analisis.js';
 import {escala} from '../calibracion.js';
-import {avatar,radar,rolePitch} from '../graficos.js';
+import {avatar,evolucion,radar,rolePitch} from '../graficos.js';
+import {resumen} from '../historial-jugador.js';
 import {closeSheet,openSheet,render,toast} from '../ui.js';
 
 /* ========== Render: Plantel ========== */
@@ -44,6 +45,22 @@ function card(p,b){
  <div class="sk">${SK.map(k=>`<div><span class="mu">${SKL[k]}</span><span class="bar"><span style="width:${clamp(p.s[k],0,10)*10}%"></span></span><b>${p.s[k]}</b></div>`).join('')}</div></button>`;
 }
 
+/* ========== Historial del jugador (dentro de la ficha) ========== */
+const TEND={sube:'↑ En alza',baja:'↓ En baja',estable:'→ Estable'};
+const p90=v=>v==null?'–':String(v);
+function historialJugador(perf,E){
+ const h=resumen(perf),pc=v=>v==null?'–':v+'%';
+ const tend=h.tend?`<p style="margin:8px 0 0">Tendencia: <span class="hj-tend ${h.tend.dir}">${TEND[h.tend.dir]}</span> <span class="note">(últimos 3: ${h.tend.rec} · anteriores: ${h.tend.ant})</span></p>`:`<p class="note" style="margin:8px 0 0">La tendencia se calcula desde 4 partidos con puntaje.</p>`;
+ const ar=h.po==='Ar';
+ return `<div class="tiles"><div class="tile"><b>${h.pj}</b><span>Partidos</span></div><div class="tile"><b>${h.min}'</b><span>Minutos</span></div><div class="tile g"><b>${h.prom??'–'}</b><span>${esc(E.corto)} prom.</span></div><div class="tile"><b>${h.promR??'–'}</b><span>R MZ prom.</span></div></div>
+ <div class="kv"><div>Resultados<b>${h.v}V ${h.e}E ${h.d}D</b></div><div>Goles<b>${h.gs}</b></div><div>Asist.<b>${h.a}</b></div><div>Remates<b>${h.dg}/${h.dis}</b></div>
+ <div>Pases<b>${pc(h.pasp)}</b></div><div>Entradas<b>${pc(h.entp)}</b></div><div>Intercep.<b>${h.int}</b></div><div>${ar?'Atajadas<b>'+h.par:'Tarjetas<b>'+(h.ta+h.tr)}</b></div></div>
+ <p class="note" style="margin:8px 0 0">Por 90': goles ${p90(h.g90)} · asistencias ${p90(h.a90)} · intercepciones ${p90(h.int90)} · entradas ganadas ${p90(h.ente90)}${h.min<90?' (desde 90 minutos jugados)':''}.</p>
+ ${tend}
+ ${evolucion(perf,E)}
+ <div class="scroll"><table><thead><tr><th>Fecha</th><th>Rival</th><th>Res.</th><th>Po</th><th class="n">Min</th><th class="n">${esc(E.corto)}</th><th class="n">R MZ</th></tr></thead><tbody>${perf.map(x=>`<tr><td>${fmtD(x.an.date)}</td><td>${esc(x.opp)}</td><td>${x.res} ${x.gf}-${x.gc}</td><td>${esc(x.st.po)}</td><td class="n">${x.st.min}'</td><td class="n"><span class="nota ${E.cls(x.n)}" style="font-size:17px">${x.n??'–'}</span></td><td class="n">${x.r??'–'}</td></tr>`).join('')}</tbody></table></div>`;
+}
+
 /* ========== Ficha de jugador ========== */
 function openPlayer(id){
  const p=S.players.find(x=>x.id===id);if(!p)return;
@@ -70,8 +87,7 @@ function openPlayer(id){
  <div class="card"><h3>Simulador de desgaste</h3><p class="note" style="margin-top:0">Regla: 100% hasta el minuto Res × 9 (${p.s.res} × 9 = ${p.s.res*9}'); luego −1 pelotita cada 9'.</p>
   <label class="f">Minuto: <b id="wm2v">${U.wm}'</b><input id="wm2" type="range" min="0" max="90" step="1" value="${U.wm}"></label>
   <div id="wearOut">${wearBlock(p,b)}</div></div>
- <div class="card"><h3>Rendimiento en partidos</h3><p style="margin-top:0">${esc(verdict)}</p>
-  ${perf.length?`<div class="scroll"><table><thead><tr><th>Fecha</th><th>Rival</th><th>Po</th><th class="n">Min</th><th class="n">${E.corto}</th><th class="n">R MZ</th></tr></thead><tbody>${perf.map(x=>`<tr><td>${fmtD(x.an.date)}</td><td>${esc(x.opp)}</td><td>${esc(x.st.po)}</td><td class="n">${x.st.min}'</td><td class="n"><span class="nota ${E.cls(x.n)}" style="font-size:17px">${x.n??'–'}</span></td><td class="n">${x.r??'–'}</td></tr>`).join('')}</tbody></table></div>`:''}</div>
+ <div class="card"><h3>Rendimiento en partidos <span class="est">Cálculo estimado</span></h3><p style="margin-top:0">${esc(verdict)}</p>${perf.length?historialJugador(perf,E):''}</div>
  <div class="card"><h3>Indicadores</h3><div class="kv"><div>Exp<b>${p.exp}</b></div><div>EF<b>${p.ef}</b></div><div>BP<b>${p.s.bp}</b></div><div>Rank BP<b>#${bpRank}</b></div></div>
   ${p.s.bp>=5?'<p style="margin:8px 0 0"><span class="chip y">Especialista en balón parado del club</span></p>':''}
   <label class="f" style="margin-top:10px">Notas personales<textarea id="pnotes" placeholder="Observaciones, plan de entrenamiento, ofertas…" style="font-family:inherit">${esc(p.notes||'')}</textarea></label></div>

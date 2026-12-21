@@ -54,6 +54,8 @@ document.addEventListener('click',async e=>{
   case 'raw-save':{const an=S.analyses.find(x=>x.id===U.ana);if(an){applyRaw(an,readRaw('xa'));an.ratings=parseRatings($('#xa_rat').value);save('analyses');closeSheet();renderAna();toast('XML, eventos y ratings guardados')}}break;
   case 'ana-proc':procAna();break;
   case 'ana-sel':U.ana=id;renderAna();break;
+  case 'ana-modo':U.anaModo=v;renderAna();break;
+  case 'hj-sort':U.hjSort=v;renderAna();break;
   case 'ana-toggle':U.open[b.dataset.k]=!U.open[b.dataset.k];renderAna();break;
   case 'ana-del':if(b.dataset.armed){S.analyses=S.analyses.filter(x=>x.id!==U.ana);U.ana=null;save('analyses');renderAna();toast('Análisis eliminado')}else{b.dataset.armed='1';b.textContent='Confirmar'}break;
   case 'ana-hist':{const an=S.analyses.find(x=>x.id===U.ana);if(!an)break;const me=an.teams[an.mine],op=an.teams[1-an.mine];const A=agg(me),B=op?agg(op):{gs:0};

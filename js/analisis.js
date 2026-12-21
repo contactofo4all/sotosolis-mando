@@ -88,7 +88,7 @@ function perfOf(p){
  for(const an of S.analyses){
   const ti=an.mine;if(ti==null||!an.teams[ti])continue;
   const ctx=anaCtx(an,ti);
-  for(const st of an.teams[ti].players){if(st.min>0&&matchPlayer(st)===p){out.push({an,st,n:puntaje(st,ctx),r:ratingOf(an,st),opp:(an.teams[1-ti]||{}).name||'Rival'})}}
+  for(const st of an.teams[ti].players){if(st.min>0&&matchPlayer(st)===p){out.push({an,st,n:puntaje(st,ctx),r:ratingOf(an,st),opp:(an.teams[1-ti]||{}).name||'Rival',gf:ctx.gf,gc:ctx.gc,res:ctx.gf>ctx.gc?'V':ctx.gf<ctx.gc?'D':'E'})}}
  }
  return out.sort((a,b)=>String(b.an.date).localeCompare(String(a.an.date)));
 }

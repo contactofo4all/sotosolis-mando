@@ -112,6 +112,12 @@ Está en `nota()` y **no se modifica**. Ar: 6 + 0,3·Par − 0,9·GC + ajuste de
 - Solo se usa si el usuario la aprueba: queda en `S.set.calib` (viaja en el respaldo y la sincronización). `puntaje()` devuelve el R estimado si hay calibración y si no, la Nota SS. `escala()` da el nombre y los colores (cuartiles de R).
 - Los ratings de un análisis guardado se editan en «XML / eventos / ratings».
 
+### Historial por jugador (`js/historial-jugador.js`, sin DOM)
+- `perfOf(p)` (en `analisis.js`) da los partidos del jugador con su equipo (`an.mine`): `{an, st, n (puntaje), r (R MZ), opp, gf, gc, res:'V'|'E'|'D'}`.
+- `resumen()` suma minutos, goles, asistencias, remates, pases, entradas, intercepciones, atajadas y tarjetas; promedios de puntaje y de R; por 90' solo desde 90 minutos jugados; porcentajes sin intentos quedan vacíos.
+- Tendencia (criterio de presentación, no regla de MZ): promedio de los 3 partidos más recientes contra el de los anteriores; requiere 4 partidos con puntaje; «En alza»/«En baja» desde ±0,3.
+- Interfaz: tarjeta «Rendimiento en partidos» de la ficha (totales, por 90', tendencia, gráfico de una serie con las líneas Alto/Bajo de `escala()` y tabla) y el modo «Por jugador» de la pestaña Partidos (tabla ordenable; tocar una fila abre la ficha).
+
 ## Datos de prueba
 `samples/` tiene el plantel de 53 jugadores y el partido vs Yerber FC (estadísticas, ratings, XML local/visita y eventos). Cualquier cambio en un parser debe seguir procesando estos archivos con los mismos resultados:
 - 53 jugadores, todos con T cuadrado.
