@@ -77,7 +77,7 @@ function interp(st,p,ctx){
 function anaCtx(an,ti){
  const me=an.teams[ti],op=an.teams[1-ti]||{players:[]};
  const dur=Math.max(90,...an.teams.flatMap(t=>t.players.map(p=>p.min)));
- return {gc:sum(op.players.map(p=>p.gs)),oppSaves:sum(op.players.map(p=>p.par)),dur,ev:(an.ev&&an.ev[ti===0?'home':'away'])||[],oev:(an.ev&&an.ev[ti===0?'away':'home'])||[]};
+ return {gc:sum(op.players.map(p=>p.gs)),gf:sum(((me||{}).players||[]).map(p=>p.gs)),oppSaves:sum(op.players.map(p=>p.par)),dur,ev:(an.ev&&an.ev[ti===0?'home':'away'])||[],oev:(an.ev&&an.ev[ti===0?'away':'home'])||[]};
 }
 function agg(tm){
  const P=tm.players,s=k=>sum(P.map(p=>p[k]));
@@ -88,9 +88,11 @@ function perfOf(p){
  for(const an of S.analyses){
   const ti=an.mine;if(ti==null||!an.teams[ti])continue;
   const ctx=anaCtx(an,ti);
-  for(const st of an.teams[ti].players){if(st.min>0&&matchPlayer(st)===p){out.push({an,st,n:nota(st,ctx),r:ratingOf(an,st),opp:(an.teams[1-ti]||{}).name||'Rival'})}}
+  for(const st of an.teams[ti].players){if(st.min>0&&matchPlayer(st)===p){out.push({an,st,n:puntaje(st,ctx),r:ratingOf(an,st),opp:(an.teams[1-ti]||{}).name||'Rival'})}}
  }
  return out.sort((a,b)=>String(b.an.date).localeCompare(String(a.an.date)));
 }
+
+import {puntaje} from './calibracion.js';
 
 export {nota,notaCls,tags,alerts,interp,anaCtx,agg,perfOf};

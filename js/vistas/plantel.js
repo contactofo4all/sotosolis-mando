@@ -3,7 +3,8 @@ import {$,clamp,esc,fmtD,fmtM,fmtN,norm,sum} from '../util.js';
 import {CATF,FAM,FAMN,R,SETN,SK,SKL,SKN,best,devPlan,isJuv,isSen,isU21,rank,setOf,total,wear} from '../modelo.js';
 import {S,U} from '../estado.js';
 import {save} from '../almacen.js';
-import {notaCls,perfOf} from '../analisis.js';
+import {perfOf} from '../analisis.js';
+import {escala} from '../calibracion.js';
 import {avatar,radar,rolePitch} from '../graficos.js';
 import {closeSheet,openSheet,render,toast} from '../ui.js';
 
@@ -49,8 +50,8 @@ function openPlayer(id){
  U.pid=id;if(!U.pMode)U.pMode='auto';
  const set=setOf(p,U.pMode),rk=rank(p,set),b=rk[0];
  const bpRank=[...S.players].sort((a,c)=>c.s.bp-a.s.bp||c.s.pa-a.s.pa).findIndex(x=>x.id===p.id)+1;
- const dp=devPlan(p),perf=perfOf(p),nn=perf.map(x=>x.n).filter(x=>x!=null),avg=nn.length?Math.round(sum(nn)/nn.length*10)/10:null;
- const verdict=avg==null?'Sin partidos analizados todavía.':nn.length<3?`Promedio ${avg} en ${nn.length} partido${nn.length>1?'s':''}: muestra insuficiente (mínimo 3).`:avg>=7.5?`Rendimiento alto: ${avg} en ${nn.length} partidos.`:avg>=6?`Cumple: ${avg} en ${nn.length} partidos.`:`Rendimiento bajo: ${avg} en ${nn.length} partidos. Evaluar rol o reemplazo.`;
+ const E=escala(),dp=devPlan(p),perf=perfOf(p),nn=perf.map(x=>x.n).filter(x=>x!=null),avg=nn.length?Math.round(sum(nn)/nn.length*10)/10:null;
+ const verdict=avg==null?'Sin partidos analizados todavía.':nn.length<3?`Promedio ${avg} en ${nn.length} partido${nn.length>1?'s':''}: muestra insuficiente (mínimo 3).`:avg>=E.hi?`Rendimiento alto: ${avg} en ${nn.length} partidos.`:avg>=E.lo?`Cumple: ${avg} en ${nn.length} partidos.`:`Rendimiento bajo: ${avg} en ${nn.length} partidos. Evaluar rol o reemplazo.`;
  openSheet(`
  <div style="display:flex;gap:14px;align-items:center;margin-top:6px">${avatar(p,88)}
   <div style="flex:1"><h2>${esc(p.num)}. ${esc(p.name)}</h2><div class="mu">${p.age} años · Temporada ${esc(p.temp)} · Exp ${p.exp}${p.pid?' · ID '+esc(p.pid):''}</div>
@@ -70,7 +71,7 @@ function openPlayer(id){
   <label class="f">Minuto: <b id="wm2v">${U.wm}'</b><input id="wm2" type="range" min="0" max="90" step="1" value="${U.wm}"></label>
   <div id="wearOut">${wearBlock(p,b)}</div></div>
  <div class="card"><h3>Rendimiento en partidos</h3><p style="margin-top:0">${esc(verdict)}</p>
-  ${perf.length?`<div class="scroll"><table><thead><tr><th>Fecha</th><th>Rival</th><th>Po</th><th class="n">Min</th><th class="n">Nota SS</th><th class="n">R MZ</th></tr></thead><tbody>${perf.map(x=>`<tr><td>${fmtD(x.an.date)}</td><td>${esc(x.opp)}</td><td>${esc(x.st.po)}</td><td class="n">${x.st.min}'</td><td class="n"><span class="nota ${notaCls(x.n)}" style="font-size:17px">${x.n??'–'}</span></td><td class="n">${x.r??'–'}</td></tr>`).join('')}</tbody></table></div>`:''}</div>
+  ${perf.length?`<div class="scroll"><table><thead><tr><th>Fecha</th><th>Rival</th><th>Po</th><th class="n">Min</th><th class="n">${E.corto}</th><th class="n">R MZ</th></tr></thead><tbody>${perf.map(x=>`<tr><td>${fmtD(x.an.date)}</td><td>${esc(x.opp)}</td><td>${esc(x.st.po)}</td><td class="n">${x.st.min}'</td><td class="n"><span class="nota ${E.cls(x.n)}" style="font-size:17px">${x.n??'–'}</span></td><td class="n">${x.r??'–'}</td></tr>`).join('')}</tbody></table></div>`:''}</div>
  <div class="card"><h3>Indicadores</h3><div class="kv"><div>Exp<b>${p.exp}</b></div><div>EF<b>${p.ef}</b></div><div>BP<b>${p.s.bp}</b></div><div>Rank BP<b>#${bpRank}</b></div></div>
   ${p.s.bp>=5?'<p style="margin:8px 0 0"><span class="chip y">Especialista en balón parado del club</span></p>':''}
   <label class="f" style="margin-top:10px">Notas personales<textarea id="pnotes" placeholder="Observaciones, plan de entrenamiento, ofertas…" style="font-family:inherit">${esc(p.notes||'')}</textarea></label></div>

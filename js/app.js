@@ -2,7 +2,7 @@
 import {$,clamp,hex,money,sum,today,uid} from './util.js';
 import {SK,isSen,rank,setOf} from './modelo.js';
 import {S,U} from './estado.js';
-import {applyRaw,parseRoster} from './parsers.js';
+import {applyRaw,parseRatings,parseRoster} from './parsers.js';
 import {seedAnalysis,seedPlayers} from './datos.js';
 import {backup,cargar,csv,save} from './almacen.js';
 import {agg} from './analisis.js';
@@ -13,6 +13,7 @@ import {renderTac} from './vistas/tacticas.js';
 import {renderHist} from './vistas/historial.js';
 import {openNewAna,openRaw,procAna,readRaw,renderAna} from './vistas/partidos.js';
 import {importBackup,offerFile,openSettings} from './vistas/ajustes.js';
+import {accionCalibracion} from './vistas/calibracion.js';
 import {accionSync,cambioSync,iniciarSync} from './vistas/sincronizacion.js';
 
 Object.assign(RENDER,{plantel:renderPlantel,posiciones:renderPos,tacticas:renderTac,historial:renderHist,partidos:renderAna});
@@ -25,6 +26,7 @@ document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-act]');if(!b)return;
  const a=b.dataset.act,v=b.dataset.v,id=b.dataset.id;
  if(a.startsWith('sync-')){await accionSync(a,b);return}
+ if(a.startsWith('cal-')){accionCalibracion(a,b,renderAna);return}
  switch(a){
   case 'tab':go(b.dataset.t);break;
   case 'close':closeSheet();break;
@@ -49,7 +51,7 @@ document.addEventListener('click',async e=>{
   case 'h-del':if(b.dataset.armed){S.matches=S.matches.filter(m=>m.id!==id);save('matches');renderHist();toast('Partido eliminado')}else{b.dataset.armed='1';b.textContent='Confirmar'}break;
   case 'ana-new':openNewAna();break;
   case 'ana-raw':{const an=S.analyses.find(x=>x.id===U.ana);if(an)openRaw(an)}break;
-  case 'raw-save':{const an=S.analyses.find(x=>x.id===U.ana);if(an){applyRaw(an,readRaw('xa'));save('analyses');closeSheet();renderAna();toast('XML y eventos guardados')}}break;
+  case 'raw-save':{const an=S.analyses.find(x=>x.id===U.ana);if(an){applyRaw(an,readRaw('xa'));an.ratings=parseRatings($('#xa_rat').value);save('analyses');closeSheet();renderAna();toast('XML, eventos y ratings guardados')}}break;
   case 'ana-proc':procAna();break;
   case 'ana-sel':U.ana=id;renderAna();break;
   case 'ana-toggle':U.open[b.dataset.k]=!U.open[b.dataset.k];renderAna();break;

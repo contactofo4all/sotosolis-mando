@@ -4,7 +4,9 @@ import {wear} from '../modelo.js';
 import {S,U} from '../estado.js';
 import {applyRaw,matchPlayer,parseRatings,parseStats,ratingOf} from '../parsers.js';
 import {save} from '../almacen.js';
-import {agg,alerts,anaCtx,interp,nota,notaCls,tags} from '../analisis.js';
+import {agg,alerts,anaCtx,interp,tags} from '../analisis.js';
+import {puntaje,escala} from '../calibracion.js';
+import {tarjetaCalibracion} from './calibracion.js';
 import {fullPitch} from '../graficos.js';
 import {closeSheet,go,openSheet,toast} from '../ui.js';
 
@@ -17,7 +19,8 @@ function renderAna(){
  const chip=a=>{const t=a.teams,ga=t[0]?sum(t[0].players.map(p=>p.gs)):0,gb=t[1]?sum(t[1].players.map(p=>p.gs)):0;return `${fmtD(a.date)} · ${esc(t[0]?t[0].name||'Local':'?')} ${ga}-${gb} ${esc(t[1]?t[1].name||'Visita':'')}`};
  el.innerHTML=`<div class="sec-t" style="margin-top:4px"><h2>Análisis de partidos</h2><button class="pri" data-act="ana-new" style="flex:none">+ Nuevo</button></div>
  ${list.length?`<div class="pills">${list.map(a=>`<button class="pill" data-act="ana-sel" data-id="${a.id}" aria-pressed="${a.id===U.ana}">${chip(a)}</button>`).join('')}</div>`:''}
- ${an?anaView(an):'<div class="empty">Pega la tabla de estadísticas de ManagerZone para analizar tu primer partido.</div>'}`;
+ ${an?anaView(an):'<div class="empty">Pega la tabla de estadísticas de ManagerZone para analizar tu primer partido.</div>'}
+ ${tarjetaCalibracion()}`;
 }
 function anaView(an){
  const mi=an.mine,me=an.teams[mi],op=an.teams[1-mi];
@@ -29,29 +32,30 @@ function anaView(an){
  const metrics=[['Posesión %',posMe,posOp],['Disparos',A.dis,B.dis],['Disparos a puerta',A.dg,B.dg],['Pases %',pctOf(A.pase,A.pas),pctOf(B.pase,B.pas)],['Entradas %',pctOf(A.ente,A.ent),pctOf(B.ente,B.ent)],['Intercepciones',A.int,B.int],['Atajadas',A.par,B.par],['Córners',A.cor,B.cor]];
  const opName=op?op.name||'Rival':'Rival';
  const homeFirst=mi===0;
- const rows=me.players.map(st=>{const p=matchPlayer(st);return {st,p,n:nota(st,ctx),r:ratingOf(an,st)}});
+ const E=escala();
+ const rows=me.players.map(st=>{const p=matchPlayer(st);return {st,p,n:puntaje(st,ctx),r:ratingOf(an,st)}});
  const played=rows.filter(x=>x.st.min>0).sort((a,b)=>(b.n??-1)-(a.n??-1));
  const mvp=played[0];
  const sumRow=(tm,label)=>tm&&tm.sum&&Object.keys(tm.sum).length?`<tr><td>${esc(label)}</td><td class="n">${tm.sum.value?fmtM(tm.sum.value):'–'}</td><td class="n">${tm.sum.age??'–'}</td><td class="n">${tm.sum.fouls??'–'}</td><td class="n">${tm.sum.corners??'–'}</td><td class="n">${tm.sum.sog??'–'}</td><td class="n">${tm.sum.poss!=null?tm.sum.poss+'%':'–'}</td></tr>`:'';
  const sr=sumRow(me,me.name||S.set.club)+sumRow(op,opName);
  return `<div class="card"><div class="score">
   <div class="tm ${homeFirst?'me':''}">${esc(an.teams[0].name||'Local')}</div><div class="big">${sum(an.teams[0].players.map(p=>p.gs))} – ${an.teams[1]?sum(an.teams[1].players.map(p=>p.gs)):0}</div><div class="tm ${homeFirst?'':'me'}">${esc(an.teams[1]?an.teams[1].name||'Visita':'')}</div></div>
-  <p class="note" style="text-align:center;margin:6px 0 0">${fmtD(an.date)} · ${esc(an.comp||'')} · ${ctx.dur} min · ${gf>gc?'<b style="color:var(--g)">Victoria</b>':gf===gc?'<b style="color:var(--y)">Empate</b>':'<b style="color:var(--r)">Derrota</b>'}${mvp?` · Mejor nota: <b>${esc(mvp.st.name)}</b> ${mvp.n}`:''}</p>
-  <div class="row" style="margin-top:10px"><button class="sec" data-act="ana-hist">Registrar en historial</button><button data-act="ana-raw">XML / eventos</button><button class="dng" data-act="ana-del" style="flex:0 1 130px">Eliminar</button></div></div>
+  <p class="note" style="text-align:center;margin:6px 0 0">${fmtD(an.date)} · ${esc(an.comp||'')} · ${ctx.dur} min · ${gf>gc?'<b style="color:var(--g)">Victoria</b>':gf===gc?'<b style="color:var(--y)">Empate</b>':'<b style="color:var(--r)">Derrota</b>'}${mvp?` · Mejor ${E.calibrada?'R estimado':'nota'}: <b>${esc(mvp.st.name)}</b> ${mvp.n}`:''}</p>
+  <div class="row" style="margin-top:10px"><button class="sec" data-act="ana-hist">Registrar en historial</button><button data-act="ana-raw">XML / eventos / ratings</button><button class="dng" data-act="ana-del" style="flex:0 1 130px">Eliminar</button></div></div>
  <div class="card"><div style="display:flex;justify-content:space-between;font-weight:700;margin-bottom:4px"><span style="color:var(--g)">${esc(me.name||S.set.club)}</span><span class="mu">${esc(opName)}</span></div>
   ${metrics.map(([l,a,b])=>{const t=(+a)+(+b)||1;return `<div class="cmp"><span class="lbl">${l}</span><b>${a}</b><div class="two"><span style="width:${a/t*100}%"></span><span style="width:${b/t*100}%"></span></div><b>${b}</b></div>`}).join('')}
   ${sr?`<div class="scroll" style="margin-top:10px"><table><thead><tr><th>Resumen</th><th class="n">Valor</th><th class="n">Edad</th><th class="n">Faltas</th><th class="n">Córn.</th><th class="n">Disp. gol</th><th class="n">Pos.</th></tr></thead><tbody>${sr}</tbody></table></div>`:''}
   <p class="note" style="margin-bottom:0">${me.check&&me.check.ok!=null?(me.check.ok?'Validación: ':'Atención: ')+esc(me.check.msg):''}</p></div>
  ${formCard(an)}${timelineCard(an)}
- <div class="sec-t"><h3 style="margin:0">Cómo jugó cada jugador</h3><span class="est">Nota SS estimada</span></div>
- <p class="note" style="margin:-4px 2px 10px">Nota SS 0–10 calculada por posición desde la tabla (Ar: atajadas y goles recibidos; De: entradas ganadas, intercepciones y pases; Me: pases, recuperación y llegada; At: goles, asistencias y disparos a puerta). R MZ es el rating oficial si lo pegaste.</p>
+ <div class="sec-t"><h3 style="margin:0">Cómo jugó cada jugador</h3><span class="est">${E.nombre} · Cálculo estimado</span></div>
+ <p class="note" style="margin:-4px 2px 10px">${E.calibrada?`R estimado: calculado con la calibración que aprobaste (sección «Calibración de la nota», al final). Se compara directamente con el R oficial de ManagerZone.`:`Nota SS 0–10 calculada por posición desde la tabla (Ar: atajadas y goles recibidos; De: entradas ganadas, intercepciones y pases; Me: pases, recuperación y llegada; At: goles, asistencias y disparos a puerta).`} R MZ es el rating oficial si lo pegaste.</p>
  ${rows.map(({st,p,n,r},i)=>{const tg=tags(st),al=alerts(st,ctx),open=U.open[an.id+'-'+i];return `<div class="mp"><button class="mp-h" data-act="ana-toggle" data-k="${an.id}-${i}" aria-expanded="${!!open}">
-  <span class="nota ${notaCls(n)}">${n??'–'}</span>
+  <span class="nota ${E.cls(n)}">${n??'–'}</span>
   <span style="flex:1"><b>${esc(st.num)}. ${esc(st.name)}</b> <span class="mu">${esc(st.po)} · ${st.min}'${r!=null?' · R '+r:''}</span><br>${tg.map(([t,c])=>`<span class="chip ${c}">${t}</span>`).join(' ')} ${al.map(a=>`<span class="chip w">${esc(a)}</span>`).join(' ')}${!p?'<span class="chip r">Sin cruce</span>':''}</span></button>
   ${open?`<ul>${interp(st,p,ctx).map(t=>`<li>${esc(t)}</li>`).join('')}</ul>
   <div class="kv"><div>Gs / A<b>${st.gs} / ${st.a}</b></div><div>Dis / DG<b>${st.dis} / ${st.dg}</b></div><div>Pases<b>${st.pase}/${st.pas} · ${st.pasp}%</b></div><div>Entradas<b>${st.ente}/${st.ent} · ${st.entp}%</b></div><div>Int<b>${st.int}</b></div><div>Pos%<b>${st.posp}%</b></div><div>DistPas<b>${st.distpas}</b></div><div>Par<b>${st.par}</b></div></div>
   ${p?`<div class="row" style="margin-top:8px"><button data-act="player" data-id="${p.id}">Ver ficha de ${esc(p.name.split(' ')[0])}</button></div>`:''}`:''}</div>`}).join('')}
- ${op?`<div class="card"><h3>${esc(opName)} · scouting</h3><div class="scroll"><table><thead><tr><th>Jugador</th><th>Po</th><th class="n">Min</th><th class="n">Gs</th><th class="n">Dis/DG</th><th class="n">Pas%</th><th class="n">Ent%</th><th class="n">Par</th><th class="n">Nota</th><th class="n">R</th></tr></thead><tbody>${op.players.map(st=>{const c2=anaCtx(an,1-mi),n2=nota(st,c2),r2=ratingOf(an,st);return `<tr><td>${esc(st.num)}. ${esc(st.name)}</td><td>${esc(st.po)}</td><td class="n">${st.min}'</td><td class="n">${st.gs}</td><td class="n">${st.dis}/${st.dg}</td><td class="n">${st.pasp}%</td><td class="n">${st.entp}%</td><td class="n">${st.par}</td><td class="n">${n2??'–'}</td><td class="n">${r2??'–'}</td></tr>`}).join('')}</tbody></table></div>${op.check&&op.check.ok!=null?`<p class="note">${esc(op.check.msg)}</p>`:''}</div>`:''}
+ ${op?`<div class="card"><h3>${esc(opName)} · scouting</h3><div class="scroll"><table><thead><tr><th>Jugador</th><th>Po</th><th class="n">Min</th><th class="n">Gs</th><th class="n">Dis/DG</th><th class="n">Pas%</th><th class="n">Ent%</th><th class="n">Par</th><th class="n">${E.corto}</th><th class="n">R</th></tr></thead><tbody>${op.players.map(st=>{const c2=anaCtx(an,1-mi),n2=puntaje(st,c2),r2=ratingOf(an,st);return `<tr><td>${esc(st.num)}. ${esc(st.name)}</td><td>${esc(st.po)}</td><td class="n">${st.min}'</td><td class="n">${st.gs}</td><td class="n">${st.dis}/${st.dg}</td><td class="n">${st.pasp}%</td><td class="n">${st.entp}%</td><td class="n">${st.par}</td><td class="n">${n2??'–'}</td><td class="n">${r2??'–'}</td></tr>`}).join('')}</tbody></table></div>${op.check&&op.check.ok!=null?`<p class="note">${esc(op.check.msg)}</p>`:''}</div>`:''}
  ${an.xml?`<div class="card"><h3>Inspector XML</h3>${an.xml.ok?'':`<p style="color:var(--r)">${esc(an.xml.msg)}</p>`}<p class="note">${an.xml.total||0} etiquetas leídas. Si el esquema cambia, aquí ves qué contiene.</p><div class="scroll"><table><thead><tr><th>Etiqueta</th><th class="n">Cantidad</th><th>Atributos</th></tr></thead><tbody>${(an.xml.tags||[]).map(t=>`<tr><td>${esc(t.n)}</td><td class="n">${t.c}</td><td style="white-space:normal">${esc(t.a.join(', '))}</td></tr>`).join('')}</tbody></table></div>${an.xml.players&&an.xml.players.length?`<p class="note">Jugadores detectados en el XML: ${esc(an.xml.players.join(', '))}</p>`:''}</div>`:''}`;
 }
 function openNewAna(){
@@ -74,7 +78,8 @@ function rawFields(pfx,an){
  ${ta('hx','XML local','<?xml version="1.0" ?><SoccerTactics>…')}${ta('ax','XML visitante','<?xml version="1.0" ?><SoccerTactics>…')}${ta('he','Eventos local (columna izquierda)',"7' Tomas Donovan(1) Save")}${ta('ae','Eventos visitante (columna derecha)',"28' Carlos Alberto Fierro(7) Goal")}</details>`;
 }
 function openRaw(an){
- openSheet(`<h2 style="margin:6px 0 4px">XML y eventos del partido</h2><p class="note" style="margin-top:0">${esc(an.teams.map(t=>t.name).join(' vs '))} · ${fmtD(an.date)}</p>${rawFields('xa',an)}<button class="pri" data-act="raw-save" style="width:100%;margin-top:10px">Guardar y analizar</button>`);
+ const rt=Object.entries(an.ratings||{}).map(([k,v])=>k+' | '+v).join('\n');
+ openSheet(`<h2 style="margin:6px 0 4px">XML, eventos y ratings</h2><p class="note" style="margin-top:0">${esc(an.teams.map(t=>t.name).join(' vs '))} · ${fmtD(an.date)}</p>${rawFields('xa',an)}<label class="f" style="margin-top:8px">Ratings R de la vista resumen (ambos equipos)<textarea id="xa_rat" style="min-height:90px" placeholder="S. Lung 10.56&#10;C. Alberto Fierro 12.32">${esc(rt)}</textarea></label><p class="note" style="margin:4px 0 0">Sirven para calibrar la nota. Los nombres guardados aparecen sin tildes ni mayúsculas: es normal.</p><button class="pri" data-act="raw-save" style="width:100%;margin-top:10px">Guardar y analizar</button>`);
 }
 function tacPitch(t,mine){
  return fullPitch(t.pos.map((p,i)=>{
