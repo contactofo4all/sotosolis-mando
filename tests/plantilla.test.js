@@ -31,3 +31,9 @@ test('con pocos jugadores informa cuántos faltan', ()=>{
  assert.equal(r.reduce((s,x)=>s+x.faltan,0),21);
  assert.deepEqual(plantilla([],'auto').map(x=>x.faltan),[4,6,5,4,4,3]);
 });
+
+test('estándar Senior para todos: ningún rol Sub-21 en la plantilla', ()=>{
+ const r=plantilla(seedPlayers(),'sen');
+ assert.ok(r.every(x=>x.items.every(i=>i.a.set==='sen')));
+ assert.equal(r.reduce((s,x)=>s+x.items.length,0),26);
+});

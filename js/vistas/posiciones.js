@@ -11,10 +11,10 @@ function matrix(players,set){
  const col=v=>v>=90?'rgba(16,185,129,.55)':v>=80?'rgba(16,185,129,.3)':v>=70?'rgba(250,204,21,.22)':v>=55?'rgba(245,158,11,.16)':'transparent';
  return `<div class="scroll"><table><thead><tr><th>Jugador</th>${keys.map(k=>`<th class="n">${R[set][k].s}</th>`).join('')}</tr></thead><tbody>${players.map(p=>{const rs=keys.map(k=>aff(p,set,k).pct),mx=Math.max(...rs);return `<tr data-act="player" data-id="${p.id}" style="cursor:pointer"><td>${esc(p.num)}. ${esc(p.name)}</td>${rs.map(v=>`<td class="n" style="background:${col(v)};${v===mx?'font-weight:700;color:#fff':''}">${v}</td>`).join('')}</tr>`}).join('')}</tbody></table></div>`;
 }
-function tarjetaPlantilla(pl,m){
- const r=plantilla(pl,m),n=r.reduce((t,x)=>t+x.items.length,0),tot=GRUPOS.reduce((t,g)=>t+g.cupo,0);
- return `<div class="card"><h3>Plantilla recomendada · ${n} de ${tot}</h3><p class="note" style="margin-top:0">Cada jugador en un solo rol: ${GRUPOS.map(g=>g.cupo+' '+g.n.toLowerCase()).join(', ')}. Se elige el reparto con la mayor afinidad total ${m==='auto'?'(mayores de 21 con el estándar Senior y el resto con el Sub-21)':'(estándar '+SETN[m]+')'}.</p>
- <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px">${r.map(x=>`<div class="tile"><span style="color:var(--c);font-weight:700">${esc(x.g.n)} <span class="mu" style="font-weight:400">· ${x.g.cupo}</span></span>${x.items.map((it,i)=>`<div data-act="player" data-id="${it.p.id}" style="display:flex;justify-content:space-between;gap:6px;font-size:14px;cursor:pointer;padding:2px 0"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${i+1}. ${esc(it.p.name)}${x.g.k==='MED'?` <span class="mu">${esc(it.a.sh)}</span>`:''}${it.a.set==='u21'&&m==='auto'?' <span class="mu">Sub-21</span>':''}</span><b>${it.a.pct}%</b></div>`).join('')}${x.faltan?`<div class="note" style="margin:4px 0 0;color:var(--w)">Faltan ${x.faltan} jugador${x.faltan>1?'es':''}.</div>`:''}</div>`).join('')}</div></div>`;
+function tarjetaPlantilla(pl){
+ const r=plantilla(pl,'sen'),n=r.reduce((t,x)=>t+x.items.length,0),tot=GRUPOS.reduce((t,g)=>t+g.cupo,0);
+ return `<div class="card"><h3>Plantilla recomendada · ${n} de ${tot}</h3><p class="note" style="margin-top:0">Cada jugador en un solo rol: ${GRUPOS.map(g=>g.cupo+' '+g.n.toLowerCase()).join(', ')}. Todos se miden con el estándar Senior, sin importar la edad; se elige el reparto con la mayor afinidad total.</p>
+ <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px">${r.map(x=>`<div class="tile"><span style="color:var(--c);font-weight:700">${esc(x.g.n)} <span class="mu" style="font-weight:400">· ${x.g.cupo}</span></span>${x.items.map((it,i)=>`<div data-act="player" data-id="${it.p.id}" style="display:flex;justify-content:space-between;gap:6px;font-size:14px;cursor:pointer;padding:2px 0"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${i+1}. ${esc(it.p.name)}${x.g.k==='MED'?` <span class="mu">${esc(it.a.sh)}</span>`:''}${it.p.age<=21?` <span class="mu">${it.p.age} años</span>`:''}</span><b>${it.a.pct}%</b></div>`).join('')}${x.faltan?`<div class="note" style="margin:4px 0 0;color:var(--w)">Faltan ${x.faltan} jugador${x.faltan>1?'es':''}.</div>`:''}</div>`).join('')}</div></div>`;
 }
 function renderPos(){
  const el=$('#v-posiciones'),m=U.posMode;
@@ -26,7 +26,7 @@ function renderPos(){
  el.innerHTML=`<div class="sec-t" style="margin-top:4px"><h2>Posiciones y resistencia</h2><span class="est">Cálculo estimado</span></div>
  <div class="pills">${[['auto','Auto: > 21 Senior / ≤ 21 Sub-21'],['sen','Todos vs Senior'],['u21','Todos vs Sub-21']].map(([k,l])=>`<button class="pill" data-act="posmode" data-v="${k}" aria-pressed="${m===k}">${l}</button>`).join('')}</div>
  <div class="pills">${[['all','Todos'],['sen','Senior'],['u21','Sub-21'],['juv','Juveniles']].map(([k,l])=>`<button class="pill" data-act="poscat" data-v="${k}" aria-pressed="${U.posCat===k}">${l}</button>`).join('')}</div>
- ${tarjetaPlantilla(pl,m)}
+ ${tarjetaPlantilla(pl)}
  ${blocks.map(([set,ps,t])=>ps.length?`<div class="card"><h3 style="margin:0">Afinidad · ${esc(t)}</h3>
   <details style="margin-top:6px"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--c)">Matriz completa de afinidad (%)</summary>${matrix(ps,set)}</details></div>`:'').join('')}
  <p class="note" style="margin:-4px 2px 14px">Regla: cada habilidad aporta según su peso ideal, topada al 100% del benchmark; un exceso no compensa un déficit crítico. Toca un jugador para ver qué pelotitas le faltan.</p>
