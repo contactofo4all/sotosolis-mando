@@ -36,6 +36,7 @@ Estructura (módulos ES nativos, sin build; no abre con `file://`):
 - `index.html` (estructura), `css/app.css`, `js/app.js` (eventos y arranque).
 - `js/util.js`, `js/modelo.js`, `js/estado.js` (`S` datos del usuario, `U` estado de la interfaz), `js/parsers.js`, `js/datos.js`, `js/almacen.js` (IndexedDB, `cargar()`, `backup()`, `csv()`), `js/analisis.js`, `js/graficos.js`, `js/ui.js` (hoja modal, avisos, navegación; `RENDER` lo completa `app.js`).
 - `js/vistas/`: `plantel.js`, `posiciones.js`, `tacticas.js`, `historial.js`, `partidos.js`, `ajustes.js`.
+- El XML se lee con `readXML()` (propio, en `parsers.js`), no con `DOMParser`, para que funcione igual en el navegador y en Node. Rechaza lo mismo que el navegador; además tolera espacios antes de `<?xml`.
 - `S` y `U` son objetos compartidos: se modifican sus propiedades, nunca se reasignan. `DB` y `STORE` solo se asignan dentro de `almacen.js`.
 
 ## Modelo de datos
@@ -107,7 +108,9 @@ Está en `nota()`. Ar: 6 + 0,3·Par − 0,9·GC + ajuste de Pas%. De: entradas g
 - Yerber 1 – 2 SOTOSOLIS; validación de la fila Equipo OK en ambos equipos.
 - Formaciones: local 4-1-3-2, visita 4-2-1-3.
 - Atajadas por eventos: Donovan 16, Lung 13 (coincide con Par).
-- Cambios al 86': Marchesani y Festuccia (Res 7 → −2 pelotitas).
+- Cambios al 86': Marchesani y Festuccia (Res 7 → −2 pelotitas). Ojo: la tabla de MZ registra 82 min para Marchesani; el minuto del cambio sale de los eventos.
+
+Tests en `tests/*.test.js` (`node --test`, sin dependencias). Mientras no existan los archivos de `samples/`, usan los mismos datos precargados en `js/datos.js`. El test de la Nota SS fija los valores actuales: si se recalibra la fórmula (con autorización del usuario), se actualiza ese test.
 
 ## Convenciones
 - Interfaz y textos en español (Chile), formales y breves.

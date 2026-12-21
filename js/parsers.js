@@ -81,27 +81,81 @@ function matchPlayer(st){
  if(c.length>1){const f=c.find(p=>p.num===st.num);if(f)return f}
  return c[0]||null;
 }
+/* Lector de XML propio (sin DOMParser): funciona igual en el navegador y en los tests de Node.
+   Devuelve {root, all} con los elementos en orden de documento, o null si el XML no está bien formado. */
+const XENT={amp:'&',lt:'<',gt:'>',quot:'"',apos:"'"};
+function xmlText(s){
+ let bad=false;
+ const out=s.replace(/&(#x[0-9a-f]+|#\d+|[A-Za-z_][\w.\-]*)?(;)?/gi,(m,e,sc)=>{
+  if(!e||!sc){bad=true;return m}
+  if(e[0]==='#'){const n=e[1]==='x'||e[1]==='X'?parseInt(e.slice(2),16):parseInt(e.slice(1),10);if(!(n>0&&n<=0x10FFFF)){bad=true;return m}return String.fromCodePoint(n)}
+  if(!(e in XENT)){bad=true;return m}return XENT[e];
+ });
+ return bad?null:out;
+}
+function readXML(txt){
+ const s=String(txt??'').replace(/^\uFEFF/,'').trim();
+ if(!s)return null;
+ const all=[],stack=[];let root=null,i=0;
+ const NAME=/^[A-Za-z_:][\w:.\-]*/;
+ while(i<s.length){
+  const lt=s.indexOf('<',i);
+  const text=s.slice(i,lt<0?s.length:lt);
+  if(text){if(xmlText(text)===null)return null;if(!stack.length){if(text.trim())return null}else stack[stack.length-1].kids.push(xmlText(text))}
+  if(lt<0)break;
+  if(s.startsWith('<?',lt)){const e=s.indexOf('?>',lt);if(e<0)return null;if(/^<\?xml[\s?]/i.test(s.slice(lt,lt+6))&&(lt>0||all.length))return null;i=e+2;continue}
+  if(s.startsWith('<!--',lt)){const e=s.indexOf('-->',lt+4);if(e<0)return null;i=e+3;continue}
+  if(s.startsWith('<![CDATA[',lt)){if(!stack.length)return null;const e=s.indexOf(']]>',lt);if(e<0)return null;stack[stack.length-1].kids.push(s.slice(lt+9,e));i=e+3;continue}
+  if(s.startsWith('<!DOCTYPE',lt)){if(root)return null;const e=s.indexOf('>',lt);if(e<0)return null;i=e+1;continue}
+  if(s[lt+1]==='/'){
+   const m=/^<\/([A-Za-z_:][\w:.\-]*)\s*>/.exec(s.slice(lt));
+   if(!m||!stack.length||stack[stack.length-1].tag!==m[1])return null;
+   stack.pop();i=lt+m[0].length;continue;
+  }
+  const nm=NAME.exec(s.slice(lt+1));if(!nm)return null;
+  const el={tag:nm[0],attrs:[],kids:[]};
+  let j=lt+1+nm[0].length;
+  const AT=/^\s+([A-Za-z_:][\w:.\-]*)\s*=\s*(?:"([^"<]*)"|'([^'<]*)')/;
+  for(;;){
+   const m=AT.exec(s.slice(j));if(!m)break;
+   const v=xmlText(m[2]??m[3]);if(v===null||el.attrs.some(([k])=>k===m[1]))return null;
+   el.attrs.push([m[1],v]);j+=m[0].length;
+  }
+  const end=/^\s*(\/?)>/.exec(s.slice(j));if(!end)return null;
+  if(stack.length)stack[stack.length-1].kids.push(el);else{if(root)return null;root=el}
+  all.push(el);
+  if(!end[1])stack.push(el);
+  i=j+end[0].length;
+ }
+ if(stack.length||!root)return null;
+ /* Un prefijo (x:y) exige su declaración xmlns:x, como en el navegador. */
+ const ns=new Set(['xml','xmlns']);all.forEach(e=>e.attrs.forEach(([k])=>{if(k.startsWith('xmlns:'))ns.add(k.slice(6))}));
+ const okName=n=>!n.includes(':')||ns.has(n.split(':')[0]);
+ if(!all.every(e=>okName(e.tag)&&e.attrs.every(([k])=>okName(k))))return null;
+ return {root,all};
+}
+const xAttr=(e,k)=>{const a=e&&e.attrs.find(x=>x[0]===k);return a?a[1]:null};
+const xText=e=>typeof e==='string'?e:e.kids.map(xText).join('');
+const xFind=(e,tag)=>{for(const k of e.kids){if(typeof k==='string')continue;if(k.tag===tag)return k;const r=xFind(k,tag);if(r)return r}return null};
 function inspectXML(txt){
  if(!txt||!txt.trim())return null;
- try{
-  const doc=new DOMParser().parseFromString(txt,'application/xml');
-  const err=doc.getElementsByTagName('parsererror')[0];
-  if(err)return {ok:false,msg:'El XML no se pudo leer (formato inválido).',tags:[],total:0};
-  const all=doc.getElementsByTagName('*'),m={};const players=new Set();
-  for(const e of all){const t=m[e.tagName]=m[e.tagName]||{n:e.tagName,c:0,a:new Set()};t.c++;for(const a of e.attributes)t.a.add(a.name);if(/player/i.test(e.tagName)){const nm=e.getAttribute('name')||e.getAttribute('Name')||(e.getElementsByTagName('name')[0]||{}).textContent;if(nm)players.add(nm.trim())}}
-  return {ok:true,total:all.length,tags:Object.values(m).sort((a,b)=>b.c-a.c).slice(0,30).map(t=>({n:t.n,c:t.c,a:[...t.a].slice(0,12)})),players:[...players].slice(0,40)};
- }catch(e){return {ok:false,msg:'No fue posible leer el XML.',tags:[],total:0}}
+ const doc=readXML(txt);
+ if(!doc)return {ok:false,msg:'El XML no se pudo leer (formato inválido).',tags:[],total:0};
+ const m={};const players=new Set();
+ for(const e of doc.all){const t=m[e.tag]=m[e.tag]||{n:e.tag,c:0,a:new Set()};t.c++;for(const [a] of e.attrs)t.a.add(a);if(/player/i.test(e.tag)){const ch=xFind(e,'name');const nm=xAttr(e,'name')||xAttr(e,'Name')||(ch?xText(ch):undefined);if(nm)players.add(nm.trim())}}
+ return {ok:true,total:doc.all.length,tags:Object.values(m).sort((a,b)=>b.c-a.c).slice(0,30).map(t=>({n:t.n,c:t.c,a:[...t.a].slice(0,12)})),players:[...players].slice(0,40)};
 }
 /* ========== XML de táctica (vista 2D) y eventos ========== */
 function parseTacXML(txt){
  if(!txt||!String(txt).trim())return null;
- let doc;try{doc=new DOMParser().parseFromString(String(txt).trim(),'application/xml')}catch(e){return {ok:false,msg:'No fue posible leer el XML.'}}
- if(doc.getElementsByTagName('parsererror')[0])return {ok:false,msg:'El XML tiene un formato inválido (revisa que esté completo).'};
- const root=doc.documentElement;
- if(!root||root.tagName!=='SoccerTactics'){const g=inspectXML(txt);return {ok:false,msg:'XML recibido, pero no es una táctica «SoccerTactics». Etiquetas: '+((g&&g.tags)||[]).slice(0,8).map(t=>t.n+' ('+t.c+')').join(', ')}}
- const tm=root.getElementsByTagName('Team')[0];
- const at=(e,k)=>{const v=e&&e.getAttribute(k);return v&&v!=='null'?v:null};
- const pos=[...root.getElementsByTagName('Pos')].map(e=>({pos:e.getAttribute('pos')||'',pid:e.getAttribute('pid')||'',x:+e.getAttribute('x')||0,y:+e.getAttribute('y')||0,x1:+e.getAttribute('x1')||0,y1:+e.getAttribute('y1')||0,x2:+e.getAttribute('x2')||0,y2:+e.getAttribute('y2')||0,pt:e.getAttribute('pt'),fk:e.getAttribute('fk')}));
+ const doc=readXML(txt);
+ if(!doc)return {ok:false,msg:'El XML tiene un formato inválido (revisa que esté completo).'};
+ const root=doc.root;
+ if(root.tag!=='SoccerTactics'){const g=inspectXML(txt);return {ok:false,msg:'XML recibido, pero no es una táctica «SoccerTactics». Etiquetas: '+((g&&g.tags)||[]).slice(0,8).map(t=>t.n+' ('+t.c+')').join(', ')}}
+ const inner=doc.all.slice(1);
+ const tm=inner.find(e=>e.tag==='Team');
+ const at=(e,k)=>{const v=xAttr(e,k);return v&&v!=='null'?v:null};
+ const pos=inner.filter(e=>e.tag==='Pos').map(e=>({pos:xAttr(e,'pos')||'',pid:xAttr(e,'pid')||'',x:+xAttr(e,'x')||0,y:+xAttr(e,'y')||0,x1:+xAttr(e,'x1')||0,y1:+xAttr(e,'y1')||0,x2:+xAttr(e,'x2')||0,y2:+xAttr(e,'y2')||0,pt:xAttr(e,'pt'),fk:xAttr(e,'fk')}));
  return {ok:true,tactics:at(tm,'tactics'),playstyle:at(tm,'playstyle'),aggression:at(tm,'aggression'),pos,formation:formationOf(pos),alt:pos.some(p=>p.x1!==p.x||p.y1!==p.y||p.x2!==p.x||p.y2!==p.y)};
 }
 function formationOf(pos){
@@ -128,4 +182,4 @@ function applyRaw(an,raw){
  an.ev={home:parseEvents(an.raw.he),away:parseEvents(an.raw.ae)};
 }
 
-export {rowToPlayer,parseRoster,POS,pcv,tmv,mkStat,parseStats,validate,parseRatings,ratingOf,matchPlayer,inspectXML,parseTacXML,formationOf,parseEvents,applyRaw};
+export {readXML,rowToPlayer,parseRoster,POS,pcv,tmv,mkStat,parseStats,validate,parseRatings,ratingOf,matchPlayer,inspectXML,parseTacXML,formationOf,parseEvents,applyRaw};

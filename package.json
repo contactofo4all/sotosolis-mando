@@ -1,0 +1,9 @@
+{
+  "name": "sotosolis-mando",
+  "private": true,
+  "description": "Centro de mando táctico de SOTOSOLIS F.C (ManagerZone). Sin dependencias ni build.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  }
+}
