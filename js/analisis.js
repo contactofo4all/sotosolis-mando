@@ -2,7 +2,7 @@
 import {clamp,sum} from './util.js';
 import {wear} from './modelo.js';
 import {S} from './estado.js';
-import {matchPlayer,ratingOf} from './parsers.js';
+import {matchPlayer} from './parsers.js';
 
 /* ========== Evaluación de rendimiento por partido ========== */
 function nota(st,ctx){
@@ -16,6 +16,7 @@ function nota(st,ctx){
  if(st.min<45)s=6+(s-6)*st.min/45;
  return Math.round(clamp(s,0,10)*10)/10;
 }
+const POSN={Ar:'Arquero',De:'Defensa',Me:'Mediocampista',At:'Delantero'};
 const notaCls=n=>n==null?'':n>=7.5?'n-hi':n>=6?'n-md':'n-lo';
 function tags(st){
  const t=[];
@@ -88,11 +89,12 @@ function perfOf(p){
  for(const an of S.analyses){
   const ti=an.mine;if(ti==null||!an.teams[ti])continue;
   const ctx=anaCtx(an,ti);
-  for(const st of an.teams[ti].players){if(st.min>0&&matchPlayer(st)===p){out.push({an,st,n:puntaje(st,ctx),r:ratingOf(an,st),opp:(an.teams[1-ti]||{}).name||'Rival',gf:ctx.gf,gc:ctx.gc,res:ctx.gf>ctx.gc?'V':ctx.gf<ctx.gc?'D':'E'})}}
+  for(const st of an.teams[ti].players){if(st.min>0&&matchPlayer(st)===p){out.push({an,st,n:nota(st,ctx),opp:(an.teams[1-ti]||{}).name||'Rival',gf:ctx.gf,gc:ctx.gc,res:ctx.gf>ctx.gc?'V':ctx.gf<ctx.gc?'D':'E'})}}
  }
  return out.sort((a,b)=>String(b.an.date).localeCompare(String(a.an.date)));
 }
 
-import {puntaje} from './calibracion.js';
+/* Escala de la nota que muestra la app (Nota SS, 0–10). */
+const escala=()=>({nombre:'Nota SS',corto:'Nota SS',hi:7.5,lo:6,cls:notaCls});
 
-export {nota,notaCls,tags,alerts,interp,anaCtx,agg,perfOf};
+export {nota,notaCls,escala,POSN,tags,alerts,interp,anaCtx,agg,perfOf};

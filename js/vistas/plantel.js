@@ -3,8 +3,7 @@ import {$,clamp,esc,fmtD,fmtM,fmtN,norm,sum} from '../util.js';
 import {CATF,FAM,FAMN,R,SETN,SK,SKL,SKN,best,devPlan,isJuv,isSen,isU21,rank,setOf,total,wear} from '../modelo.js';
 import {S,U} from '../estado.js';
 import {save} from '../almacen.js';
-import {perfOf} from '../analisis.js';
-import {escala} from '../calibracion.js';
+import {POSN,escala,perfOf} from '../analisis.js';
 import {avatar,evolucion,radar,rolePitch} from '../graficos.js';
 import {resumen} from '../historial-jugador.js';
 import {closeSheet,openSheet,render,toast} from '../ui.js';
@@ -52,13 +51,13 @@ function historialJugador(perf,E){
  const h=resumen(perf),pc=v=>v==null?'–':v+'%';
  const tend=h.tend?`<p style="margin:8px 0 0">Tendencia: <span class="hj-tend ${h.tend.dir}">${TEND[h.tend.dir]}</span> <span class="note">(últimos 3: ${h.tend.rec} · anteriores: ${h.tend.ant})</span></p>`:`<p class="note" style="margin:8px 0 0">La tendencia se calcula desde 4 partidos con puntaje.</p>`;
  const ar=h.po==='Ar';
- return `<div class="tiles"><div class="tile"><b>${h.pj}</b><span>Partidos</span></div><div class="tile"><b>${h.min}'</b><span>Minutos</span></div><div class="tile g"><b>${h.prom??'–'}</b><span>${esc(E.corto)} prom.</span></div><div class="tile"><b>${h.promR??'–'}</b><span>R MZ prom.</span></div></div>
+ return `<div class="tiles"><div class="tile"><b>${h.pj}</b><span>Partidos</span></div><div class="tile"><b>${h.min}'</b><span>Minutos</span></div><div class="tile g"><b>${h.prom??'–'}</b><span>${esc(E.corto)} prom.</span></div><div class="tile"><b>${h.mejor??'–'}</b><span>Mejor nota</span></div></div>
  <div class="kv"><div>Resultados<b>${h.v}V ${h.e}E ${h.d}D</b></div><div>Goles<b>${h.gs}</b></div><div>Asist.<b>${h.a}</b></div><div>Remates<b>${h.dg}/${h.dis}</b></div>
- <div>Pases<b>${pc(h.pasp)}</b></div><div>Entradas<b>${pc(h.entp)}</b></div><div>Intercep.<b>${h.int}</b></div><div>${ar?'Atajadas<b>'+h.par:'Tarjetas<b>'+(h.ta+h.tr)}</b></div></div>
+ <div>Pases<b>${pc(h.pasp)}</b></div><div>Entradas<b>${pc(h.entp)}</b></div><div>Intercepciones<b>${h.int}</b></div><div>${ar?'Atajadas<b>'+h.par:'Tarjetas<b>'+(h.ta+h.tr)}</b></div></div>
  <p class="note" style="margin:8px 0 0">Por 90': goles ${p90(h.g90)} · asistencias ${p90(h.a90)} · intercepciones ${p90(h.int90)} · entradas ganadas ${p90(h.ente90)}${h.min<90?' (desde 90 minutos jugados)':''}.</p>
  ${tend}
  ${evolucion(perf,E)}
- <div class="scroll"><table><thead><tr><th>Fecha</th><th>Rival</th><th>Res.</th><th>Po</th><th class="n">Min</th><th class="n">${esc(E.corto)}</th><th class="n">R MZ</th></tr></thead><tbody>${perf.map(x=>`<tr><td>${fmtD(x.an.date)}</td><td>${esc(x.opp)}</td><td>${x.res} ${x.gf}-${x.gc}</td><td>${esc(x.st.po)}</td><td class="n">${x.st.min}'</td><td class="n"><span class="nota ${E.cls(x.n)}" style="font-size:17px">${x.n??'–'}</span></td><td class="n">${x.r??'–'}</td></tr>`).join('')}</tbody></table></div>`;
+ <div class="scroll"><table><thead><tr><th>Fecha</th><th>Rival</th><th>Resultado</th><th>Posición</th><th class="n">Minutos</th><th class="n">${esc(E.corto)}</th></tr></thead><tbody>${perf.map(x=>`<tr><td>${fmtD(x.an.date)}</td><td>${esc(x.opp)}</td><td>${x.res} ${x.gf}-${x.gc}</td><td>${esc(POSN[x.st.po]||x.st.po)}</td><td class="n">${x.st.min}</td><td class="n"><span class="nota ${E.cls(x.n)}" style="font-size:17px">${x.n??'–'}</span></td></tr>`).join('')}</tbody></table></div>`;
 }
 
 /* ========== Ficha de jugador ========== */

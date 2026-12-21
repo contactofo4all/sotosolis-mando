@@ -104,19 +104,24 @@ Estilo (Ofensivo 3, Normal 2, Defensivo 1) + Agresión (Agresivo 3, Normal 2, Pa
 ### Nota de rendimiento «Nota SS» (estimada, 0–10)
 Está en `nota()` y **no se modifica**. Ar: 6 + 0,3·Par − 0,9·GC + ajuste de Pas%. De: entradas ganadas, intercepciones, Pas%, goles y asistencias. Me: pases buenos, Pas%, intercepciones, entradas, asistencias, goles y DG. At: goles, asistencias, DG, pases y penalización por «volumen sin puntería». Tarjetas restan. Con menos de 45 min, la nota tiende a 6.
 
-### Calibración contra el rating R (`js/calibracion.js`, panel en Partidos)
-- El R oficial no es 0–10 (en el partido de ejemplo va de 1,8 a 12,32) y baja con pocos minutos. Con ese partido, la Nota SS coincide 0,72 con R (defensores 0,52).
-- El usuario eligió: calibración automática con aprobación, mostrada en la escala de R («R estimado»).
-- Por línea (Ar/De/Me/At) se ajusta una regresión ridge de R sobre estadísticas del partido (minutos, goles, asistencias, remates, pases, entradas, intercepciones, tarjetas, atajadas y goles a favor y en contra con el jugador en cancha). λ se elige dejando fuera un partido a la vez. Si en una línea el modelo no erra menos que la Nota SS, esa línea usa la Nota SS llevada a escala R por una recta.
-- Requisitos: 5 partidos con ratings como mínimo (10 recomendados) y 20 jugadores con R por línea. Cuentan los dos equipos.
-- Solo se usa si el usuario la aprueba: queda en `S.set.calib` (viaja en el respaldo y la sincronización). `puntaje()` devuelve el R estimado si hay calibración y si no, la Nota SS. `escala()` da el nombre y los colores (cuartiles de R).
-- Los ratings de un análisis guardado se editan en «XML / eventos / ratings».
+### Nota del partido (decisión del usuario, dic. 2026)
+- La nota es solo la Nota SS (estadísticas del partido); no se intenta imitar el rating R de MZ. Se quitaron el campo de ratings R y la calibración (`js/calibracion.js`). Los `ratings` y `S.set.calib` que ya existan en los datos del usuario no se borran; simplemente no se usan. `escala()` está en `analisis.js`.
+
+### Nuevo análisis
+- Local automático: el primer equipo de la tabla es el local (así lo copia MZ; coincide con el partido de ejemplo). El nombre de cada equipo es la línea anterior al encabezado «Po Min Gs…» (`parseStats`); si no está, se usa la fila «Equipo». Hay un botón «Invertir local y visita».
+- Su equipo: por el nombre del club (sin espacios ni puntos) o por la cantidad de jugadores reconocidos.
+- Los XML de táctica local y visitante son obligatorios; los eventos 2D son opcionales.
+- Competición: lista `Liga, Liga Mundial, Copa Oficial, Amistoso` + las que agregue el usuario en «Otra…» (`S.set.comps`; `js/vistas/competicion.js`). Se usa también en el historial.
+
+### Mis tácticas (`js/tacticas-lib.js`, sin DOM; tarjeta 4 de la pestaña Tácticas)
+- `S.set.tacticas = [{id, name, formation, pos:[{pos,x,y}]}]` (viaja en el respaldo y la sincronización). Se agregan pegando el XML exportado de MZ o con «Guardar con nombre» desde un partido.
+- Identificación: asignación óptima de los 10 jugadores de campo entre el XML y cada táctica guardada (también reflejada izquierda ↔ derecha); se reconoce si la distancia media es ≤ 15 unidades (criterio propio, no de MZ).
 
 ### Historial por jugador (`js/historial-jugador.js`, sin DOM)
 - `perfOf(p)` (en `analisis.js`) da los partidos del jugador con su equipo (`an.mine`): `{an, st, n (puntaje), r (R MZ), opp, gf, gc, res:'V'|'E'|'D'}`.
-- `resumen()` suma minutos, goles, asistencias, remates, pases, entradas, intercepciones, atajadas y tarjetas; promedios de puntaje y de R; por 90' solo desde 90 minutos jugados; porcentajes sin intentos quedan vacíos.
+- `resumen()` suma minutos, goles, asistencias, remates, pases, entradas, intercepciones, atajadas y tarjetas; promedio y mejor Nota SS; por 90' solo desde 90 minutos jugados; porcentajes sin intentos quedan vacíos.
 - Tendencia (criterio de presentación, no regla de MZ): promedio de los 3 partidos más recientes contra el de los anteriores; requiere 4 partidos con puntaje; «En alza»/«En baja» desde ±0,3.
-- Interfaz: tarjeta «Rendimiento en partidos» de la ficha (totales, por 90', tendencia, gráfico de una serie con las líneas Alto/Bajo de `escala()` y tabla) y el modo «Por jugador» de la pestaña Partidos (tabla ordenable; tocar una fila abre la ficha).
+- Interfaz: tarjeta «Rendimiento en partidos» de la ficha (totales, por 90', tendencia, gráfico de una serie con las líneas Alto/Bajo de `escala()` y tabla) y el modo «Por jugador» de la pestaña Partidos (tabla ordenable; tocar una fila abre la ficha). Las columnas usan nombres completos (Posición, Pases, Intercepciones…).
 
 ## Datos de prueba
 `samples/` tiene el plantel de 53 jugadores y el partido vs Yerber FC (estadísticas, ratings, XML local/visita y eventos). Cualquier cambio en un parser debe seguir procesando estos archivos con los mismos resultados:

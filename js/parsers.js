@@ -35,12 +35,21 @@ function mkStat(num,name,c){
 function parseStats(txt){
  const lines=String(txt||'').replace(/\u00A0|\u202F/g,' ').split(/\r?\n/);
  const toks=[];
- for(const l of lines){const parts=l.split(/\t|\|/).map(s=>s.trim());if(/^equipo$/i.test(parts[0])||/^equipo$/i.test(parts.find(Boolean)||'')){toks.push({eq:parts});continue}parts.filter(Boolean).forEach(s=>toks.push(s))}
+ let prev='';
+ for(const l of lines){
+  const parts=l.split(/\t|\|/).map(s=>s.trim());
+  if(/^equipo$/i.test(parts[0])||/^equipo$/i.test(parts.find(Boolean)||'')){toks.push({eq:parts});prev='';continue}
+  // Encabezado «Po Min Gs…»: la línea anterior es el nombre del equipo (así lo copia ManagerZone).
+  if(/(^|[\s|])Po[\s|]+Min[\s|]+Gs([\s|]|$)/.test(l)){if(prev&&!/^[\d\s.,%:'|-]*$/.test(prev))toks.push({nombre:prev.replace(/[\t|]+/g,' ').trim()});prev='';continue}
+  if(l.trim())prev=l.trim();
+  parts.filter(Boolean).forEach(s=>toks.push(s));
+ }
  const teams=[];let cur={name:'',players:[],totalRaw:null};
  const flush=()=>{if(cur.players.length)teams.push(cur);cur={name:'',players:[],totalRaw:null}};
  for(let i=0;i<toks.length;i++){
   const t=toks[i];
-  if(typeof t==='object'){cur.totalRaw=t.eq;const nm=t.eq.slice(1).find(Boolean);if(nm&&!/^[\d.,%:']+$/.test(nm))cur.name=nm;flush();continue}
+  if(typeof t==='object'&&t.nombre){if(cur.players.length)flush();cur.name=t.nombre;continue}
+  if(typeof t==='object'){cur.totalRaw=t.eq;const nm=t.eq.slice(1).find(Boolean);if(nm&&!/^[\d.,%:']+$/.test(nm)&&!cur.name)cur.name=nm;flush();continue}
   if(/^\d{1,3}$/.test(t)&&typeof toks[i+1]==='string'&&typeof toks[i+2]==='string'&&POS.includes(toks[i+2])&&/^\d+'?$/.test(typeof toks[i+3]==='string'?toks[i+3]:'')){
    const cols=toks.slice(i+2,i+33);
    if(cols.length===31&&cols.every(c=>typeof c==='string')){cur.players.push(mkStat(t,toks[i+1],cols));i+=32;continue}

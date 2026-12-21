@@ -155,3 +155,19 @@ test('XML: rechaza lo mismo que el navegador (& suelto, prefijos sin declarar, e
  for(const x of ['<a>texto &amp; más</a>','<a><!-- c --><![CDATA[<x>]]></a>','<x:y xmlns:x="u"/>',"<a b='1'/>",'\n<?xml version="1.0" ?><a/>'])
   assert.ok(readXML(x),x);
 });
+
+test('tabla copiada con nombre de equipo y encabezado: detecta nombres y orden local/visita', ()=>{
+ const H='Po\tMin\tGs\tA\tDis\tG%\tDG\tDisG%\tEC\tPas\tPasE\tPasF\tPas%\tDistPas\tInt\tEnt\tEntE\tEntF\tEnt%\tPos\tPos%\tDist\tDistPos\tVelPos\tVelCorr\tCor\tTL\tPen\tA\tR\tPar';
+ const filas=SEED_MATCH.split('\n');
+ const corte=filas.findIndex(l=>l.startsWith('Equipo|'))+1;
+ const a=filas.slice(0,corte),b=filas.slice(corte);
+ const tres=l=>{const c=l.split('|');return c[0]==='Equipo'?c.join('\t'):[c[0],c[1],c.slice(2).join('\t')].join('\n')};
+ const txt=['Yerber FC',H,...a.map(tres),'SOTOSOLIS F.C',H,...b.map(tres)].join('\n');
+ const t=parseStats(txt);
+ assert.deepEqual(t.map(x=>x.name),['Yerber FC','SOTOSOLIS F.C']);
+ assert.deepEqual(t.map(x=>x.players.length),parseStats(SEED_MATCH).map(x=>x.players.length));
+ assert.ok(t.every(x=>x.check.ok));
+ // Sin fila «Equipo»: el nombre del encabezado igual separa los equipos.
+ const sinEq=['Yerber FC',H,...a.filter(l=>!l.startsWith('Equipo')).map(tres),'SOTOSOLIS F.C',H,...b.filter(l=>!l.startsWith('Equipo')).map(tres)].join('\n');
+ assert.deepEqual(parseStats(sinEq).map(x=>x.name),['Yerber FC','SOTOSOLIS F.C']);
+});

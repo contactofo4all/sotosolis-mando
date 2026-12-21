@@ -1,4 +1,5 @@
 /* Pestaña Historial: registro de partidos y rendimiento por táctica. */
+import {campoCompeticion} from './competicion.js';
 import {$,esc,fmtD,sum,today} from '../util.js';
 import {AGG,STY,TIERS} from '../modelo.js';
 import {S,U} from '../estado.js';
@@ -24,7 +25,7 @@ function renderHist(){
  el.innerHTML=`<h2 style="margin:4px 2px 12px">Historial táctico</h2>
  <details class="card" id="hForm" ${e||U.hPrefill||!S.matches.length?'open':''}><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center"><h3 style="margin:0">${e?'Editar partido':'+ Registrar partido'}</h3></summary>
  <form id="hf" style="margin-top:8px">
- <div class="g3"><label class="f">Fecha<input id="h_date" type="date" value="${esc(f.date)}"></label><label class="f">Torneo<input id="h_tourn" value="${esc(f.tourn||'')}"></label><label class="f">Nivel rival<select id="h_tier">${Object.keys(TIERS).map(k=>`<option value="${k}" ${f.tier===k?'selected':''}>${TIERS[k].n}</option>`).join('')}</select></label></div>
+ <div class="g3"><label class="f">Fecha<input id="h_date" type="date" value="${esc(f.date)}"></label><div>${campoCompeticion('h_tourn',f.tourn,'Competición')}</div><label class="f">Nivel rival<select id="h_tier">${Object.keys(TIERS).map(k=>`<option value="${k}" ${f.tier===k?'selected':''}>${TIERS[k].n}</option>`).join('')}</select></label></div>
  <label class="f" style="margin-top:8px">Rival<input id="h_rival" value="${esc(f.rival||'')}" required></label>
  <h3 style="margin:12px 0 6px;font-size:17px">Mi táctica</h3>
  <div class="g2"><label class="f">Nombre<input id="h_tname" value="${esc(f.tname||'')}" placeholder="Ej.: 4-3-3 ladeada"></label><label class="f">Formación<input id="h_form" value="${esc(f.form||'')}" list="formList"></label></div>

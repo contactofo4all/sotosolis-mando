@@ -37,7 +37,7 @@ test('porcentajes sin intentos quedan vacíos, no en 0', ()=>{
  assert.equal(r.entp,null);assert.equal(r.par,13);
 });
 
-const fake=(date,n,po='Me',res='V')=>({an:{date},st:{po,min:90},n,r:null,res});
+const fake=(date,n,po='Me',res='V')=>({an:{date},st:{po,min:90},n,res});
 
 test('tendencia: requiere 4 partidos con puntaje', ()=>{
  assert.equal(tendencia([fake('2026-01-01',6),fake('2026-01-02',7),fake('2026-01-03',8)]),null);

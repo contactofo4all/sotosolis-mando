@@ -26,13 +26,13 @@ function resumen(entradas){
  const E=entradas,t=k=>sum(E.map(x=>+x.st[k]||0));
  const min=t('min'),gs=t('gs'),a=t('a'),pas=t('pas'),pase=t('pase'),ent=t('ent'),ente=t('ente');
  const p90=v=>min>=90?Math.round(v/min*90*100)/100:null;
- const nn=E.map(x=>x.n).filter(x=>x!=null),rr=E.map(x=>x.r).filter(x=>x!=null);
+ const nn=E.map(x=>x.n).filter(x=>x!=null);
  return {
   pj:E.length,min,gs,a,dis:t('dis'),dg:t('dg'),pas,pase,pasp:pas?pctOf(pase,pas):null,ent,ente,entp:ent?pctOf(ente,ent):null,
   int:t('int'),par:t('par'),ta:t('ta'),tr:t('tr'),
   v:E.filter(x=>x.res==='V').length,e:E.filter(x=>x.res==='E').length,d:E.filter(x=>x.res==='D').length,
   g90:p90(gs),a90:p90(a),ga90:p90(gs+a),int90:p90(t('int')),ente90:p90(ente),
-  prom:prom(nn),conPuntaje:nn.length,promR:prom(rr),conR:rr.length,
+  prom:prom(nn),conPuntaje:nn.length,mejor:nn.length?Math.max(...nn):null,
   po:posHabitual(E),tend:tendencia(E)
  };
 }
@@ -44,7 +44,7 @@ function tablaPlantel(players=S.players){
  return out;
 }
 
-const ORDEN={prom:'Puntaje',pj:'Partidos',min:'Minutos',gs:'Goles',a:'Asistencias',pasp:'Pases %',entp:'Entradas %',int:'Intercepciones',promR:'R MZ'};
+const ORDEN={prom:'Nota SS',pj:'Partidos',min:'Minutos',gs:'Goles',a:'Asistencias',pasp:'Pases %',entp:'Entradas %',int:'Intercepciones'};
 function ordenar(filas,clave){
  const k=ORDEN[clave]?clave:'prom';
  return [...filas].sort((x,y)=>(y[k]??-Infinity)-(x[k]??-Infinity)||y.min-x.min||x.p.name.localeCompare(y.p.name));

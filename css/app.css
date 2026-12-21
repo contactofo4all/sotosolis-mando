@@ -120,3 +120,4 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .hj-tend{font-weight:700}.hj-tend.sube{color:var(--g)}.hj-tend.baja{color:var(--r)}
 th button.hj-s{background:none;border:0;color:inherit;font:inherit;min-height:44px;padding:0 2px;cursor:pointer}th button.hj-s[aria-pressed=true]{color:var(--g)}
 tr.hj-row{cursor:pointer}
+.tac-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.tac-it{background:var(--p2);border-radius:12px;padding:8px}

@@ -5,6 +5,10 @@ import {S,U} from '../estado.js';
 import {CT_ATT,CT_DEF} from '../datos.js';
 import {fullPitch,halfPitch} from '../graficos.js';
 import {stats} from './historial.js';
+import {tacPitch} from './partidos.js';
+import {crearTactica,lista} from '../tacticas-lib.js';
+import {save} from '../almacen.js';
+import {toast} from '../ui.js';
 
 const FORM={
  '4-4-2':[['GK',50,89],['DF',14,74],['DF',38,78],['DF',62,78],['DF',86,74],['MW',13,50],['MC',38,54],['MC',62,54],['MW',87,50],['FW',38,22],['FW',62,22]],
@@ -75,7 +79,33 @@ function renderTac(){
  <h3 style="margin-top:14px">Cambios por desgaste</h3>
  ${xi.subs.length?xi.subs.map(o=>`<div class="mp" style="font-size:14px"><b style="color:var(--o)">${o.m}'</b> · Sale <b>${esc(o.x.p.name)}</b> (Res ${o.x.p.s.res}, ya −1 pelotita) ${o.in?`→ entra <b style="color:var(--g)">${esc(o.in.q.name)}</b> (${R[xi.set][o.x.s.k].s} ${o.in.a.pct}%, Res ${o.in.q.s.res})`:'→ sin relevo disponible'}</div>`).join(''):'<p class="note">Ningún titular pierde pelotitas antes del 81\'.</p>'}
  <details style="margin-top:8px"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--c)">Titulares en detalle</summary><div class="scroll"><table><thead><tr><th>Puesto</th><th>Jugador</th><th class="n">Afin.</th><th class="n">Res</th><th class="n">EF</th><th>Le falta</th></tr></thead><tbody>${xi.xi.map(x=>`<tr data-act="player" data-id="${x.p.id}" style="cursor:pointer"><td>${R[xi.set][x.s.k].s}</td><td>${esc(x.p.name)}</td><td class="n">${x.a.pct}%</td><td class="n">${x.p.s.res}</td><td class="n" style="${x.p.ef<9?'color:var(--r)':''}">${x.p.ef}</td><td>${x.a.miss.map(([k,g])=>SKL[k]+' +'+g).join(', ')||'—'}</td></tr>`).join('')}</tbody></table></div></details>
- <p class="note">Asignación: se cruzan todos los jugadores elegibles con cada puesto y se ocupan primero los pares de mayor afinidad; EF bajo resta 3 puntos por punto de forma.</p></div>`;
+ <p class="note">Asignación: se cruzan todos los jugadores elegibles con cada puesto y se ocupan primero los pares de mayor afinidad; EF bajo resta 3 puntos por punto de forma.</p></div>
+ ${misTacticas()}`;
 }
 
-export {FORM,SLOT,slotRole,suggestXI,histCombos,renderTac};
+/* ========== Mis tácticas (las de ManagerZone, con su nombre) ========== */
+function misTacticas(){
+ const L=lista();
+ return `<div class="card" id="misTac"><h3>4 · Mis tácticas</h3>
+ <p class="note" style="margin-top:0">Guarde aquí sus tácticas de ManagerZone con el mismo nombre que usa en el juego. En cada partido analizado, la app compara la ubicación de los jugadores del XML con estas tácticas y muestra el nombre de la que coincide.</p>
+ ${L.length?`<div class="tac-grid">${L.map(t=>`<div class="tac-it"><div style="display:flex;justify-content:space-between;gap:6px;align-items:baseline"><b style="font-family:var(--hd);font-size:20px">${esc(t.name)}</b><span class="mu">${esc(t.formation)}</span></div>${tacPitch({pos:t.pos},false)}<button class="dng" data-act="tac-del" data-id="${t.id}" style="width:100%;margin-top:6px">Eliminar</button></div>`).join('')}</div>`:'<div class="empty" style="margin-bottom:8px">Todavía no hay tácticas guardadas.</div>'}
+ <details ${L.length?'':'open'} style="margin-top:8px"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--c)">+ Agregar táctica</summary>
+ <p class="note" style="margin-top:0">En ManagerZone: Tácticas → elija la táctica → «Importar / Exportar táctica» y copie el XML. También puede guardarla desde un partido analizado («Guardar con nombre»).</p>
+ <label class="f">Nombre<input id="tac_name" maxlength="40" placeholder="Ej.: PANAL"></label>
+ <label class="f" style="margin-top:8px">XML de la táctica<textarea id="tac_xml" style="min-height:110px" placeholder="&lt;SoccerTactics&gt;…"></textarea></label>
+ <div id="tacOut"></div><button class="pri" data-act="tac-add" style="width:100%;margin-top:8px">Guardar táctica</button></details></div>`;
+}
+function agregarTactica(){
+ try{
+  const t=crearTactica($('#tac_name').value,$('#tac_xml').value);
+  const igual=lista().find(x=>x.name.toLowerCase()===t.name.toLowerCase());
+  S.set.tacticas=igual?lista().map(x=>x===igual?{...t,id:x.id}:x):[...lista(),t];
+  save('set');toast(igual?'Táctica actualizada':'Táctica guardada');renderTac();$('#misTac').scrollIntoView({block:'start'});
+ }catch(e){$('#tacOut').innerHTML=`<p style="color:var(--o);margin:6px 0 0">${esc(e.message)}</p>`}
+}
+function borrarTactica(id,b){
+ if(!b.dataset.armed){b.dataset.armed='1';b.textContent='Confirmar';return}
+ S.set.tacticas=lista().filter(t=>t.id!==id);save('set');toast('Táctica eliminada');renderTac();
+}
+
+export {FORM,SLOT,slotRole,suggestXI,histCombos,renderTac,agregarTactica,borrarTactica};
