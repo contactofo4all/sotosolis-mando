@@ -44,6 +44,7 @@ node --test
 - `js/vistas/competicion.js` – lista de competiciones.
 - `js/historial-jugador.js` – historial por jugador (totales, promedios por 90' y tendencia).
 - `js/seleccion.js` – enlace Historial ↔ Partidos, filtros compartidos y partidos usados para el rendimiento (últimos 15 o elegidos).
+- `js/auto-historial.js` – registro automático de cada análisis en el historial y tácticas con nombre genérico.
 - `js/plantilla.js` – plantilla recomendada (4-6-5-4-4-3): hasta 2 roles por jugador, solo aptos con 65 % o más.
 - `js/entrenamiento.js` – informe del ojeador (H, L, velocidad), techo estimado, plan de entrenamiento y proyección de juveniles.
 - `js/vistas/` – una pestaña por archivo (plantel, posiciones, tácticas, historial, partidos y ajustes).

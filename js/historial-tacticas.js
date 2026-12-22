@@ -1,6 +1,7 @@
 /* Historial: qué táctica rinde mejor, contra qué táctica rival y según el valor de los equipos. Sin DOM.
    Datos registrados por el usuario; los únicos criterios propios son los límites de «más caro / similar / más barato». */
 import {sum} from './util.js';
+import {porId} from './tacticas-lib.js';
 
 function stats(a){
  const pj=a.length,pg=a.filter(m=>+m.gf>+m.gc).length,pe=a.filter(m=>+m.gf===+m.gc).length,pp=pj-pg-pe,pts=pg*3+pe;
@@ -12,8 +13,9 @@ function nivelValor(m){
  const a=+m.mval,b=+m.rval;if(!(a>0&&b>0))return null;
  const r=b/a;return r>1+MARGEN?'caro':r<1-MARGEN?'barato':'similar';
 }
-const miTac=m=>(m.tname||m.form||'Sin táctica').trim();
-const suTac=m=>(m.rtac||'Sin dato').trim();
+/* Nombre de la táctica: el vigente de la táctica guardada (si se renombró o se unió) o el registrado en el partido. */
+const miTac=m=>{const t=m.tid&&porId(m.tid);return (t?t.name:m.tname||m.form||'Sin táctica').trim()};
+const suTac=m=>{const t=m.rtid&&porId(m.rtid);return (t?t.name:m.rtac||'Sin dato').trim()};
 const agrupar=(ms,f)=>{const g=new Map();for(const m of ms){const k=f(m);if(!g.has(k))g.set(k,[]);g.get(k).push(m)}return g};
 const porNivel=a=>({caro:stats(a.filter(m=>nivelValor(m)==='caro')),similar:stats(a.filter(m=>nivelValor(m)==='similar')),barato:stats(a.filter(m=>nivelValor(m)==='barato')),sinValor:a.filter(m=>!nivelValor(m)).length});
 

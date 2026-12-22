@@ -1,6 +1,6 @@
 /* Punto de entrada: eventos de la interfaz y arranque. */
 import {cambioCompeticion,leerCompeticion} from './vistas/competicion.js';
-import {estiloHistorial,identificar} from './tacticas-lib.js';
+import {estiloHistorial,identificar,lista} from './tacticas-lib.js';
 import {$,clamp,hex,money,sum,today,uid} from './util.js';
 import {SK,isSen,rank,setOf} from './modelo.js';
 import {S,U} from './estado.js';
@@ -9,7 +9,8 @@ import {parsePotencial} from './entrenamiento.js';
 import {seedAnalysis,seedPlayers} from './datos.js';
 import {backup,cargar,csv,save} from './almacen.js';
 import {agg} from './analisis.js';
-import {RENDER,TABS,closeSheet,go,render,renderIfTab,toast} from './ui.js';
+import {RENDER,TABS,cerrarHoja,closeSheet,go,marcarCambio,render,renderIfTab,toast} from './ui.js';
+import {asignarTactica,renombrarTactica,unirTacticas} from './auto-historial.js';
 import {applyImport,applyPot,editForm,leerPotForm,openImport,openPot,renderPotPreview,openPlayer,procPhoto,renderImpPreview,renderPlantel,renderPlist,wearBlock} from './vistas/plantel.js';
 import {renderPos,resBlock} from './vistas/posiciones.js';
 import {agregarTactica,borrarTactica,renderTac} from './vistas/tacticas.js';
@@ -22,7 +23,7 @@ import {accionSync,cambioSync,iniciarSync} from './vistas/sincronizacion.js';
 
 Object.assign(RENDER,{plantel:renderPlantel,posiciones:renderPos,tacticas:renderTac,historial:renderHist,partidos:renderAna});
 
-{let y0=null;const top=$('#shTop');top.addEventListener('touchstart',e=>{y0=e.touches[0].clientY},{passive:true});top.addEventListener('touchmove',e=>{if(y0!=null&&e.touches[0].clientY-y0>70){y0=null;closeSheet()}},{passive:true});top.addEventListener('touchend',()=>{y0=null})}
+{let y0=null;const top=$('#shTop');top.addEventListener('touchstart',e=>{y0=e.touches[0].clientY},{passive:true});top.addEventListener('touchmove',e=>{if(y0!=null&&e.touches[0].clientY-y0>70){y0=null;cerrarHoja()}},{passive:true});top.addEventListener('touchend',()=>{y0=null})}
 addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(TABS.includes(h)&&h!==U.tab){U.tab=h;render()}});
 
 /* ========== Eventos ========== */
@@ -32,7 +33,7 @@ document.addEventListener('click',async e=>{
  if(a.startsWith('sync-')){await accionSync(a,b);return}
  switch(a){
   case 'tab':go(b.dataset.t);break;
-  case 'close':closeSheet();break;
+  case 'close':cerrarHoja();break;
   case 'player':openPlayer(id);break;
   case 'cat':U.cat=v;renderPlantel();break;
   case 'import':openImport();break;
@@ -67,6 +68,9 @@ document.addEventListener('click',async e=>{
   case 'tac-add':agregarTactica();break;
   case 'tac-save-xml':guardarDesdePartido(b.dataset.s);break;
   case 'tac-save-ok':confirmarDesdePartido();break;
+  case 'tac-unir':{const h=$('#tu_'+b.dataset.s);if(!h||!h.value){toast('Elija la táctica');break}const n=(lista().find(t=>t.id===h.value)||{}).name;if(unirTacticas(id,h.value)){save('set');save('matches');renderAna();toast('Unida con '+n+': los partidos cuentan para '+n)}}break;
+  case 'tac-asig':{const h=$('#tu_'+b.dataset.s),an=S.analyses.find(x=>x.id===U.ana);if(!h||!h.value){toast('Elija la táctica');break}const n=(lista().find(t=>t.id===h.value)||{}).name;if(asignarTactica(an,b.dataset.s,h.value)){save('set');save('matches');renderAna();toast('Táctica asignada: '+n)}}break;
+  case 'tac-ren':try{renombrarTactica(id,$('#tr_'+b.dataset.s).value);save('set');save('matches');renderAna();toast('Nombre cambiado')}catch(err){toast(err.message)}break;
   case 'tac-del':borrarTactica(id,b);break;
   case 'ana-proc':procAna();break;
   case 'ana-sel':U.ana=id;renderAna();break;
@@ -89,6 +93,7 @@ document.addEventListener('click',async e=>{
 });
 document.addEventListener('input',e=>{
  const t=e.target;
+ marcarCambio(t);
  if(t.id==='q'){U.q=t.value;renderPlist()}
  else if(t.id==='na_txt'){U.naSwap=false;detectarEquipos()}
  else if(t.id==='wm'){U.wm=+t.value;$('#wmv').textContent=U.wm+"'";$('#resOut').innerHTML=resBlock(S.players.filter(isSen).sort((a,b)=>a.s.res-b.s.res||a.name.localeCompare(b.name)))}
@@ -97,6 +102,8 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('change',async e=>{
  const t=e.target;
+ marcarCambio(t);
+ if(t.id==='anaSel'){U.ana=t.value;renderAna();return}
  if(cambioSync(t))return;
  if(cambioCompeticion(t))return;
  if(cambioTacticaHist(t))return;

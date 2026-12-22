@@ -15,10 +15,12 @@ const campo=(pos,k='')=>(pos||[]).filter(p=>p.pos!=='goalie').map(p=>({x:+p['x'+
    Límites aproximados, comprobados con PANAL (3-4-3) y 5-3-2 del usuario. Solo se usa en «Mis tácticas». */
 function formacionZonas(pts){const c=[0,0,0];for(const p of pts)c[p.y>=200?0:p.y<110?2:1]++;return c.join('-')}
 const VARIANTES=['','1','2'],VARN=['inicial','alternativa 1','alternativa 2'];
-/* Formación inicial y alternativas 1 y 2 (x1/y1, x2/y2) de una táctica guardada; omite las iguales a la inicial. */
+/* Formación inicial y alternativas 1 y 2 (x1/y1, x2/y2) de una táctica guardada; omite las iguales a la inicial.
+   Además, las formaciones de otras tácticas unidas a esta («Es la misma que…», en `extra`): se comparan sin nombre propio. */
 function variantes(t){
  const out=[];const base=JSON.stringify(campo(t.pos));
  VARIANTES.forEach((k,i)=>{const pts=campo(t.pos,k);if(i&&(!t.pos.some(p=>p['x'+k]!=null)||JSON.stringify(pts)===base))return;out.push({i,nombre:VARN[i],pts,formation:formacionZonas(pts)})});
+ (Array.isArray(t.extra)?t.extra:[]).forEach((pos,n)=>{const pts=campo(pos);if(pts.length)out.push({i:3+n,nombre:'',extra:true,pts,formation:formacionZonas(pts)})});
  return out;
 }
 
@@ -51,11 +53,19 @@ function identificar(tac,lib=lista()){
  return best&&best.d<Infinity?best:null;
 }
 
+/* Tácticas guardadas ordenadas de la más parecida a la menos (mejor distancia de cada una). */
+function parecidas(tac,lib=lista()){
+ if(!tac||!tac.ok)return [];
+ const a=campo(tac.pos);
+ return lib.map(t=>({t,d:Math.min(...variantes(t).map(v=>Math.min(distanciaMedia(a,v.pts),distanciaMedia(a,espejo(v.pts)))))}))
+  .filter(x=>x.d<Infinity).sort((x,y)=>x.d-y.d).map(x=>({t:x.t,d:Math.round(x.d*10)/10}));
+}
+
 /* Nombre para mostrar: «PANAL (3-4-3)», «PANAL · alternativa 2 (…)», o solo la formación si no se reconoce. */
 function nombreTactica(tac,lib){
  if(!tac||!tac.ok)return '';
  const m=identificar(tac,lib);
- return m&&m.ok?`${m.t.name}${m.variante?' · '+m.varNombre:''} (${m.formation})`:tac.formation||'';
+ return m&&m.ok?`${m.t.name}${m.variante&&m.varNombre?' · '+m.varNombre:''} (${m.formation})`:tac.formation||'';
 }
 
 /* Crea una táctica desde un XML. Lanza un error con un mensaje claro si no sirve. */
@@ -79,4 +89,4 @@ const tx=v=>TXT[v]||v;
 const tipoDe=t=>t&&t.tipo==='rival'?'rival':'mia';
 const porId=id=>lista().find(t=>t.id===id)||null;
 
-export {UMBRAL,distanciaMedia,identificar,nombreTactica,crearTactica,lista,formacionZonas,variantes,tx,estiloHistorial,tipoDe,porId};
+export {UMBRAL,distanciaMedia,identificar,parecidas,nombreTactica,crearTactica,lista,formacionZonas,variantes,tx,estiloHistorial,tipoDe,porId};

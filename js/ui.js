@@ -3,8 +3,14 @@ import {$,esc} from './util.js';
 import {S,U} from './estado.js';
 
 /* ========== Hoja modal y avisos ========== */
-function openSheet(html){$('#shBody').innerHTML=html;$('#sheet').hidden=false;document.body.style.overflow='hidden';$('.sh').scrollTop=0}
-function closeSheet(){$('#sheet').hidden=true;$('#shBody').innerHTML='';document.body.style.overflow='';U.pid=null;U.pMode=null}
+/* `sucio`: el usuario escribió o eligió algo en la hoja; al cerrarla tocando fuera, con ✕ o deslizando se pide confirmación. */
+let sucio=false;
+function openSheet(html){$('#shBody').innerHTML=html;$('#sheet').hidden=false;document.body.style.overflow='hidden';$('.sh').scrollTop=0;sucio=false}
+function closeSheet(){$('#sheet').hidden=true;$('#shBody').innerHTML='';document.body.style.overflow='';U.pid=null;U.pMode=null;sucio=false}
+function marcarCambio(t){if(t&&t.closest&&t.closest('#shBody')&&t.id!=='pnotes')sucio=true}
+const hojaConDatos=()=>sucio&&!$('#sheet').hidden;
+/* Cierre pedido por el usuario (fuera de la hoja, ✕ o deslizar): si hay datos ingresados, pregunta antes. */
+function cerrarHoja(){if(hojaConDatos()&&!confirm('¿Cerrar y descartar los datos ingresados?'))return false;closeSheet();return true}
 let tt=null;
 function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,2600)}
 /* ========== Navegación ========== */
@@ -19,4 +25,4 @@ function render(){
 function go(t){if(!TABS.includes(t))t='plantel';U.tab=t;if(location.hash!=='#'+t)try{history.replaceState(null,'','#'+t)}catch(e){}render();window.scrollTo(0,0)}
 function renderIfTab(t){if(U.tab===t)render()}
 
-export {openSheet,closeSheet,toast,TABS,RENDER,render,go,renderIfTab};
+export {openSheet,closeSheet,marcarCambio,hojaConDatos,cerrarHoja,toast,TABS,RENDER,render,go,renderIfTab};

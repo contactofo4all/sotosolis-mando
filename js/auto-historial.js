@@ -1,0 +1,96 @@
+/* Cada análisis se registra solo en el Historial (pedido del usuario, diciembre de 2026):
+   - si la táctica de un equipo no está guardada, se guarda con un nombre genérico («Rival 5-2-1-1-1»),
+     para acumular datos sobre ella; el usuario puede cambiarle el nombre o unirla con otra;
+   - se crea el partido del historial con fecha, competición, rival, tácticas, valores y resultado.
+   El nivel del rival no se puede deducir: queda vacío hasta que el usuario lo indique. Sin DOM. */
+import {S} from './estado.js';
+import {sum} from './util.js';
+import {crearTactica,estiloHistorial,identificar,lista} from './tacticas-lib.js';
+import {partidoDe} from './seleccion.js';
+
+/* «Rival 5-2-1-1-1», «Rival 5-2-1-1-1 (2)»… sin repetir un nombre existente. */
+function nombreGenerico(tipo,formation,lib=lista()){
+ const base=`${tipo==='rival'?'Rival':'Propia'} ${formation||'sin formación'}`;
+ const hay=new Set(lib.map(t=>String(t.name).toLowerCase()));
+ if(!hay.has(base.toLowerCase()))return base;
+ let n=2;while(hay.has(`${base} (${n})`.toLowerCase()))n++;
+ return `${base} (${n})`;
+}
+
+/* Táctica guardada de un lado del partido; si no se reconoce, la crea con nombre genérico. Devuelve {t, nueva} o null. */
+function asegurarTactica(an,lado,tipo){
+ const tac=an.tac&&an.tac[lado],xml=an.raw&&(lado==='home'?an.raw.hx:an.raw.ax);
+ if(!tac||!tac.ok)return null;
+ const m=identificar(tac);
+ if(m&&m.ok)return {t:m.t,nueva:false};
+ if(!xml)return null;
+ let t;try{t=crearTactica(nombreGenerico(tipo,tac.formation),xml,tipo)}catch(e){return null}
+ t.auto=true;
+ S.set.tacticas=[...lista(),t];
+ return {t,nueva:true};
+}
+
+/* Registra el análisis en el historial si aún no tiene partido. Devuelve {match, creadas:[tácticas nuevas]} o null. */
+function registrarAnalisis(an){
+ if(!an||!an.teams||an.mine==null||!an.teams[an.mine])return null;
+ an.hist=1;
+ // Ya registrado a mano: se respeta lo que eligió el usuario y no se crean tácticas.
+ const ya=partidoDe(an,S.matches);
+ if(ya){if(!ya.anaId)ya.anaId=an.id;return {match:ya,creadas:[]}}
+ const ms=an.mine===0?'home':'away',os=ms==='home'?'away':'home';
+ const mia=asegurarTactica(an,ms,'mia'),riv=asegurarTactica(an,os,'rival');
+ const creadas=[mia,riv].filter(x=>x&&x.nueva).map(x=>x.t);
+ const me=an.teams[an.mine],op=an.teams[1-an.mine]||{name:'',players:[],sum:{}};
+ const goles=t=>sum((t.players||[]).map(p=>+p.gs||0));
+ const tiros=t=>sum((t.players||[]).map(p=>+p.dg||0));
+ const e=estiloHistorial(mia&&mia.t);
+ const match={id:'h-'+an.id,anaId:an.id,date:an.date,tourn:an.comp||'',tier:'',rival:op.name||'',
+  tid:mia?mia.t.id:'',tname:mia?mia.t.name:'',form:mia?mia.t.formation:(an.tac&&an.tac[ms]&&an.tac[ms].formation)||'',
+  atk:e.atk||'',sty:e.sty||'',agg:e.agg||'',
+  rtid:riv?riv.t.id:'',rtac:riv?riv.t.name:'',
+  mval:me.sum&&+me.sum.value||'',rval:op.sum&&+op.sum.value||'',
+  gf:goles(me),gc:goles(op),pos:me.sum&&me.sum.poss!=null?me.sum.poss:'',shots:tiros(me),notes:'',auto:1};
+ S.matches.push(match);
+ return {match,creadas};
+}
+
+/* Análisis que aún no pasaron por el registro automático (partidos cargados antes de este cambio). */
+function pendientes(){return (S.analyses||[]).filter(a=>a&&!a.hist&&a.raw)}
+
+/* «Esta táctica es la misma que…»: la táctica `desde` pasa a ser una variante de `hacia`.
+   Sus posiciones se guardan en `hacia.extra` (así se reconoce en los próximos partidos),
+   los partidos del historial pasan a `hacia` y `desde` se elimina. */
+function unirTacticas(desdeId,haciaId){
+ const L=lista(),d=L.find(t=>t.id===desdeId),h=L.find(t=>t.id===haciaId);
+ if(!d||!h||d===h)return false;
+ h.extra=[...(h.extra||[]),d.pos,...(d.extra||[])];
+ for(const m of S.matches||[]){
+  if(m.tid===d.id){m.tid=h.id;m.tname=h.name;m.form=h.formation}
+  if(m.rtid===d.id){m.rtid=h.id;m.rtac=h.name}
+ }
+ S.set.tacticas=L.filter(t=>t!==d);
+ return true;
+}
+
+/* Táctica sin reconocer de un partido ya registrado a mano: «Es la misma que…» guarda sus posiciones
+   como variante de la táctica elegida y corrige el partido del historial enlazado. */
+function asignarTactica(an,lado,haciaId){
+ const tac=an&&an.tac&&an.tac[lado],h=lista().find(t=>t.id===haciaId);
+ if(!tac||!tac.ok||!h)return false;
+ h.extra=[...(h.extra||[]),tac.pos.map(p=>({pos:p.pos,x:p.x,y:p.y}))];
+ const m=partidoDe(an,S.matches),mio=(lado==='home')===(an.mine===0);
+ if(m){if(mio){m.tid=h.id;m.tname=h.name;m.form=h.formation}else{m.rtid=h.id;m.rtac=h.name}}
+ return true;
+}
+
+/* Cambia el nombre de una táctica y de los partidos que la usan. Lanza Error con mensaje claro. */
+function renombrarTactica(id,nombre){
+ const n=String(nombre||'').trim(),t=lista().find(x=>x.id===id);
+ if(!t)throw new Error('No se encontró la táctica.');
+ if(!n)throw new Error('Escribe un nombre.');
+ if(lista().some(x=>x!==t&&x.name.toLowerCase()===n.toLowerCase()))throw new Error('Ya existe una táctica con ese nombre. Si es la misma, use «Es la misma que…».');
+ t.name=n;delete t.auto;
+ for(const m of S.matches||[]){if(m.tid===id)m.tname=n;if(m.rtid===id)m.rtac=n}
+}
+
+export {nombreGenerico,asegurarTactica,registrarAnalisis,pendientes,unirTacticas,asignarTactica,renombrarTactica};

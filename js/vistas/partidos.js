@@ -6,7 +6,8 @@ import {applyRaw,matchPlayer,parseStats,parseTacXML} from '../parsers.js';
 import {save} from '../almacen.js';
 import {NOTA_COMUN,NOTA_POS,POSN,agg,alerts,anaCtx,escala,interp,nota,tags} from '../analisis.js';
 import {campoCompeticion,leerCompeticion} from './competicion.js';
-import {crearTactica,identificar} from '../tacticas-lib.js';
+import {crearTactica,identificar,parecidas} from '../tacticas-lib.js';
+import {registrarAnalisis} from '../auto-historial.js';
 import {fullPitch} from '../graficos.js';
 import {ORDEN,ordenar,tablaPlantel} from '../historial-jugador.js';
 import {comparar,rolDe,sugeridos} from '../comparar.js';
@@ -29,7 +30,7 @@ function renderAna(){
  el.innerHTML=`<div class="sec-t" style="margin-top:4px"><h2>Análisis de partidos</h2><button class="pri" data-act="ana-new" style="flex:none">+ Nuevo</button></div>
  ${modo}
  ${barraFiltros()}
- ${list.length?`<div class="pills">${list.map(a=>`<button class="pill" data-act="ana-sel" data-id="${a.id}" aria-pressed="${a.id===U.ana}">${chip(a)}</button>`).join('')}</div>`:''}
+ ${list.length?`<label class="f" style="margin:0 0 12px">Partido (${list.length})<select id="anaSel">${list.map(a=>`<option value="${a.id}" ${a.id===U.ana?'selected':''}>${chip(a)}</option>`).join('')}</select></label>`:''}
  ${an?anaView(an):`<div class="empty">${S.analyses.length?'No hay partidos analizados con estos filtros.':'Pega la tabla de estadísticas de ManagerZone para analizar tu primer partido.'}</div>`}`;
 }
 /* Comparar jugadores: elegir posición y hasta 4 jugadores; se marca el mejor valor de cada fila. */
@@ -194,8 +195,22 @@ function tacPitch(t,mine){
 }
 function tacNombre(t,lado){
  const m=identificar(t);
- if(m&&m.ok)return `<span style="font-family:var(--hd);font-size:24px;white-space:nowrap">${esc(m.t.name)}</span> <span class="mu">${esc(m.formation)}${m.variante?' · '+esc(m.varNombre):''}${m.reflejada?' · reflejada':''}</span>`;
- return `<span style="font-family:var(--hd);font-size:24px;white-space:nowrap">${esc(t.formation||'—')}</span><br><span class="note">${m?`Sin identificar (más parecida: ${esc(m.t.name)}).`:'Sin identificar.'}</span> <button data-act="tac-save-xml" data-s="${lado}" style="margin-top:4px;width:100%">Guardar con nombre</button>`;
+ if(m&&m.ok)return `<span style="font-family:var(--hd);font-size:24px;white-space:nowrap">${esc(m.t.name)}</span> <span class="mu">${esc(m.formation)}${m.variante&&m.varNombre?' · '+esc(m.varNombre):''}${m.reflejada?' · reflejada':''}</span>${corregirTactica(t,m.t,lado)}`;
+ const otras=parecidas(t).slice(0,8);
+ return `<span style="font-family:var(--hd);font-size:24px;white-space:nowrap">${esc(t.formation||'—')}</span><br><span class="note">Sin identificar.</span>
+ ${otras.length?`<label class="f" style="margin-top:4px">Es la misma que<select id="tu_${lado}"><option value="">Elegir…</option>${otras.map((x,i)=>`<option value="${x.t.id}">${esc(x.t.name)} · ${esc(x.t.formation)}${i===0?' (la más parecida)':''}</option>`).join('')}</select></label>
+ <button data-act="tac-asig" data-s="${lado}" style="margin-top:6px;width:100%">Asignar esa táctica</button>`:''}
+ <button data-act="tac-save-xml" data-s="${lado}" style="margin-top:6px;width:100%">O guardarla como nueva</button>`;
+}
+/* Corregir la táctica reconocida: cambiar su nombre o indicar que es la misma que otra (se unen). */
+function corregirTactica(tac,t,lado){
+ const otras=parecidas(tac).filter(x=>x.t.id!==t.id).slice(0,8);
+ return `${t.auto?'<p class="note" style="margin:2px 0 0;color:var(--y)">Táctica nueva, guardada con nombre genérico para acumular datos.</p>':''}
+ <details ${t.auto?'open':''} style="margin-top:4px"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--c)">Corregir táctica</summary>
+ ${otras.length?`<label class="f">Es la misma que<select id="tu_${lado}"><option value="">Elegir…</option>${otras.map((x,i)=>`<option value="${x.t.id}">${esc(x.t.name)} · ${esc(x.t.formation)}${i===0?' (la más parecida)':''}</option>`).join('')}</select></label>
+ <button data-act="tac-unir" data-id="${t.id}" data-s="${lado}" style="width:100%;margin-top:6px">Unir con esa táctica</button>`:''}
+ <label class="f" style="margin-top:8px">O cambiar el nombre<input id="tr_${lado}" maxlength="40" value="${esc(t.name)}"></label>
+ <button data-act="tac-ren" data-id="${t.id}" data-s="${lado}" style="width:100%;margin-top:6px">Cambiar nombre</button></details>`;
 }
 function formCard(an){
  if(!an.tac||(!an.tac.home&&!an.tac.away))return '';
@@ -262,8 +277,11 @@ function procAna(){
  if(mv>0)teams[mine].sum.value=Math.round(mv*1e6);
  if(rv>0)teams[1-mine].sum.value=Math.round(rv*1e6);
  const an={id:uid(),date:$('#na_date').value||today(),comp:leerCompeticion('na_comp'),teams,mine,ratings:{},xml:null};applyRaw(an,raw);
- S.analyses.push(an);save('analyses');U.ana=an.id;U.anaModo='partido';closeSheet();
- toast(`Partido procesado: ${teams[0].name} vs ${teams[1].name}`);
+ S.analyses.push(an);
+ const reg=registrarAnalisis(an);
+ save('analyses');save('matches');if(reg&&reg.creadas.length)save('set');
+ U.ana=an.id;U.anaModo='partido';closeSheet();
+ toast(`Partido procesado y registrado en el historial${reg&&reg.creadas.length?' · táctica nueva guardada: '+reg.creadas.map(t=>t.name).join(', '):''}`);
  go('partidos');
 }
 
