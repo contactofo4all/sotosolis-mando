@@ -12,7 +12,7 @@ const hojaConDatos=()=>sucio&&!$('#sheet').hidden;
 /* Cierre pedido por el usuario (fuera de la hoja, ✕ o deslizar): si hay datos ingresados, pregunta antes. */
 function cerrarHoja(){if(hojaConDatos()&&!confirm('¿Cerrar y descartar los datos ingresados?'))return false;closeSheet();return true}
 let tt=null;
-function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,2600)}
+function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,Math.min(9000,2600+Math.max(0,String(m).length-60)*40))}
 /* ========== Navegación ========== */
 const TABS=['plantel','posiciones','tacticas','historial','partidos'];
 const RENDER={};/* app.js registra aquí la función de cada pestaña */

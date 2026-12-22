@@ -1,4 +1,5 @@
 /* Pestaña Partidos: análisis de estadísticas, XML y eventos. */
+import {ordenarCrudos} from '../orden-crudos.js';
 import {$,clamp,esc,fmtD,fmtM,norm,pctOf,sum,today,uid} from '../util.js';
 import {wear} from '../modelo.js';
 import {S,U} from '../estado.js';
@@ -246,7 +247,9 @@ function formCard(an){
   <p class="note" style="margin-top:0">El pid aparece en la dirección del perfil del jugador en ManagerZone (…&pid=221844537). Se asigna una sola vez: queda en su ficha y los próximos XML lo reconocen solos.</p>
   ${me.pos.map((p,i)=>{const cur=S.players.find(q=>q.pid===p.pid);return `<label class="f" style="margin-top:6px">${i+1} · ${p.pos==='goalie'?'Arquero':'Jugador de campo'} · pid ${esc(p.pid)}<select class="pidmap" data-pid="${esc(p.pid)}"><option value="">Sin asignar</option><optgroup label="Jugaron este partido">${cand.map(q=>opt(q,cur)).join('')}</optgroup><optgroup label="Resto del plantel">${rest.map(q=>opt(q,cur)).join('')}</optgroup></select></label>`}).join('')}</details>`;
  }
- return `<div class="card"><h3>Formaciones del partido (XML)</h3><div class="g2">${blk(me,ms,true)}${blk(op,os,false)}</div>
+ const o=an.orden||{},corr=[o.xml==='invertido'&&'los XML de táctica',o.eventos==='invertido'&&'los eventos'].filter(Boolean);
+ const aviso=corr.length?`<p class="note" style="margin-top:0;color:var(--c)">Se pegaron en el lado contrario y se corrigieron solos: ${corr.join(' y ')} (se reconoció su táctica y los nombres de cada equipo).</p>`:o.xml==='sin_dato'?'<p class="note" style="margin-top:0;color:var(--o)">No se pudo comprobar cuál XML es el suyo (su táctica no está guardada o ambas se parecen a tácticas suyas). Revise que la de su equipo sea la correcta.</p>':'';
+ return `<div class="card"><h3>Formaciones del partido (XML)</h3>${aviso}<div class="g2">${blk(me,ms,true)}${blk(op,os,false)}</div>
  <p class="note">Formación deducida agrupando a los jugadores por altura en la cancha, desde la defensa hacia el ataque. El nombre sale de «Mis tácticas» (pestaña Tácticas): se compara la ubicación de los 10 jugadores de campo. Amarillo = arquero.${me&&me.ok&&!me.alt?' Las posiciones alternativas del XML (x1/y1, x2/y2) son iguales a la base.':''}${me&&me.ok&&!me.tactics&&!me.playstyle?' El XML no trae estilo ni agresión (vienen como «null»).':''}</p>
  ${same?'<p class="note" style="color:var(--o)">Ojo: ambos XML traen exactamente los mismos 11 pid. La copia del rival parece repetir los IDs, así que el cruce por ID se aplica solo a tu equipo; la forma (posiciones) sí es distinta.</p>':''}${map}</div>`;
 }
@@ -294,12 +297,17 @@ function procAna(){
  const mv=parseFloat($('#na_mv').value),rv=parseFloat($('#na_rv').value);
  if(mv>0)teams[mine].sum.value=Math.round(mv*1e6);
  if(rv>0)teams[1-mine].sum.value=Math.round(rv*1e6);
- const an={id:uid(),date:$('#na_date').value||today(),comp:leerCompeticion('na_comp'),teams,mine,ratings:{},xml:null};applyRaw(an,raw);
+ const ord=ordenarCrudos(raw,teams,mine);
+ const an={id:uid(),date:$('#na_date').value||today(),comp:leerCompeticion('na_comp'),teams,mine,ratings:{},xml:null,orden:{xml:ord.xml,eventos:ord.eventos}};applyRaw(an,ord.raw);
  S.analyses.push(an);
  const reg=registrarAnalisis(an);
  save('analyses');save('matches');if(reg&&reg.creadas.length)save('set');
  U.ana=an.id;U.anaModo='partido';closeSheet();
- toast(`Partido procesado y registrado en el historial${reg&&reg.creadas.length?' · táctica nueva guardada: '+reg.creadas.map(t=>t.name).join(', '):''}`);
+ const avisos=[];
+ if(ord.xml==='invertido')avisos.push('los XML de táctica venían en el lado contrario y se corrigieron');
+ if(ord.eventos==='invertido')avisos.push('los eventos venían en el lado contrario y se corrigieron');
+ if(ord.xml==='sin_dato')avisos.push('no se pudo comprobar cuál XML es el suyo: revise «Formaciones del partido»');
+ toast(`Partido procesado y registrado en el historial${reg&&reg.creadas.length?' · táctica nueva guardada: '+reg.creadas.map(t=>t.name).join(', '):''}${avisos.length?' · '+avisos.join(' · '):''}`);
  go('partidos');
 }
 

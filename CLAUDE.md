@@ -49,7 +49,7 @@ player   = { id, num, name, value, salary, age, temp, s:{ve,res,int,pa,rem,ca,at
 match    = { id, anaId, date, tourn, rival, tier:'mf'|'f'|'m'|'d', tid, tname, form, atk, sty:'O'|'N'|'D', agg:'A'|'N'|'P', rtid, rtac, mval, rval, gf, gc, pos, shots, notes }
            // auto:1 si lo creó el registro automático (tier, sty y agg pueden quedar vacíos). anaId: análisis del partido (los antiguos se enlazan por fecha y rival). tid/rtid: id de la táctica guardada (S.set.tacticas); mval/rval: valor de cada equipo en USD. Opcionales: los partidos antiguos no los tienen.
 analysis = { id, date, comp, teams:[{name, players:[stat], totalRaw, check, sum:{value,age,fouls,corners,sog,poss}}], mine:0|1,
-             ratings:{nombreNormalizado:valor}, raw:{hx,ax,he,ae}, tac:{home,away}, ev:{home:[evento],away:[evento]}, hist:1 }
+             ratings:{nombreNormalizado:valor}, raw:{hx,ax,he,ae}, tac:{home,away}, ev:{home:[evento],away:[evento]}, hist:1, orden }
            // hist: ya pasó por el registro automático en el historial.
 stat     = { num, name, po, min, gs, a, dis, gp, dg, dgp, ec, pas, pase, pasf, pasp, distpas, int, ent, ente, entf, entp, pos(seg), posp, dist, distpos, velpos, velcorr, cor, tl, pen, ta, tr, par }
 evento   = { min, type:'Save'|'Goal'|'Miss'|'Sub'|..., name, num, out?:{name,num} }
@@ -126,6 +126,7 @@ Está en `nota()` (`analisis.js`), con los pesos en `NOTA_POS` y `NOTA_COMUN`. R
 ### Nuevo análisis
 - Local automático: el primer equipo de la tabla es el local (así lo copia MZ; coincide con el partido de ejemplo). El nombre de cada equipo es la línea anterior al encabezado «Po Min Gs…» (`parseStats`); si no está, se usa la fila «Equipo». Hay un botón «Invertir local y visita».
 - Su equipo: por el nombre del club (sin espacios ni puntos) o por la cantidad de jugadores reconocidos.
+- Lado del XML y de los eventos (`js/orden-crudos.js`, sin DOM; pedido del usuario, dic. 2026: el equipo de la izquierda no siempre es el local de MZ): `ordenarCrudos()` intercambia los dos XML si el de su equipo no coincide con una táctica suya (tipo «mia», distancia ≤ 4) y el otro sí; intercambia los eventos si sus nombres (inicial + apellidos, porque la tabla abrevia «T. Donovan») coinciden mejor con el equipo contrario. Si no puede decidir, no cambia nada y avisa. El resultado queda en `analysis.orden = {xml, eventos}` ('ok' | 'invertido' | 'sin_dato') y se muestra en «Formaciones del partido».
 - Los XML de táctica local y visitante son obligatorios; los eventos 2D son opcionales.
 - Competición: lista `Liga, Liga Mundial, Copa Oficial, Amistoso` + las que agregue el usuario en «Otra…» (`S.set.comps`; `js/vistas/competicion.js`). Se usa también en el historial.
 
