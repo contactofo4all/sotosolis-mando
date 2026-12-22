@@ -51,8 +51,12 @@ function evaluar(cand,players){
   const it=r.items.findIndex(x=>x.p.id===c.id);if(it<0)return;
   const idsAhora=new Set(r.items.map(x=>x.p.id));
   const sale=antes[i].items.find(x=>!idsAhora.has(x.p.id))||null;
-  entra.push({g:r.g,lugar:it+1,de:r.g.cupo,pct:r.items[it].a.pct,rol:r.items[it].a.n,sale:sale?{p:sale.p,pct:sale.a.pct}:null,llenaFalta:!sale&&antes[i].faltan>0});
+  entra.push({g:r.g,lugar:it+1,de:r.g.cupo,pct:r.items[it].a.pct,rol:r.items[it].a.n,sale:sale?{p:sale.p,pct:sale.a.pct,rol:sale.a.n}:null,llenaFalta:!sale&&antes[i].faltan>0,
+   lista:r.items.map(x=>({p:x.p,pct:x.a.pct,rol:x.a.n,cand:x.p.id===c.id}))});
  });
+ /* Roles útiles: los de los grupos donde entraría y, siempre, su mejor rol. El resto se muestra aparte. */
+ const gruposEntra=new Set(entra.map(e=>e.g.k));
+ roles.forEach((r,i)=>{const g=GRUPOS.find(x=>x.roles.sen.includes(r.k));r.util=i===0||(g&&gruposEntra.has(g.k))});
  return {roles,entra,mejor:roles[0]};
 }
 

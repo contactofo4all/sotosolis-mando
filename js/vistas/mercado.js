@@ -1,17 +1,19 @@
 /* Evaluar un jugador del mercado contra el plantel (Posiciones → «Evaluar jugador del mercado»). */
 import {$,esc,fmtM} from '../util.js';
-import {SK,SKN} from '../modelo.js';
+import {SK,SKN,aff} from '../modelo.js';
 import {S} from '../estado.js';
 import {openSheet} from '../ui.js';
 import {UMBRAL} from '../plantilla.js';
 import {compararRol,evaluar,parseMercado} from '../mercado.js';
 import {EDAD_JOVEN,EDAD_VENTA,evaluarJoven} from '../entrenamiento.js';
 
+let cmpRol=null,cmpId=null;
 function tarjetaMercado(){
  return `<div class="card" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:12em"><b>Evaluar jugador del mercado</b><div class="note" style="margin:2px 0 0">Pegue la ficha de un jugador en venta y vea en qué rol aportaría y a quién superaría en su plantel.</div></div><button class="sec" data-act="mk-open" style="flex:none">Evaluar jugador</button></div>`;
 }
 
 function abrirMercado(){
+ cmpRol=cmpId=null;
  openSheet(`<h2 style="margin:6px 0 4px">Evaluar jugador del mercado</h2>
  <p class="note" style="margin-top:0">En ManagerZone, en la ficha del jugador (mercado de transferencias), seleccione desde su nombre hasta «Estado físico», cópielo y péguelo aquí. Revise los valores leídos: puede corregirlos a mano.</p>
  <label class="f">Ficha copiada<textarea id="mk_txt" style="min-height:120px" placeholder="Jorge Cabrera [H4 Pases Largos,Velocidad] …&#10;Edad: 35&#10;Velocidad (8)&#10;…"></textarea></label>
@@ -43,19 +45,30 @@ function mostrar(){
  if(falta.length)avisos.push(`Faltan habilidades (se cuentan como 0): ${falta.map(k=>SKN[k]).join(', ')}.`);
  if(d.total!=null&&d.total!==suma)avisos.push(`La suma de habilidades (${suma}) no coincide con el «Total de atributos» de la ficha (${d.total}). Revise los valores.`);
  if(c.age>=30)avisos.push(`Tiene ${c.age} años: Velocidad y Resistencia irán bajando (criterio de declive desde los 30 años).`);
- const entra=ev.entra.length?`<ul style="margin:6px 0;padding-left:20px">${ev.entra.map(e=>`<li>Entraría como <b>${e.lugar}° de ${e.de} ${esc(e.g.n.toLowerCase())}</b> (${esc(e.rol)} ${e.pct} %)${e.sale?`, en lugar de <b>${esc(e.sale.p.name)}</b> (${e.sale.pct} %)`:', en un cupo que hoy está vacío'}.</li>`).join('')}</ul>`
+ const entra=ev.entra.length?`<ul style="margin:6px 0;padding-left:20px">${ev.entra.map(e=>`<li>Entraría como <b>${e.lugar}° de ${e.de} ${esc(e.g.n.toLowerCase())}</b> (${esc(e.rol)} ${e.pct} %)${e.sale?`, en lugar de <b>${esc(e.sale.p.name)}</b> (${e.sale.pct} %)`:', en un cupo que hoy está vacío'}.<ol style="margin:4px 0 6px;padding-left:20px;font-size:14px">${e.lista.map(x=>`<li>${x.cand?`<b style="color:var(--c)">${esc(x.p.name)}</b>`:esc(x.p.name)} <span class="mu">${esc(x.rol)} ${x.pct} %</span></li>`).join('')}${e.sale?`<li style="list-style:none;margin-left:-20px" class="mu">Queda fuera: ${esc(e.sale.p.name)} (${esc(e.sale.rol)} ${e.sale.pct} %)</li>`:''}</ol></li>`).join('')}</ul>`
   :`<p style="margin:6px 0">No entraría en la plantilla recomendada: en ningún rol supera a sus jugadores actuales con ${UMBRAL} % o más.</p>`;
- const rol=ev.entra[0]?ev.roles.find(r=>r.n===ev.entra[0].rol)||ev.mejor:ev.mejor;
- const rival=ev.entra[0]&&ev.entra[0].sale?ev.entra[0].sale.p:rol.mejorPropio&&rol.mejorPropio.p;
+ const rolDef=ev.entra[0]?ev.roles.find(r=>r.n===ev.entra[0].rol)||ev.mejor:ev.mejor;
+ const rol=ev.roles.find(r=>r.k===cmpRol)||rolDef;
+ const propios=S.players.map(p=>({p,pct:aff(p,'sen',rol.k).pct})).sort((x,y)=>y.pct-x.pct);
+ const defId=ev.entra[0]&&ev.entra[0].sale&&rol===rolDef?ev.entra[0].sale.p.id:propios[0]&&propios[0].p.id;
+ const sel=propios.find(x=>x.p.id===cmpId)||propios.find(x=>x.p.id===defId);
+ const rival=sel?sel.p:null;
  const filas=compararRol(rol.k,c,rival);
+ const fila=r=>`<tr><td>${esc(r.n)}</td><td class="n"><b>${r.pct} %</b></td><td class="n">${r.lugar}° de ${r.de}</td><td>${r.mejorPropio?`${esc(r.mejorPropio.p.name)} <span class="mu">${r.mejorPropio.pct} %</span>`:'–'}</td></tr>`;
+ const cab='<thead><tr><th>Rol</th><th class="n">Afinidad</th><th class="n">Lugar</th><th>Su mejor jugador</th></tr></thead>';
+ const otros=ev.roles.filter(r=>!r.util);
  out.innerHTML=`<div class="card" style="margin:0"><h3 style="margin-bottom:4px">${esc(c.name)} <span class="est">Cálculo estimado</span></h3>
  <p class="note" style="margin:0">${c.age?c.age+' años · ':''}${d.value?'Valor '+fmtM(d.value)+' USD · ':''}${d.salary?'Sueldo '+fmtM(d.salary)+' USD · ':''}Suma de habilidades ${suma}${d.total!=null&&d.total===suma?' (cuadra con la ficha)':''}</p>
  ${avisos.length?`<ul class="note" style="color:var(--o);margin:6px 0;padding-left:18px">${avisos.map(a=>`<li>${esc(a)}</li>`).join('')}</ul>`:''}
  ${c.age&&c.age<=EDAD_JOVEN?bloqueJoven(c):''}
  <h3 style="font-size:17px;margin:10px 0 0">¿Aportaría hoy a su plantel?</h3>${entra}
- <div class="scroll"><table><thead><tr><th>Rol</th><th class="n">Afinidad</th><th class="n">Lugar</th><th>Su mejor jugador</th></tr></thead><tbody>${ev.roles.map(r=>`<tr><td>${esc(r.n)}</td><td class="n"><b>${r.pct} %</b></td><td class="n">${r.lugar}° de ${r.de}</td><td>${r.mejorPropio?`${esc(r.mejorPropio.p.name)} <span class="mu">${r.mejorPropio.pct} %</span>`:'–'}</td></tr>`).join('')}</tbody></table></div>
- <h3 style="font-size:17px;margin:12px 0 4px">${esc(rol.n)}: habilidades del ideal</h3>
- <div class="scroll"><table><thead><tr><th>Habilidad</th><th class="n">Ideal</th><th class="n">${esc(c.name.split(' ')[0])}</th>${rival?`<th class="n">${esc(rival.name.split(' ').slice(-1)[0])}</th>`:''}</tr></thead><tbody>${filas.map(f=>`<tr><td>${esc(SKN[f.k])}</td><td class="n">${f.ideal}</td><td class="n" style="${f.cand>=f.ideal?'color:var(--g);font-weight:700':f.ideal-f.cand>=2?'color:var(--r)':''}">${f.cand}</td>${rival?`<td class="n" style="${f.otro>=f.ideal?'color:var(--g);font-weight:700':f.ideal-f.otro>=2?'color:var(--r)':''}">${f.otro}</td>`:''}</tr>`).join('')}</tbody></table></div>
+ <h3 style="font-size:17px;margin:10px 0 4px">Roles donde le serviría</h3>
+ <div class="scroll"><table>${cab}<tbody>${ev.roles.filter(r=>r.util).map(fila).join('')}</tbody></table></div>
+ ${otros.length?`<details style="margin-top:6px"><summary class="note" style="cursor:pointer">Ver los otros ${otros.length} roles</summary><div class="scroll"><table>${cab}<tbody>${otros.map(fila).join('')}</tbody></table></div></details>`:''}
+ <h3 style="font-size:17px;margin:14px 0 4px">Comparar con un jugador de su plantel</h3>
+ <div class="g2"><label class="f">Rol<select id="mk_rol">${ev.roles.map(r=>`<option value="${r.k}"${r.k===rol.k?' selected':''}>${esc(r.n)}</option>`).join('')}</select></label>
+ <label class="f">Jugador<select id="mk_cmp">${propios.map(x=>`<option value="${esc(x.p.id)}"${rival&&x.p.id===rival.id?' selected':''}>${esc(x.p.name)} · ${x.pct} %</option>`).join('')}</select></label></div>
+ <div class="scroll" style="margin-top:8px"><table><thead><tr><th>Habilidad</th><th class="n">Ideal</th><th class="n">${esc(c.name.split(' ')[0])}</th>${rival?`<th class="n">${esc(rival.name.split(' ').slice(-1)[0])}</th>`:''}</tr></thead><tbody><tr><td><b>Afinidad</b></td><td></td><td class="n"><b>${rol.pct} %</b></td>${rival?`<td class="n"><b>${sel.pct} %</b></td>`:''}</tr>${filas.map(f=>`<tr><td>${esc(SKN[f.k])}</td><td class="n">${f.ideal}</td><td class="n" style="${f.cand>=f.ideal?'color:var(--g);font-weight:700':f.ideal-f.cand>=2?'color:var(--r)':''}">${f.cand}</td>${rival?`<td class="n" style="${f.otro>=f.ideal?'color:var(--g);font-weight:700':f.ideal-f.otro>=2?'color:var(--r)':''}">${f.otro}</td>`:''}</tr>`).join('')}</tbody></table></div>
  <p class="note" style="margin-bottom:0">Misma afinidad y misma plantilla recomendada de la app (estándar Senior, hasta 2 roles por jugador). Solo compara habilidades: no considera precio, sueldo, experiencia ni rendimiento en partidos. «Lugar»: posición que tendría entre sus jugadores en ese rol. Verde = cumple el ideal; rojo = le faltan 2 pelotitas o más.</p></div>`;
 }
 /* Jugador de 23 años o menos: criterios del usuario (pelotitas para su edad, velocidad, H y L) y hacia dónde va. */
@@ -71,7 +84,9 @@ function bloqueJoven(p){
 }
 /* Eventos de la hoja: devuelve true si los atendió. */
 function inputMercado(t){
- if(t.id==='mk_txt'){leerTexto();return true}
+ if(t.id==='mk_rol'){cmpRol=t.value;cmpId=null;mostrar();return true}
+ if(t.id==='mk_cmp'){cmpId=t.value;mostrar();return true}
+ if(t.id==='mk_txt'){cmpRol=cmpId=null;leerTexto();return true}
  if(t.id==='mk_name'||t.id==='mk_age'||(t.classList&&t.classList.contains('mk-sk'))){mostrar();return true}
  return false;
 }
