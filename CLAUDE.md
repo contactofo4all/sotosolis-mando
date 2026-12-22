@@ -162,6 +162,10 @@ Está en `nota()` (`analisis.js`), con los pesos en `NOTA_POS` y `NOTA_COMUN`. R
 - Filtros compartidos `U.fil` (competición, nivel del rival, mi táctica, rival, desde, hasta). El nivel sale del partido del historial enlazado.
 - Rendimiento de jugadores: por defecto los 15 análisis más recientes según los filtros; con casillas se eligen a mano (`U.sel`, parte de la selección actual). La ficha, la comparación y la tabla por jugador usan esa selección. `U.fil` y `U.sel` se guardan en `localStorage` (`sotosolis-vista`, por equipo; no van en el respaldo ni en la nube) con `guardarVista()` y se leen al abrir con `cargarVista()`.
 
+### Cómo vienen los jugadores (`evolucion()` en `historial-jugador.js`; primera tarjeta de Partidos → «Por jugador», pedido del usuario)
+- Listas «En alza» y «En baja» (misma tendencia de la ficha: últimos 3 contra los anteriores, desde 4 partidos, ±0,3).
+- Tabla: jugador, promedio de los últimos 3, tendencia y la Nota SS de cada uno de los últimos 8 partidos de la selección (del más reciente al más antiguo; «·» = no jugó; minutos si jugó menos de 45). Ordenada por el promedio de los últimos 3.
+
 ### Comparar jugadores (`js/comparar.js`, sin DOM; tarjeta en Partidos → «Por jugador»)
 - Filtro por posición habitual y hasta 4 jugadores (al inicio, los 2 con más minutos). Botón «Comparar con otros jugadores» en la ficha.
 - Filas: Nota SS promedio, partidos, minutos, resultados, goles, asistencias, G+A por 90', remates a puerta, pases %, entradas %, entradas ganadas e intercepciones por 90', atajadas (si hay arquero), tarjetas (gana el menor) y tendencia; luego afinidad con su puesto y las habilidades del ideal de su posición (Ar→ARQ, De→DEF, Me→MPC o MED Sub-21, At→DPC).

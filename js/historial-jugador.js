@@ -52,10 +52,30 @@ function porTactica(entradas){
   .sort((x,y)=>(y.prom??-1)-(x.prom??-1)||y.pj-x.pj||x.k.localeCompare(y.k));
 }
 
+/* Evolución en el tiempo: los últimos `max` partidos elegidos (del más antiguo al más reciente) y,
+   por jugador, su Nota SS en cada uno (null si no jugó), su promedio y su tendencia.
+   Filas: de mejor a peor promedio de sus últimos 3 partidos. */
+const MAX_EVOLUCION=8;
+function evolucion(players=S.players,ans=S.analyses,max=MAX_EVOLUCION){
+ const orden=[...ans].filter(a=>a&&a.teams&&a.mine!=null&&a.teams[a.mine]).sort((a,b)=>String(a.date).localeCompare(String(b.date))||String(a.id).localeCompare(String(b.id)));
+ const cols=orden.slice(-max);
+ const filas=[];
+ for(const p of players){
+  const e=perfOf(p,orden);if(!e.length)continue;
+  const porAn=new Map(e.map(x=>[x.an,x]));
+  const notas=cols.map(a=>{const x=porAn.get(a);return x?{n:x.n,min:+x.st.min||0}:null});
+  const nn=e.map(x=>x.n).filter(x=>x!=null);// e viene del más reciente al más antiguo
+  filas.push({p,po:posHabitual(e),pj:e.length,notas,prom:prom(nn),ult3:prom(nn.slice(0,3)),tend:tendencia(e)});
+ }
+ filas.sort((x,y)=>(y.ult3??-1)-(x.ult3??-1)||y.pj-x.pj||x.p.name.localeCompare(y.p.name));
+ const lista=d=>filas.filter(f=>f.tend&&f.tend.dir===d).sort((x,y)=>Math.abs(y.tend.dif)-Math.abs(x.tend.dif));
+ return {cols,filas,sube:lista('sube'),baja:lista('baja'),total:orden.length};
+}
+
 const ORDEN={prom:'Nota SS',pj:'Partidos',min:'Minutos',gs:'Goles',a:'Asistencias',pasp:'Pases %',entp:'Entradas %',int:'Intercepciones'};
 function ordenar(filas,clave){
  const k=ORDEN[clave]?clave:'prom';
  return [...filas].sort((x,y)=>(y[k]??-Infinity)-(x[k]??-Infinity)||y.min-x.min||x.p.name.localeCompare(y.p.name));
 }
 
-export {resumen,porTactica,tendencia,posHabitual,tablaPlantel,ordenar,ORDEN,MIN_TENDENCIA,UMBRAL_TENDENCIA};
+export {resumen,porTactica,tendencia,posHabitual,tablaPlantel,evolucion,MAX_EVOLUCION,ordenar,ORDEN,MIN_TENDENCIA,UMBRAL_TENDENCIA};

@@ -127,3 +127,5 @@ tr.hj-row{cursor:pointer}
 .sel-list{display:grid;gap:4px;max-height:420px;overflow:auto}.sel-it{display:flex;gap:8px;align-items:center;min-height:44px;font-size:14px;border-bottom:1px solid var(--ln);padding:2px 0}.sel-it input{width:22px;min-height:22px;flex:none}
 .hd-t td:first-child{max-width:12em;overflow:hidden;text-overflow:ellipsis}
 .sk div{grid-template-columns:minmax(0,1fr) 1.4em;row-gap:1px}.sk div .mu{grid-column:1/-1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}
+
+.evo-t th:first-child,.evo-t td:first-child{position:sticky;left:0;background:var(--p);z-index:1;min-width:8.5em}
