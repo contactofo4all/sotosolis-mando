@@ -46,7 +46,20 @@ function aff(p,set,k){
   const g=b[s]-v;if(g>0){miss.push([s,g]);gap+=g}
   if(b[s]>=IMPRESCINDIBLE&&g>=FALTA_IMPRESCINDIBLE){factor=Math.min(factor,r);criticas.push(s)}
  }
- return {k,set,n:R[set][k].n,sh:R[set][k].s,pct:Math.round(a/w*factor*100),miss,gap,criticas};
+ const pct=Math.round(a/w*factor*100),val=valoracion(p,set,k,pct);
+ return {k,set,n:R[set][k].n,sh:R[set][k].s,pct,v:val.v,comp:val,miss,gap,criticas};
+}
+/* Valoración (aprobada por el usuario, dic. 2026): afinidad × (0,8 + 0,2 × complementos).
+   Complementos de 0 a 1: 40 % habilidades secundarias (fuera del ideal del rol; sin Atajando en jugadores de campo),
+   40 % total de las 11 habilidades sobre 110 y 20 % experiencia sobre 10. Arquero: 70 % total y 30 % experiencia. */
+const VAL_BASE=0.8;
+function valoracion(p,set,k,pct){
+ const ideal=R[set][k].b,arq=k==='ARQ';
+ const tot=SK.reduce((t,s)=>t+(p.s[s]||0),0),exp=Math.max(0,Math.min(10,+p.exp||0));
+ const sec=SK.filter(s=>!(s in ideal)&&(arq||s!=='at'));
+ const secP=sec.length?sec.reduce((t,s)=>t+(p.s[s]||0),0)/(sec.length*10):0;
+ const c=arq?0.7*tot/110+0.3*exp/10:0.4*secP+0.4*tot/110+0.2*exp/10;
+ return {v:Math.round(pct*(VAL_BASE+(1-VAL_BASE)*c)),c:Math.round(c*100),sec:Math.round(secP*100),secHab:sec,tot,exp};
 }
 function rank(p,set){return Object.keys(R[set]).map(k=>aff(p,set,k)).sort((a,b)=>b.pct-a.pct||a.gap-b.gap)}
 function best(p,m){return rank(p,setOf(p,m))[0]}
@@ -62,4 +75,4 @@ const STY={O:'Ofensivo',N:'Normal',D:'Defensivo'},AGG={A:'Agresivo',N:'Normal',P
 const comboName=c=>{const [a,b]=String(c).split('-');return (STY[a]||'?')+' – '+(AGG[b]||'?')};
 const tierFromPos=(pos,n)=>{const q=pos/n;return q<=.25?'mf':q<=.5?'f':q<=.75?'m':'d'};
 
-export {IMPRESCINDIBLE,FALTA_IMPRESCINDIBLE,SK,SKL,SKN,R,FAM,FAMN,SETN,isSen,isU21,isJuv,CATF,total,setOf,aff,rank,best,wear,devPlan,TIERS,STY,AGG,comboName,tierFromPos};
+export {VAL_BASE,valoracion,IMPRESCINDIBLE,FALTA_IMPRESCINDIBLE,SK,SKL,SKN,R,FAM,FAMN,SETN,isSen,isU21,isJuv,CATF,total,setOf,aff,rank,best,wear,devPlan,TIERS,STY,AGG,comboName,tierFromPos};

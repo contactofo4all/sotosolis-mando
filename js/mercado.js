@@ -41,18 +41,18 @@ function parseMercado(txt){
 function evaluar(cand,players){
  const c={...cand,id:'__mercado',s:{...cand.s}};
  const roles=Object.keys(R.sen).map(k=>{
-  const a=aff(c,'sen',k),propios=players.map(p=>({p,pct:aff(p,'sen',k).pct})).sort((x,y)=>y.pct-x.pct);
-  const lugar=propios.filter(x=>x.pct>a.pct).length+1;
-  return {k,n:R.sen[k].n,pct:a.pct,criticas:a.criticas,miss:a.miss,lugar,de:propios.length+1,mejorPropio:propios[0]||null};
- }).sort((x,y)=>y.pct-x.pct);
+  const a=aff(c,'sen',k),propios=players.map(p=>{const x=aff(p,'sen',k);return {p,pct:x.pct,v:x.v}}).sort((x,y)=>y.v-x.v||y.pct-x.pct);
+  const lugar=propios.filter(x=>x.v>a.v).length+1;
+  return {k,n:R.sen[k].n,pct:a.pct,v:a.v,comp:a.comp,criticas:a.criticas,miss:a.miss,lugar,de:propios.length+1,mejorPropio:propios[0]||null};
+ }).sort((x,y)=>y.v-x.v||y.pct-x.pct);
  const antes=plantilla(players,'sen'),despues=plantilla([...players,c],'sen');
  const entra=[];
  despues.forEach((r,i)=>{
   const it=r.items.findIndex(x=>x.p.id===c.id);if(it<0)return;
   const idsAhora=new Set(r.items.map(x=>x.p.id));
   const sale=antes[i].items.find(x=>!idsAhora.has(x.p.id))||null;
-  entra.push({g:r.g,lugar:it+1,de:r.g.cupo,pct:r.items[it].a.pct,rol:r.items[it].a.n,sale:sale?{p:sale.p,pct:sale.a.pct,rol:sale.a.n}:null,llenaFalta:!sale&&antes[i].faltan>0,
-   lista:r.items.map(x=>({p:x.p,pct:x.a.pct,rol:x.a.n,cand:x.p.id===c.id}))});
+  entra.push({g:r.g,lugar:it+1,de:r.g.cupo,pct:r.items[it].a.pct,v:r.items[it].a.v,rol:r.items[it].a.n,sale:sale?{p:sale.p,pct:sale.a.pct,v:sale.a.v,rol:sale.a.n}:null,llenaFalta:!sale&&antes[i].faltan>0,
+   lista:r.items.map(x=>({p:x.p,pct:x.a.pct,v:x.a.v,rol:x.a.n,cand:x.p.id===c.id}))});
  });
  /* Roles útiles: los de los grupos donde entraría y, siempre, su mejor rol. El resto se muestra aparte. */
  const gruposEntra=new Set(entra.map(e=>e.g.k));

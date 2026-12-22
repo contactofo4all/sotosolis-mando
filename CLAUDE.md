@@ -87,6 +87,10 @@ Afinidad (fórmula aprobada por el usuario en diciembre de 2026; antes era `Σ m
 - Habilidad imprescindible: ideal ≥ 9 en el rol. Si a alguna le faltan 2 pelotitas o más, `afinidad = base × r` de la peor de ellas.
 - Está en `aff()` (`modelo.js`), con `IMPRESCINDIBLE` y `FALTA_IMPRESCINDIBLE`. Se etiqueta como «Cálculo estimado».
 
+Valoración (aprobada por el usuario, dic. 2026; `valoracion()` en `modelo.js`, `aff()` la entrega como `v`):
+- `valoración = afinidad × (0,8 + 0,2 × complementos)`. Complementos (0–1): 40 % habilidades secundarias (las que no están en el ideal del rol, sin Atajando en jugadores de campo; promedio sobre 10), 40 % total de las 11 habilidades sobre 110 (sin estado físico) y 20 % experiencia sobre 10. Arquero: 70 % total y 30 % experiencia.
+- La afinidad sigue decidiendo el umbral de la plantilla (65 % / 60 %); la valoración ordena dentro de cada grupo y el reparto, y el lugar en «Evaluar jugador del mercado».
+
 ### Resistencia
 100% hasta el minuto `Res × 9`; después pierde 1 pelotita cada 9 minutos: `pérdida = floor((min − Res×9)/9)` si min > Res×9.
 
@@ -174,7 +178,7 @@ Está en `nota()` (`analisis.js`), con los pesos en `NOTA_POS` y `NOTA_COMUN`. R
 ### Posiciones: plantilla recomendada (`js/plantilla.js`, sin DOM; pedido del usuario)
 - Cupos: 4 arqueros, 6 defensores, 5 mediocampistas (pases cortos o extremos, el mejor de los dos para el jugador), 4 extremos, 4 delanteros de pases cortos y 3 cabeceadores.
 - Cada jugador puede aparecer hasta en 2 roles (`MAX_ROLES`), nunca dos veces en el mismo; solo entran jugadores con afinidad ≥ 65 % (`UMBRAL`); arqueros ≥ 60 % (`UMBRAL_ARQUERO`, pedido del usuario). Ambos son criterio propio. Si un rol no se completa se muestra «Faltan N» (no se rellena por descarte).
-- Reparto de mayor a menor afinidad; todos se miden con el estándar Senior (decisión del usuario), sin importar el modo elegido.
+- Reparto de mayor a menor valoración (el umbral es de afinidad); todos se miden con el estándar Senior (decisión del usuario), sin importar el modo elegido.
 
 ### Evaluar jugador del mercado (`js/mercado.js`, sin DOM; `js/vistas/mercado.js`; Posiciones; pedido del usuario)
 - Se pega la ficha de transferencias de MZ. `parseMercado()` lee las 11 habilidades por el valor entre paréntesis («Velocidad1 … (8)»; la cifra pegada al nombre es la marca H/L de la extensión), o «Habilidad 8» por línea; edad, valor, sueldo, experiencia, estado físico, «Total de atributos» (valida la suma) y el encabezado del ojeador con `parsePotencial`. Lo que no encuentra queda vacío y se avisa; los valores se pueden corregir a mano.

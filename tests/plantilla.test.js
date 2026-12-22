@@ -19,8 +19,8 @@ test('plantel de ejemplo: solo aptos, máximo 2 roles, nunca repetido en un rol'
   const ids=x.items.map(i=>i.p.id);
   assert.equal(new Set(ids).size,ids.length);
   x.items.forEach(i=>{assert.ok(i.a.pct>=umbralDe(x.g));cuenta.set(i.p.id,(cuenta.get(i.p.id)||0)+1)});
-  // ordenados de mayor a menor afinidad
-  x.items.forEach((i,n)=>{if(n)assert.ok(x.items[n-1].a.pct>=i.a.pct)});
+  // ordenados de mayor a menor valoración (el umbral sigue siendo de afinidad)
+  x.items.forEach((i,n)=>{if(n)assert.ok(x.items[n-1].a.v>=i.a.v)});
  }
  assert.ok([...cuenta.values()].every(n=>n<=MAX_ROLES));
  assert.ok([...cuenta.values()].some(n=>n===2),'algún jugador debería servir en 2 roles');

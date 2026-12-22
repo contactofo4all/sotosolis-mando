@@ -81,3 +81,18 @@ test('plan de desarrollo: prioriza brechas grandes en habilidades de mayor peso'
  assert.equal(d.r.k,'ARQ');
  assert.deepEqual(d.list.map(x=>x.k),['at']);
 });
+
+test('Valoración: afinidad × (0,8 + 0,2 × complementos), aprobada por el usuario', async ()=>{
+ const {aff,valoracion}=await import('../js/modelo.js');
+ const {seedPlayers}=await import('../js/datos.js');
+ const cabrera={exp:10,s:{ve:8,res:8,int:8,pa:9,rem:7,ca:6,at:5,ctrl:8,en:8,pl:10,bp:2}};
+ assert.deepEqual(['MEX','MPC','EXT'].map(k=>[aff(cabrera,'sen',k).pct,aff(cabrera,'sen',k).v]),[[90,84],[89,84],[87,83]]);
+ const kandal=seedPlayers().find(p=>p.name==='Kaare Kandal'),a=aff(kandal,'sen','MEX');
+ assert.equal(a.pct,97);assert.equal(a.v,87);assert.deepEqual(a.comp.secHab,['rem','ca','bp']);
+ // sin afinidad no hay valoración; con complementos al máximo vale lo mismo que la afinidad
+ assert.equal(valoracion({exp:10,s:{}},'sen','MEX',0).v,0);
+ const lleno={exp:10,s:{ve:10,res:10,int:10,pa:10,rem:10,ca:10,at:10,ctrl:10,en:10,pl:10,bp:10}};
+ assert.equal(aff(lleno,'sen','EXT').v,100);
+ // el arquero no usa secundarias: 70 % total y 30 % experiencia
+ assert.equal(valoracion({exp:0,s:{at:10}},'sen','ARQ',100).v,Math.round(100*(0.8+0.2*0.7*10/110)));
+});
