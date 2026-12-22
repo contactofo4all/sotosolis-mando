@@ -1,7 +1,7 @@
 /* Orientación de entrenamiento: potencial del ojeador (H/L), velocidad de entrenamiento,
    habilidades al máximo, techo estimado y proyección de juveniles. Sin DOM (se prueba en Node). */
 import {norm,sum} from './util.js';
-import {SK,R,rank} from './modelo.js';
+import {SK,SKN as SKN_LARGO,R,rank} from './modelo.js';
 
 /* Nombres de habilidad tal como los muestra MZ (español e inglés). */
 const NOMBRES={
@@ -116,4 +116,39 @@ function proyeccion(p){
  return {tipo:'vender',rol:rol||null,anos,motivo:pot.s<3?`Entrena ${VELOCIDAD[pot.s].toLowerCase()} (${pot.s} estrella${pot.s>1?'s':''}): conviene desarrollarlo para venderlo a los ${EDAD_VENTA}.`:`Su potencial alto no es clave en ningún rol Senior: conviene desarrollarlo para venderlo a los ${EDAD_VENTA}.`};
 }
 
-export {estadoHab,NOMBRES,habDe,HP,VELOCIDAD,DECLINA,EDAD_DECLIVE,EDAD_VENTA,PESO_CLAVE,parsePotencial,emparejar,techo,planEntrenamiento,proyeccion};
+/* Pelotitas esperadas según la edad (tabla entregada por el usuario, diciembre de 2026; no es dato oficial de MZ):
+   suma de las 11 habilidades que debería tener como mínimo un jugador de 16 a 23 años. */
+const DISCOS_EDAD={16:25,17:30,18:35,19:40,20:45,21:50,22:55,23:60};
+const EDAD_JOVEN=23;
+function discosEdad(p){
+ const ref=DISCOS_EDAD[p.age];if(ref==null)return null;
+ const total=sum(SK.map(k=>+p.s[k]||0));
+ return {ref,total,dif:total-ref,ok:total>=ref};
+}
+
+/* Evaluación de un jugador de 23 años o menos: criterios del usuario, cada uno cumple (true), no cumple (false) o sin dato (null).
+   1) pelotitas para su edad; 2) velocidad de entrenamiento 3–4; 3) potencial alto (H) clave (ideal ≥ 8) en un rol Senior;
+   4) potencial bajo (L) que no sea clave en ese rol. «Hacia dónde va»: el mejor rol Senior donde sus H son clave. */
+function evaluarJoven(p){
+ if(!(p.age<=EDAD_JOVEN))return null;
+ const d=discosEdad(p),pot=p.pot||{},h=pot.h||[],l=pot.l||[];
+ const roles=rank(p,'sen');
+ const clave=(r,ks)=>ks.filter(k=>(R.sen[r.k].b[k]||0)>=PESO_CLAVE);
+ const conH=h.length?roles.filter(r=>clave(r,h).length):[];
+ const rumbo=conH[0]||roles[0];
+ const nombre=k=>SKN_LARGO[k]||k;
+ const criterios=[
+  {k:'discos',t:'Pelotitas para su edad',ok:d?d.ok:null,
+   txt:d?`Tiene ${d.total}; a los ${p.age} años se esperan ${d.ref} o más (${d.dif>=0?'+':''}${d.dif}).`:`Sin referencia para ${p.age} años (la tabla va de 16 a 23).`},
+  {k:'vel',t:'Velocidad de entrenamiento',ok:pot.s?pot.s>=3:null,
+   txt:pot.s?`${VELOCIDAD[pot.s]} (${pot.s} estrella${pot.s>1?'s':''}); se busca 3 o 4.`:'Falta el informe del ojeador (velocidad).'},
+  {k:'h',t:'Potencial alto (H)',ok:h.length?conH.length>0:null,
+   txt:h.length?(conH.length?`H${pot.hs||''} en ${h.map(nombre).join(' y ')}: clave para ${conH[0].n}.`:`H${pot.hs||''} en ${h.map(nombre).join(' y ')}: no son clave en ningún rol Senior.`):'Falta el informe del ojeador (H).'},
+  {k:'l',t:'Potencial bajo (L)',ok:l.length?clave(rumbo,l).length===0:null,
+   txt:l.length?(clave(rumbo,l).length?`L en ${clave(rumbo,l).map(nombre).join(' y ')}, clave para ${rumbo.n}: le costará llegar al ideal.`:`L en ${l.map(nombre).join(' y ')}: no afecta a ${rumbo.n}.`):'Falta el informe del ojeador (L).'}
+ ];
+ const evaluables=criterios.filter(c=>c.ok!=null).length,cumple=criterios.filter(c=>c.ok).length;
+ return {d,criterios,cumple,evaluables,rumbo,techo:pot.hs?techo(p):null,proy:proyeccion(p)};
+}
+
+export {DISCOS_EDAD,EDAD_JOVEN,discosEdad,evaluarJoven,estadoHab,NOMBRES,habDe,HP,VELOCIDAD,DECLINA,EDAD_DECLIVE,EDAD_VENTA,PESO_CLAVE,parsePotencial,emparejar,techo,planEntrenamiento,proyeccion};

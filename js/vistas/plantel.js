@@ -7,6 +7,7 @@ import {POSN,escala,perfOf} from '../analisis.js';
 import {avatar,evolucion,radar,rolePitch} from '../graficos.js';
 import {porTactica,resumen} from '../historial-jugador.js';
 import {seleccionActual,textoSeleccion} from '../seleccion.js';
+import {bloqueJoven} from './mercado.js';
 import {estadoHab,EDAD_DECLIVE,EDAD_VENTA,VELOCIDAD,emparejar,planEntrenamiento,proyeccion} from '../entrenamiento.js';
 import {closeSheet,openSheet,render,toast} from '../ui.js';
 
@@ -123,7 +124,7 @@ function planCard(p){
  const lista=pl.entrenar.length?`<ol style="margin:8px 0 0;padding-left:20px">${pl.entrenar.map(x=>`<li style="margin:4px 0">Subir <b>${SKN[x.k]}</b> de ${x.v} a ${x.hasta} <span class="chip w">+${x.gap}</span>${x.tipo==='H'?' <span class="chip g">H · potencial alto</span>':x.tipo==='L'?' <span class="chip">L · sube poco</span>':''}${x.limitado?` <span class="note">(ideal ${x.ideal}; techo estimado ${x.hasta})</span>`:''}</li>`).join('')}</ol>`:'<p style="margin:8px 0 0">No quedan habilidades útiles por entrenar para su rol.</p>';
  const desc=pl.descartadas.length?`<p class="note" style="margin:8px 0 0">No entrenar: ${pl.descartadas.map(x=>`${SKN[x.k]} (${MOTIVO[x.motivo]})`).join('; ')}.</p>`:'';
  const decl=pl.declive.length?`<p style="margin:8px 0 0"><span class="chip r">${p.age} años</span> Desde los ${EDAD_DECLIVE} años pierde ${pl.declive.map(k=>SKN[k]).join(' y ')}: no conviene invertir entrenamiento en ellas.</p>`:'';
- return `<div class="card"><h3>Orientación de entrenamiento <span class="est">Cálculo estimado</span></h3>${info}${proy}
+ return `<div class="card"><h3>Orientación de entrenamiento <span class="est">Cálculo estimado</span></h3>${info}${bloqueJoven(p)}${proy}
   <p class="note" style="margin:10px 0 0">Objetivo: ideal Senior de su mejor rol, <b style="color:var(--ink)">${esc(pl.r.n)}</b> (${pl.r.pct}%).</p>${lista}${desc}${decl}${rango}
   <p class="note">Orden: primero habilidades H, luego el resto y al final las L; dentro de cada grupo, pelotitas faltantes × peso en el rol. Techos y rangos H según el estudio de potencial entregado por usted (no es dato oficial de MZ). Proyección: primer equipo con velocidad 3–4 y al menos una H clave (ideal ≥ 8) en un rol Senior.</p></div>`;
 }

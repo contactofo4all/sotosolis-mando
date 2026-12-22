@@ -186,6 +186,7 @@ Está en `nota()` (`analisis.js`), con los pesos en `NOTA_POS` y `NOTA_COMUN`. R
 - Plan hacia el ideal Senior de su mejor rol: no recomienda habilidades al máximo ni Ve/Res desde los 30 años (declinan); orden H → resto → L, y dentro de cada grupo faltante × peso.
 - Techo estimado según el estudio de potencial entregado por el usuario (no oficial): el ojeador califica las 4 mejores habilidades; H4 suman 37–40 (con al menos un 10), H3 34–36, H2 ≤ 33 (hipótesis); ninguna habilidad no H supera a una H que llegó a su máximo.
 - Color de la línea de cada habilidad (`estadoHab`): verde si alcanza el ideal de su mejor rol, rojo si está marcada al máximo, amarillo si sigue en proceso (el verde tiene prioridad).
+- Jugadores de 23 años o menos (`evaluarJoven`, pedido del usuario, dic. 2026): pelotitas esperadas para la edad (`DISCOS_EDAD`, tabla del usuario: 16 → 25, 17 → 30, 18 → 35, 19 → 40, 20 → 45, 21 → 50, 22 → 55, 23 → 60; la cifra exacta cuenta como cumple), velocidad de entrenamiento 3–4, H clave (ideal ≥ 8) en un rol Senior y L que no sea clave en ese rol. Cada criterio: cumple, no cumple o sin dato; se muestra «cumple N de M» y «Hacia dónde va» (mejor rol Senior donde sus H son clave). Se usa en Evaluar jugador del mercado, en la ficha y en «Desarrollo de jugadores de 23 años o menos» (Posiciones).
 - Proyección (≤ 21 años, criterio aprobado por el usuario): «Primer equipo» con velocidad 3–4 y al menos una H clave (ideal ≥ 8) en un rol Senior (primero su mejor rol); si no, «Para vender a los 21».
 
 ## Datos de prueba
