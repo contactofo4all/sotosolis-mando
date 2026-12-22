@@ -155,7 +155,7 @@ Está en `nota()` (`analisis.js`), con los pesos en `NOTA_POS` y `NOTA_COMUN`. R
 
 ### Interfaz general
 - Hojas modales: si el usuario escribió o eligió algo, cerrar tocando fuera, con ✕ o deslizando pide confirmación (`cerrarHoja`, `ui.js`).
-- Partidos: el partido se elige en una lista desplegable (`#anaSel`), no en botones horizontales.
+- Partidos abre en «Por jugador» (decisión del usuario; `U.anaModo` = 'jugador'), con «+ Nuevo partido» en ambas vistas. En «Por partido», el partido se elige en una lista desplegable (`#anaSel`), no en botones horizontales.
 
 ### Historial ↔ Partidos (`js/seleccion.js`, sin DOM; `js/vistas/filtros.js`)
 - Dos pestañas enlazadas (decisión del usuario). Cada partido del historial se une a su análisis (`anaId` o misma fecha y rival) y despliega «Mejores jugadores» (Nota SS de mayor a menor) y «Ver análisis completo»; el análisis muestra «Ver en historial».

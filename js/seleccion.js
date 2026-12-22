@@ -54,7 +54,7 @@ function alternar(sel,id){
 }
 
 const seleccionActual=()=>seleccion(S.analyses,S.matches,U.fil,U.sel);
-const textoSeleccion=s=>s.modo==='manual'?`${s.ans.length} partido${s.ans.length===1?'':'s'} elegido${s.ans.length===1?'':'s'} a mano`:`últimos ${s.ans.length} partido${s.ans.length===1?'':'s'} analizado${s.ans.length===1?'':'s'}${s.disponibles.length>s.n?` (de ${s.disponibles.length})`:''}`;
+const textoSeleccion=s=>s.modo==='manual'?`${s.ans.length} partido${s.ans.length===1?'':'s'} elegido${s.ans.length===1?'':'s'} a mano`:`${s.ans.length===1?'el único':'los últimos '+s.ans.length} partido${s.ans.length===1?'':'s'} analizado${s.ans.length===1?'':'s'}${s.disponibles.length>s.n?` (de ${s.disponibles.length})`:''}`;
 
 /* Filtros y partidos elegidos se guardan en este equipo (localStorage), no en el respaldo ni en la nube. */
 const CLAVE_VISTA='sotosolis-vista';

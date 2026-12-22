@@ -25,9 +25,9 @@ function renderAna(){
  if(!U.ana)U.ana=list[0]?list[0].id:null;
  const an=S.analyses.find(a=>a.id===U.ana);
  const chip=a=>{const t=a.teams,ga=t[0]?sum(t[0].players.map(p=>p.gs)):0,gb=t[1]?sum(t[1].players.map(p=>p.gs)):0;return `${fmtD(a.date)} · ${esc(t[0]?t[0].name||'Local':'?')} ${ga}-${gb} ${esc(t[1]?t[1].name||'Visita':'')}`};
- const modo=`<div class="pills" role="group" aria-label="Vista">${[['partido','Por partido'],['jugador','Por jugador']].map(([k,l])=>`<button class="pill" data-act="ana-modo" data-v="${k}" aria-pressed="${(U.anaModo||'partido')===k}">${l}</button>`).join('')}</div>`;
- if(U.anaModo==='jugador'){el.innerHTML=`<div class="sec-t" style="margin-top:4px"><h2>Rendimiento por jugador</h2></div>${modo}${barraFiltros()}${tarjetaEvolucion()}${tarjetaSeleccion()}${tarjetaComparar()}${rankingJugadores()}`;return}
- el.innerHTML=`<div class="sec-t" style="margin-top:4px"><h2>Análisis de partidos</h2><button class="pri" data-act="ana-new" style="flex:none">+ Nuevo</button></div>
+ const modo=`<div class="pills" role="group" aria-label="Vista">${[['jugador','Por jugador'],['partido','Por partido']].map(([k,l])=>`<button class="pill" data-act="ana-modo" data-v="${k}" aria-pressed="${(U.anaModo||'jugador')===k}">${l}</button>`).join('')}</div>`;
+ if(U.anaModo==='jugador'){el.innerHTML=`<div class="sec-t" style="margin-top:4px"><h2>Rendimiento por jugador</h2><button class="pri" data-act="ana-new" style="flex:none">+ Nuevo partido</button></div>${modo}${barraFiltros()}${tarjetaEvolucion()}${tarjetaSeleccion()}${tarjetaComparar()}${rankingJugadores()}`;return}
+ el.innerHTML=`<div class="sec-t" style="margin-top:4px"><h2>Análisis de partidos</h2><button class="pri" data-act="ana-new" style="flex:none">+ Nuevo partido</button></div>
  ${modo}
  ${barraFiltros()}
  ${list.length?`<label class="f" style="margin:0 0 12px">Partido (${list.length})<select id="anaSel">${list.map(a=>`<option value="${a.id}" ${a.id===U.ana?'selected':''}>${chip(a)}</option>`).join('')}</select></label>`:''}
