@@ -176,6 +176,10 @@ Está en `nota()` (`analisis.js`), con los pesos en `NOTA_POS` y `NOTA_COMUN`. R
 - Cada jugador puede aparecer hasta en 2 roles (`MAX_ROLES`), nunca dos veces en el mismo; solo entran jugadores con afinidad ≥ 65 % (`UMBRAL`); arqueros ≥ 60 % (`UMBRAL_ARQUERO`, pedido del usuario). Ambos son criterio propio. Si un rol no se completa se muestra «Faltan N» (no se rellena por descarte).
 - Reparto de mayor a menor afinidad; todos se miden con el estándar Senior (decisión del usuario), sin importar el modo elegido.
 
+### Evaluar jugador del mercado (`js/mercado.js`, sin DOM; `js/vistas/mercado.js`; Posiciones; pedido del usuario)
+- Se pega la ficha de transferencias de MZ. `parseMercado()` lee las 11 habilidades por el valor entre paréntesis («Velocidad1 … (8)»; la cifra pegada al nombre es la marca H/L de la extensión), o «Habilidad 8» por línea; edad, valor, sueldo, experiencia, estado físico, «Total de atributos» (valida la suma) y el encabezado del ojeador con `parsePotencial`. Lo que no encuentra queda vacío y se avisa; los valores se pueden corregir a mano.
+- `evaluar()`: afinidad Senior en cada rol y su lugar entre los jugadores propios; plantilla recomendada con y sin él (mismas reglas: umbral y 2 roles) para decir dónde entraría y a quién dejaría fuera; tabla de habilidades del ideal contra ese jugador. Desde 30 años avisa del declive de Velocidad y Resistencia. No considera precio ni sueldo. No guarda al jugador.
+
 ### Orientación de entrenamiento (`js/entrenamiento.js`, sin DOM; ficha y «Desarrollo de juveniles» en Posiciones)
 - Informe del ojeador: se pega la página «Perfiles de Jugadores» (`1. Nombre[H4 Hab,Hab] [L2 Hab,Hab] S1` + `id: …`); se une por pid o nombre y completa el pid si falta. Las habilidades al máximo (rojo) se marcan a mano en «Editar datos» (al copiar se pierde el color).
 - S = velocidad de entrenamiento (1 muy lento … 4 muy rápido).

@@ -13,6 +13,7 @@ import {RENDER,TABS,cerrarHoja,closeSheet,go,marcarCambio,render,renderIfTab,toa
 import {asignarTactica,renombrarTactica,unirTacticas} from './auto-historial.js';
 import {applyImport,applyPot,editForm,leerPotForm,openImport,openPot,renderPotPreview,openPlayer,procPhoto,renderImpPreview,renderPlantel,renderPlist,wearBlock} from './vistas/plantel.js';
 import {renderPos,resBlock} from './vistas/posiciones.js';
+import {abrirMercado,inputMercado} from './vistas/mercado.js';
 import {agregarTactica,borrarTactica,renderTac} from './vistas/tacticas.js';
 import {cambioTacticaHist,leerTacticaHist,renderHist} from './vistas/historial.js';
 import {MAX_CMP,confirmarDesdePartido,detectarEquipos,guardarDesdePartido,openNewAna,openRaw,procAna,readRaw,renderAna} from './vistas/partidos.js';
@@ -48,6 +49,7 @@ document.addEventListener('click',async e=>{
   case 'del-p':if(b.dataset.armed){S.players=S.players.filter(p=>p.id!==U.pid);save('players');closeSheet();toast('Jugador eliminado');render()}else{b.dataset.armed='1';b.textContent='Toca de nuevo para confirmar la eliminación'}break;
   case 'imp-parse':U.imp=parseRoster($('#impTxt').value);renderImpPreview();break;
   case 'imp-save':applyImport();break;
+  case 'mk-open':abrirMercado();break;
   case 'posmode':U.posMode=v;renderPos();break;
   case 'poscat':U.posCat=v;renderPos();break;
   case 'ct-kind':U.ctKind=v;U.ctSel=1;renderTac();break;
@@ -94,6 +96,7 @@ document.addEventListener('click',async e=>{
 document.addEventListener('input',e=>{
  const t=e.target;
  marcarCambio(t);
+ if(inputMercado(t))return;
  if(t.id==='q'){U.q=t.value;renderPlist()}
  else if(t.id==='na_txt'){U.naSwap=false;detectarEquipos()}
  else if(t.id==='wm'){U.wm=+t.value;$('#wmv').textContent=U.wm+"'";$('#resOut').innerHTML=resBlock(S.players.filter(isSen).sort((a,b)=>a.s.res-b.s.res||a.name.localeCompare(b.name)))}

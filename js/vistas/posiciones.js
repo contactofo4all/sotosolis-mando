@@ -3,6 +3,7 @@ import {$,esc} from '../util.js';
 import {CATF,R,SETN,SKL,aff,best,isSen,wear} from '../modelo.js';
 import {EDAD_VENTA,planEntrenamiento,proyeccion} from '../entrenamiento.js';
 import {S,U} from '../estado.js';
+import {tarjetaMercado} from './mercado.js';
 import {GRUPOS,UMBRAL,UMBRAL_ARQUERO,MAX_ROLES,umbralDe,plantilla} from '../plantilla.js';
 
 /* ========== Render: Posiciones y Resistencia ========== */
@@ -27,6 +28,7 @@ function renderPos(){
  <div class="pills">${[['auto','Auto: > 21 Senior / ≤ 21 Sub-21'],['sen','Todos vs Senior'],['u21','Todos vs Sub-21']].map(([k,l])=>`<button class="pill" data-act="posmode" data-v="${k}" aria-pressed="${m===k}">${l}</button>`).join('')}</div>
  <div class="pills">${[['all','Todos'],['sen','Senior'],['u21','Sub-21'],['juv','Juveniles']].map(([k,l])=>`<button class="pill" data-act="poscat" data-v="${k}" aria-pressed="${U.posCat===k}">${l}</button>`).join('')}</div>
  ${tarjetaPlantilla(pl)}
+ ${tarjetaMercado()}
  ${blocks.map(([set,ps,t])=>ps.length?`<div class="card"><h3 style="margin:0">Afinidad · ${esc(t)}</h3>
   <details style="margin-top:6px"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--c)">Matriz completa de afinidad (%)</summary>${matrix(ps,set)}</details></div>`:'').join('')}
  <p class="note" style="margin:-4px 2px 14px">Regla: cada habilidad aporta según su peso ideal y según el cuadrado de cuánto cumple (un exceso no suma; un déficit pesa más). Si a una habilidad imprescindible del rol (ideal 9 o 10) le faltan 2 pelotitas o más, toda la afinidad se multiplica por lo que cumple de ella. Toca un jugador para ver qué pelotitas le faltan.</p>
