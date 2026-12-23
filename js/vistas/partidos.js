@@ -138,7 +138,7 @@ function anaView(an){
   <div class="tm ${homeFirst?'me':''}">${esc(an.teams[0].name||'Local')}</div><div class="big">${sum(an.teams[0].players.map(p=>p.gs))} – ${an.teams[1]?sum(an.teams[1].players.map(p=>p.gs)):0}</div><div class="tm ${homeFirst?'':'me'}">${esc(an.teams[1]?an.teams[1].name||'Visita':'')}</div></div>
   <p class="note" style="text-align:center;margin:6px 0 0">${fmtD(an.date)} · ${esc(an.comp||'')} · ${ctx.dur} min · ${gf>gc?'<b style="color:var(--g)">Victoria</b>':gf===gc?'<b style="color:var(--y)">Empate</b>':'<b style="color:var(--r)">Derrota</b>'}${mvp?` · Mejor nota: <b>${esc(mvp.st.name)}</b> ${mvp.n}`:''}</p>
   <label class="sel-it" style="border:0;justify-content:center;margin-top:6px"><input type="checkbox" data-sel="${an.id}" ${seleccionActual().ans.some(a=>a.id===an.id)?'checked':''}><span>Usar en el rendimiento de los jugadores</span></label>
-  <div class="row" style="margin-top:6px">${(m=>m?`<button class="sec" data-act="h-goto" data-id="${m.id}">Ver en historial</button>`:'<button class="sec" data-act="ana-hist">Registrar en historial</button>')(partidoDe(an,S.matches))}<button data-act="ana-raw">XML / eventos</button><button class="dng" data-act="ana-del" style="flex:0 1 130px">Eliminar</button></div></div>
+  <div class="row" style="margin-top:6px">${(m=>m?`<button class="sec" data-act="h-goto" data-id="${m.id}">Ver en historial</button>`:'<button class="sec" data-act="ana-hist">Registrar en historial</button>')(partidoDe(an,S.matches))}<button data-act="ana-raw">Editar XML</button><button class="dng" data-act="ana-del" style="flex:0 1 130px">Eliminar</button></div></div>
  <div class="card"><div style="display:flex;justify-content:space-between;font-weight:700;margin-bottom:4px"><span style="color:var(--g)">${esc(me.name||S.set.club)}</span><span class="mu">${esc(opName)}</span></div>
   ${metrics.map(([l,a,b])=>{const t=(+a)+(+b)||1;return `<div class="cmp"><span class="lbl">${l}</span><b>${a}</b><div class="two"><span style="width:${a/t*100}%"></span><span style="width:${b/t*100}%"></span></div><b>${b}</b></div>`}).join('')}
   ${sr?`<div class="scroll" style="margin-top:10px"><table><thead><tr><th>Resumen</th><th class="n">Valor</th><th class="n">Edad</th><th class="n">Faltas</th><th class="n">Córners</th><th class="n">Disparos a puerta</th><th class="n">Posesión</th></tr></thead><tbody>${sr}</tbody></table></div>`:''}
@@ -191,19 +191,21 @@ function detectarEquipos(){
  <p class="note" style="margin:6px 0 0">${t.map(x=>x.players.length).join(' + ')} jugadores.${t.length<2?' Falta el segundo equipo.':''}</p>${val?`<ul class="note" style="color:var(--o);margin:4px 0 0;padding-left:18px">${val}</ul>`:''}
  ${t.length===2?'<button data-act="na-swap" style="margin-top:6px">Invertir local y visita</button>':''}</div>`;
 }
-const readRaw=p=>({hx:$('#'+p+'_hx').value,ax:$('#'+p+'_ax').value,he:$('#'+p+'_he').value,ae:$('#'+p+'_ae').value});
+/* Los eventos 2D no se pueden copiar desde MZ (dic. 2026): el campo solo aparece en análisis antiguos que ya los traen. */
+const valor=id=>{const e=$(id);return e?e.value:''};
+const readRaw=p=>({hx:valor('#'+p+'_hx'),ax:valor('#'+p+'_ax'),he:valor('#'+p+'_he'),ae:valor('#'+p+'_ae')});
 function rawFields(pfx,an){
  const r=(an&&an.raw)||{};
  const ta=(k,l,ph)=>`<label class="f" style="margin-top:8px">${l}<textarea id="${pfx}_${k}" style="min-height:90px" placeholder="${esc(ph)}">${esc(r[k]||'')}</textarea></label>`;
  return `<h3 style="margin:14px 0 0;font-size:17px">Tácticas (XML, obligatorio)</h3>
  <p class="note" style="margin:2px 0 0">En la vista 2D del partido usa «CopiarXML(local)» y «CopiarXML(visitante)». Con ellos se identifica la táctica de cada equipo.</p>
  ${ta('hx','XML local','<?xml version="1.0" ?><SoccerTactics>…')}${ta('ax','XML visitante','<?xml version="1.0" ?><SoccerTactics>…')}
- <details ${an&&(r.he||r.ae)?'open':''} style="margin-top:8px"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--c)">Eventos de la vista 2D (opcional)</summary>
+ ${r.he||r.ae?`<details style="margin-top:8px"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--c)">Eventos de la vista 2D (opcional)</summary>
  <p class="note" style="margin:0">Copia la lista de eventos de cada lado (atajadas, goles, remates desviados y cambios).</p>
- ${ta('he','Eventos local (columna izquierda)',"7' Tomas Donovan(1) Save")}${ta('ae','Eventos visitante (columna derecha)',"28' Carlos Alberto Fierro(7) Goal")}</details>`;
+ ${ta('he','Eventos local (columna izquierda)',"7' Tomas Donovan(1) Save")}${ta('ae','Eventos visitante (columna derecha)',"28' Carlos Alberto Fierro(7) Goal")}</details>`:''}`;
 }
 function openRaw(an){
- openSheet(`<h2 style="margin:6px 0 4px">XML y eventos</h2><p class="note" style="margin-top:0">${esc(an.teams.map(t=>t.name).join(' vs '))} · ${fmtD(an.date)}</p>${rawFields('xa',an)}<button class="pri" data-act="raw-save" style="width:100%;margin-top:10px">Guardar y analizar</button>`);
+ openSheet(`<h2 style="margin:6px 0 4px">XML del partido</h2><p class="note" style="margin-top:0">${esc(an.teams.map(t=>t.name).join(' vs '))} · ${fmtD(an.date)}</p>${rawFields('xa',an)}<button class="pri" data-act="raw-save" style="width:100%;margin-top:10px">Guardar y analizar</button>`);
 }
 function tacPitch(t,mine){
  return fullPitch(t.pos.map((p,i)=>{
