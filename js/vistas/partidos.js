@@ -251,7 +251,9 @@ function formCard(an){
  }
  const o=an.orden||{},corr=[o.xml==='invertido'&&'los XML de táctica',o.eventos==='invertido'&&'los eventos'].filter(Boolean);
  const aviso=corr.length?`<p class="note" style="margin-top:0;color:var(--c)">Se pegaron en el lado contrario y se corrigieron solos: ${corr.join(' y ')} (se reconoció su táctica y los nombres de cada equipo).</p>`:o.xml==='sin_dato'?'<p class="note" style="margin-top:0;color:var(--o)">No se pudo comprobar cuál XML es el suyo (su táctica no está guardada o ambas se parecen a tácticas suyas). Revise que la de su equipo sea la correcta.</p>':'';
- return `<div class="card"><h3>Formaciones del partido (XML)</h3>${aviso}<div class="g2">${blk(me,ms,true)}${blk(op,os,false)}</div>
+ const inv=[me&&me.invertida&&'su equipo',op&&op.invertida&&'el rival'].filter(Boolean);
+ const avisoInv=inv.length?`<p class="note" style="margin-top:0;color:var(--c)">El XML de ${inv.join(' y de ')} venía invertido (delanteros junto al propio arco) y se dio vuelta para dibujarlo y reconocer la táctica.</p>`:'';
+ return `<div class="card"><h3>Formaciones del partido (XML)</h3>${aviso}${avisoInv}<div class="g2">${blk(me,ms,true)}${blk(op,os,false)}</div>
  <p class="note">Formación deducida agrupando a los jugadores por altura en la cancha, desde la defensa hacia el ataque. El nombre sale de «Mis tácticas» (pestaña Tácticas): se compara la ubicación de los 10 jugadores de campo. Amarillo = arquero.${me&&me.ok&&!me.alt?' Las posiciones alternativas del XML (x1/y1, x2/y2) son iguales a la base.':''}${me&&me.ok&&!me.tactics&&!me.playstyle?' El XML no trae estilo ni agresión (vienen como «null»).':''}</p>
  ${same?'<p class="note" style="color:var(--o)">Ojo: ambos XML traen exactamente los mismos 11 pid. La copia del rival parece repetir los IDs, así que el cruce por ID se aplica solo a tu equipo; la forma (posiciones) sí es distinta.</p>':''}${map}</div>`;
 }

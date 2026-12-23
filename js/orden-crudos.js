@@ -1,7 +1,7 @@
 /* Comprueba que el XML de táctica y los eventos 2D de cada lado correspondan al equipo correcto
    (pedido del usuario, dic. 2026: el orden local/visita de MZ no siempre coincide con el de la tabla). Sin DOM. */
 import {norm} from './util.js';
-import {identificar,lista,tipoDe} from './tacticas-lib.js';
+import {identificar,lista,orientar,tipoDe} from './tacticas-lib.js';
 import {parseEvents,parseTacXML} from './parsers.js';
 
 /* La tabla de MZ abrevia el nombre («T. Donovan») y los eventos lo traen completo («Tomas Donovan»): se compara inicial + apellidos. */
@@ -19,7 +19,7 @@ const esMia=id=>!!(id&&id.ok&&tipoDe(id.t)==='mia');
 function ordenarCrudos(raw,teams,mine,lib=lista()){
  const r={...raw},res={raw:r,xml:'sin_dato',eventos:'sin_dato'};
  // XML: el lado del propio equipo debe coincidir con una táctica suya y el otro no.
- const idH=identificar(parseTacXML(r.hx),lib),idA=identificar(parseTacXML(r.ax),lib);
+ const idH=identificar(orientar(parseTacXML(r.hx),lib),lib),idA=identificar(orientar(parseTacXML(r.ax),lib),lib);
  const propio=mine===0?idH:idA,otro=mine===0?idA:idH;
  if(esMia(propio)&&!esMia(otro))res.xml='ok';
  else if(!esMia(propio)&&esMia(otro)){[r.hx,r.ax]=[r.ax,r.hx];res.xml='invertido'}

@@ -3,7 +3,7 @@
    asigna cada jugador al puesto más cercano de la otra táctica (asignación óptima) y mide la distancia media. */
 import {S} from './estado.js';
 import {uid} from './util.js';
-import {parseTacXML} from './parsers.js';
+import {formationOf,parseTacXML} from './parsers.js';
 
 const UMBRAL=4; // distancia media máxima (unidades del XML, cancha de unos 210 × 330) para dar la táctica por reconocida.
 // El XML del partido trae las coordenadas exactas de la táctica (distancia 0); entre tácticas distintas del usuario la menor distancia es 7,7.
@@ -38,6 +38,29 @@ function distanciaMedia(a,b){
 }
 const espejo=pts=>pts.map(p=>({x:ANCHO-p.x,y:p.y}));
 
+/* Orientación del XML del partido (observado por el usuario, dic. 2026): en algunos partidos MZ entrega los jugadores de campo
+   invertidos de arriba abajo (los delanteros cerca del propio arco); el arquero sigue en y = 315.
+   Centro del volteo: y' = c − y, con c entre 318 y 334 (el ajuste exacto con la táctica MATANZA del usuario fue 326). */
+const ESPEJO=326,ESPEJOS=[318,320,322,324,326,328,330,332,334];
+function voltear(tac,c=ESPEJO){
+ const f=y=>c-y,pos=tac.pos.map(p=>p.pos==='goalie'?{...p}:{...p,y:f(p.y),y1:f(p.y1),y2:f(p.y2)});
+ return {...tac,pos,formation:formationOf(pos),invertida:true,centro:c};
+}
+/* Devuelve la táctica orientada con el propio arco abajo (y alta = defensa).
+   1) Si alguna táctica guardada por el usuario (no las genéricas automáticas) coincide mejor volteada que sin voltear, se voltea.
+   2) Si no coincide con ninguna, se voltea cuando hay más jugadores en zona de ataque (y < 110) que en defensa (y ≥ 200). */
+function orientar(tac,lib=lista()){
+ if(!tac||!tac.ok||tac.invertida!=null)return tac;
+ lib=lib.filter(t=>!t.auto);// las guardadas solas pudieron quedar con la orientación invertida
+ const normal=identificar(tac,lib);
+ let mejor=null;
+ for(const c of ESPEJOS){const f=voltear(tac,c),m=identificar(f,lib);if(m&&(!mejor||m.d<mejor.m.d))mejor={f,m}}
+ if(mejor&&mejor.m.ok&&(!normal||!normal.ok||mejor.m.d<normal.d))return mejor.f;
+ if(normal&&normal.ok)return {...tac,invertida:false};
+ const pts=campo(tac.pos),def=pts.filter(p=>p.y>=200).length,ata=pts.filter(p=>p.y<110).length;
+ return ata>def?voltear(tac):{...tac,invertida:false};
+}
+
 function lista(){return Array.isArray(S.set.tacticas)?S.set.tacticas:[]}
 
 /* Devuelve {t, d, reflejada, variante, ok} con la táctica guardada (y la formación: inicial o alternativa) más parecida. */
@@ -69,12 +92,13 @@ function nombreTactica(tac,lib){
 }
 
 /* Crea una táctica desde un XML. Lanza un error con un mensaje claro si no sirve. */
-function crearTactica(nombre,xml,tipo='mia'){
+function crearTactica(nombre,xml,tipo='mia',centro=null){
  const name=String(nombre||'').trim();
  if(!name)throw new Error('Escribe un nombre para la táctica.');
- const t=parseTacXML(xml);
- if(!t)throw new Error('Pega el XML de la táctica.');
- if(!t.ok)throw new Error(t.msg);
+ const t0=parseTacXML(xml);
+ if(!t0)throw new Error('Pega el XML de la táctica.');
+ if(!t0.ok)throw new Error(t0.msg);
+ const t=centro?voltear(t0,centro):t0;
  if(campo(t.pos).length!==10)throw new Error(`El XML trae ${campo(t.pos).length} jugadores de campo; se esperan 10.`);
  const pos=t.pos.map(p=>({pos:p.pos,pid:p.pid,x:p.x,y:p.y,x1:p.x1,y1:p.y1,x2:p.x2,y2:p.y2}));
  return {id:uid(),name,tipo:tipo==='rival'?'rival':'mia',formation:formacionZonas(campo(pos)),estilo:{tactics:t.tactics,playstyle:t.playstyle,aggression:t.aggression},pos};
@@ -89,4 +113,4 @@ const tx=v=>TXT[v]||v;
 const tipoDe=t=>t&&t.tipo==='rival'?'rival':'mia';
 const porId=id=>lista().find(t=>t.id===id)||null;
 
-export {UMBRAL,distanciaMedia,identificar,parecidas,nombreTactica,crearTactica,lista,formacionZonas,variantes,tx,estiloHistorial,tipoDe,porId};
+export {ESPEJO,voltear,orientar,UMBRAL,distanciaMedia,identificar,parecidas,nombreTactica,crearTactica,lista,formacionZonas,variantes,tx,estiloHistorial,tipoDe,porId};

@@ -2,6 +2,7 @@
 import {money,norm,sum,uid} from './util.js';
 import {SK,total} from './modelo.js';
 import {S} from './estado.js';
+import {orientar} from './tacticas-lib.js';
 
 function rowToPlayer(num,name,val,sal,nums){
  const p={id:uid(),num:+num||0,name:String(name).trim(),value:money(val),salary:money(sal),age:nums[0],temp:nums[1],s:{},exp:nums[13],ef:nums[14],t:nums[15],photo:null,notes:''};
@@ -187,7 +188,7 @@ function parseEvents(txt){
 }
 function applyRaw(an,raw){
  an.raw={hx:raw.hx||'',ax:raw.ax||'',he:raw.he||'',ae:raw.ae||''};
- an.tac={home:parseTacXML(an.raw.hx),away:parseTacXML(an.raw.ax)};
+ an.tac={home:orientar(parseTacXML(an.raw.hx)),away:orientar(parseTacXML(an.raw.ax))};
  an.ev={home:parseEvents(an.raw.he),away:parseEvents(an.raw.ae)};
 }
 

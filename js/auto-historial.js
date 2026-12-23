@@ -5,7 +5,8 @@
    El nivel del rival no se puede deducir: queda vacío hasta que el usuario lo indique. Sin DOM. */
 import {S} from './estado.js';
 import {sum} from './util.js';
-import {crearTactica,estiloHistorial,identificar,lista} from './tacticas-lib.js';
+import {crearTactica,estiloHistorial,formacionZonas,identificar,lista,voltear} from './tacticas-lib.js';
+import {applyRaw} from './parsers.js';
 import {partidoDe} from './seleccion.js';
 
 /* «Rival 5-2-1-1-1», «Rival 5-2-1-1-1 (2)»… sin repetir un nombre existente. */
@@ -24,7 +25,7 @@ function asegurarTactica(an,lado,tipo){
  const m=identificar(tac);
  if(m&&m.ok)return {t:m.t,nueva:false};
  if(!xml)return null;
- let t;try{t=crearTactica(nombreGenerico(tipo,tac.formation),xml,tipo)}catch(e){return null}
+ let t;try{t=crearTactica(nombreGenerico(tipo,tac.formation),xml,tipo,tac.invertida?tac.centro:null)}catch(e){return null}
  t.auto=true;
  S.set.tacticas=[...lista(),t];
  return {t,nueva:true};
@@ -93,4 +94,30 @@ function renombrarTactica(id,nombre){
  for(const m of S.matches||[]){if(m.tid===id)m.tname=n;if(m.rtid===id)m.rtac=n}
 }
 
-export {nombreGenerico,asegurarTactica,registrarAnalisis,pendientes,unirTacticas,asignarTactica,renombrarTactica};
+/* Una vez (dic. 2026): vuelve a leer los XML de los análisis guardados con la orientación corregida.
+   Si un lado venía invertido y su táctica se guardó sola (nombre genérico), se voltea; si entonces coincide
+   con otra táctica guardada, se une con ella; si no, se le pone el nombre genérico de su formación real.
+   Devuelve cuántos lados se corrigieron. */
+function reorientarAnalisis(){
+ let n=0;
+ for(const an of S.analyses||[]){
+  if(!an||!an.raw)continue;
+  applyRaw(an,an.raw);
+  for(const lado of ['home','away']){
+   const tac=an.tac&&an.tac[lado];if(!tac||!tac.invertida)continue;
+   n++;
+   const m=partidoDe(an,S.matches);if(!m)continue;
+   const mio=(lado==='home')===(an.mine===0),id=mio?m.tid:m.rtid,t=lista().find(x=>x.id===id);
+   if(!t||!t.auto)continue;
+   const v=voltear({ok:true,pos:t.pos},tac.centro);
+   t.pos=v.pos;t.formation=formacionZonas(t.pos.filter(p=>p.pos!=='goalie'));
+   const otras=lista().filter(x=>x!==t),igual=identificar(tac,otras);
+   if(igual&&igual.ok){unirTacticas(t.id,igual.t.id);continue}
+   t.name=nombreGenerico(mio?'mia':'rival',tac.formation,otras);
+   for(const x of S.matches||[]){if(x.tid===t.id){x.tname=t.name;x.form=t.formation}if(x.rtid===t.id)x.rtac=t.name}
+  }
+ }
+ return n;
+}
+
+export {reorientarAnalisis,nombreGenerico,asegurarTactica,registrarAnalisis,pendientes,unirTacticas,asignarTactica,renombrarTactica};
