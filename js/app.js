@@ -10,7 +10,7 @@ import {seedAnalysis,seedPlayers} from './datos.js';
 import {backup,cargar,csv,save} from './almacen.js';
 import {agg} from './analisis.js';
 import {RENDER,TABS,cerrarHoja,closeSheet,go,marcarCambio,render,renderIfTab,toast} from './ui.js';
-import {asignarTactica,renombrarTactica,unirTacticas} from './auto-historial.js';
+import {asignarTactica,reasignarTactica,renombrarTactica,unirTacticas} from './auto-historial.js';
 import {applyImport,applyPot,editForm,leerPotForm,openImport,openPot,renderPotPreview,openPlayer,procPhoto,renderImpPreview,renderPlantel,renderPlist,wearBlock} from './vistas/plantel.js';
 import {renderPos,resBlock} from './vistas/posiciones.js';
 import {abrirMercado,inputMercado} from './vistas/mercado.js';
@@ -72,6 +72,7 @@ document.addEventListener('click',async e=>{
   case 'tac-save-ok':confirmarDesdePartido();break;
   case 'tac-unir':{const h=$('#tu_'+b.dataset.s);if(!h||!h.value){toast('Elija la táctica');break}const n=(lista().find(t=>t.id===h.value)||{}).name;if(unirTacticas(id,h.value)){save('set');save('matches');renderAna();toast('Unida con '+n+': los partidos cuentan para '+n)}}break;
   case 'tac-asig':{const h=$('#tu_'+b.dataset.s),an=S.analyses.find(x=>x.id===U.ana);if(!h||!h.value){toast('Elija la táctica');break}const n=(lista().find(t=>t.id===h.value)||{}).name;if(asignarTactica(an,b.dataset.s,h.value)){save('set');save('matches');renderAna();toast('Táctica asignada: '+n)}}break;
+  case 'tac-reasig':{const h=$('#tu_'+b.dataset.s),an=S.analyses.find(x=>x.id===U.ana);if(!h||!h.value){toast('Elija la táctica');break}const t=reasignarTactica(an,b.dataset.s,h.value==='nueva'?null:h.value);if(t){save('set');save('matches');renderAna();toast(h.value==='nueva'?'Guardada como «'+t.name+'»: puede cambiarle el nombre':'Este partido ahora cuenta para '+t.name)}}break;
   case 'tac-ren':try{renombrarTactica(id,$('#tr_'+b.dataset.s).value);save('set');save('matches');renderAna();toast('Nombre cambiado')}catch(err){toast(err.message)}break;
   case 'tac-del':borrarTactica(id,b);break;
   case 'ana-proc':procAna();break;

@@ -5,7 +5,8 @@
    El nivel del rival no se puede deducir: queda vacío hasta que el usuario lo indique. Sin DOM. */
 import {S} from './estado.js';
 import {sum} from './util.js';
-import {crearTactica,estiloHistorial,formacionZonas,identificar,lista,voltear} from './tacticas-lib.js';
+import {crearTactica,distanciaMedia,estiloHistorial,formacionZonas,identificar,lista,voltear} from './tacticas-lib.js';
+const campo=pos=>(pos||[]).filter(p=>p.pos!=='goalie').map(p=>({x:+p.x||0,y:+p.y||0}));
 import {applyRaw} from './parsers.js';
 import {partidoDe} from './seleccion.js';
 
@@ -120,4 +121,38 @@ function reorientarAnalisis(){
  return n;
 }
 
-export {reorientarAnalisis,nombreGenerico,asegurarTactica,registrarAnalisis,pendientes,unirTacticas,asignarTactica,renombrarTactica};
+/* Táctica reconocida que no era la correcta: este partido pasa a la táctica elegida (o a una nueva genérica si haciaId es null).
+   Quita de la táctica anterior las posiciones de este XML que se le hubieran agregado; no borra ni une tácticas. */
+function reasignarTactica(an,lado,haciaId){
+ const tac=an&&an.tac&&an.tac[lado];if(!tac||!tac.ok)return null;
+ const m=partidoDe(an,S.matches),mio=(lado==='home')===(an.mine===0),pts=campo(tac.pos);
+ for(const t of lista())if(Array.isArray(t.extra))t.extra=t.extra.filter(pos=>!(distanciaMedia(campo(pos),pts)<0.5));
+ let h=haciaId?lista().find(t=>t.id===haciaId):null;
+ if(haciaId&&!h)return null;
+ if(!h){
+  const xml=an.raw&&(lado==='home'?an.raw.hx:an.raw.ax);
+  try{h=crearTactica(nombreGenerico(mio?'mia':'rival',tac.formation),xml,mio?'mia':'rival',tac.invertida?tac.centro:null)}catch(e){return null}
+  h.auto=true;S.set.tacticas=[...lista(),h];
+ }else{
+  const id=identificar(tac,[h]);if(!(id&&id.ok&&id.d<0.5))h.extra=[...(h.extra||[]),tac.pos.map(p=>({pos:p.pos,x:p.x,y:p.y}))];
+ }
+ if(m){if(mio){m.tid=h.id;m.tname=h.name;m.form=h.formation}else{m.rtid=h.id;m.rtac=h.name}}
+ return h;
+}
+/* Una vez, tras la regla «gana la formación inicial reconocida»: los partidos cuya táctica cambió con esa regla
+   se pasan a la táctica reconocida (y se quitan las posiciones que la corrección anterior había agregado a la otra). */
+function reidentificarPartidos(){
+ let n=0;
+ for(const an of S.analyses||[]){
+  const m=an&&partidoDe(an,S.matches);if(!m||!an.tac)continue;
+  for(const lado of ['home','away']){
+   const tac=an.tac[lado];if(!tac||!tac.ok||!tac.invertida)continue;
+   // Sin las posiciones unidas (`extra`): la corrección anterior pudo haber agregado este mismo XML a la táctica equivocada.
+   const mio=(lado==='home')===(an.mine===0),actual=mio?m.tid:m.rtid,id=identificar(tac,lista().map(t=>({...t,extra:[]})));
+   if(id&&id.ok&&id.variante===0&&id.t.id!==actual&&!(lista().find(t=>t.id===actual)||{}).auto){reasignarTactica(an,lado,id.t.id);n++}
+  }
+ }
+ return n;
+}
+
+export {reasignarTactica,reidentificarPartidos,reorientarAnalisis,nombreGenerico,asegurarTactica,registrarAnalisis,pendientes,unirTacticas,asignarTactica,renombrarTactica};

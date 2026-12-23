@@ -55,7 +55,8 @@ function orientar(tac,lib=lista()){
  const normal=identificar(tac,lib);
  let mejor=null;
  for(const c of ESPEJOS){const f=voltear(tac,c),m=identificar(f,lib);if(m&&(!mejor||m.d<mejor.m.d))mejor={f,m}}
- if(mejor&&mejor.m.ok&&(!normal||!normal.ok||mejor.m.d<normal.d))return mejor.f;
+ // Se decide con el mejor centro, pero siempre se voltea con ESPEJO para que las posiciones guardadas sean comparables entre sí.
+ if(mejor&&mejor.m.ok&&(!normal||!normal.ok||mejor.m.d<normal.d))return voltear(tac);
  if(normal&&normal.ok)return {...tac,invertida:false};
  const pts=campo(tac.pos),def=pts.filter(p=>p.y>=200).length,ata=pts.filter(p=>p.y<110).length;
  return ata>def?voltear(tac):{...tac,invertida:false};
@@ -71,7 +72,11 @@ function identificar(tac,lib=lista()){
   const d1=distanciaMedia(a,v.pts),d2=distanciaMedia(a,espejo(v.pts)),d=Math.min(d1,d2);
   const c={t,d:Math.round(d*10)/10,reflejada:d2<d1,variante:v.i,varNombre:v.nombre,formation:v.formation,ok:d<=UMBRAL};
   // Ante la misma distancia gana la formación inicial: varias alternativas son copia de otra táctica (p. ej., la alternativa 1 de PANAL es SUECA).
-  if(!best||c.d<best.d-0.05||(Math.abs(c.d-best.d)<=0.05&&c.variante<best.variante))best=c;
+  // Además, una formación inicial reconocida (≤ UMBRAL) gana a la alternativa de otra táctica aunque esta quede un poco más cerca
+  // (partido vs Hungarian Olympic: SUECA inicial a 2,2 y la alternativa 1 de MATANZA, copia de SUECA, a 1,0; el usuario jugó SUECA).
+  // Una coincidencia exacta (< 0,5, p. ej. un partido que el usuario corrigió a mano) gana siempre.
+  const rango=x=>x.d<0.5?2:x.ok&&x.variante===0?1:0;
+  if(!best||rango(c)>rango(best)||(rango(c)===rango(best)&&(c.d<best.d-0.05||(Math.abs(c.d-best.d)<=0.05&&c.variante<best.variante))))best=c;
  }
  return best&&best.d<Infinity?best:null;
 }

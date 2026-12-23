@@ -226,6 +226,11 @@ function tacNombre(t,lado){
 /* Corregir la táctica reconocida: cambiar su nombre o indicar que es la misma que otra (se unen). */
 function corregirTactica(tac,t,lado){
  const otras=parecidas(tac).filter(x=>x.t.id!==t.id).slice(0,8);
+ // Táctica guardada por el usuario: solo se corrige este partido (unir o renombrar cambiaría la táctica en todos los partidos).
+ if(!t.auto)return `<details style="margin-top:4px"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--c)">¿No era ${esc(t.name)}?</summary>
+ <label class="f">En este partido jugó<select id="tu_${lado}"><option value="">Elegir…</option>${otras.map(x=>`<option value="${x.t.id}">${esc(x.t.name)} · ${esc(x.t.formation)}</option>`).join('')}<option value="nueva">Una táctica que no tengo guardada</option></select></label>
+ <button data-act="tac-reasig" data-s="${lado}" style="width:100%;margin-top:6px">Corregir este partido</button>
+ <p class="note" style="margin:4px 0 0">Solo cambia este partido; ${esc(t.name)} no se modifica.</p></details>`;
  return `${t.auto?'<p class="note" style="margin:2px 0 0;color:var(--y)">Táctica nueva, guardada con nombre genérico para acumular datos.</p>':''}
  <details ${t.auto?'open':''} style="margin-top:4px"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--c)">Corregir táctica</summary>
  ${otras.length?`<label class="f">Es la misma que<select id="tu_${lado}"><option value="">Elegir…</option>${otras.map((x,i)=>`<option value="${x.t.id}">${esc(x.t.name)} · ${esc(x.t.formation)}${i===0?' (la más parecida)':''}</option>`).join('')}</select></label>

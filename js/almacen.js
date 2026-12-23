@@ -5,7 +5,7 @@ import {DEF_SET,S} from './estado.js';
 import {applyRaw} from './parsers.js';
 import {SEED_RAW,TACTICAS_INICIALES,seedAnalysis,seedPlayers} from './datos.js';
 import {crearTactica} from './tacticas-lib.js';
-import {pendientes,registrarAnalisis,reorientarAnalisis} from './auto-historial.js';
+import {pendientes,registrarAnalisis,reidentificarPartidos,reorientarAnalisis} from './auto-historial.js';
 
 let DB=null,STORE='idb';
 function idbOpen(){return new Promise(res=>{try{const r=indexedDB.open('sotosolis-mando',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>res(null);r.onblocked=()=>res(null);setTimeout(()=>res(null),4000)}catch(e){res(null)}})}
@@ -67,6 +67,8 @@ async function cargar(){
  // Partidos analizados antes del registro automático: se pasan una vez al historial (y sus tácticas nuevas, con nombre genérico).
  // XML guardados antes de detectar la orientación invertida (dic. 2026): se vuelven a leer una vez.
  if(Array.isArray(S.analyses)&&Array.isArray(S.matches)&&!S.set.orientacion){reorientarAnalisis();S.set.orientacion=1;save('analyses',true);save('matches',true);save('set',true)}
+ // Regla «gana la formación inicial reconocida» (dic. 2026): corrige una vez los partidos afectados.
+ if(Array.isArray(S.analyses)&&Array.isArray(S.matches)&&S.set.orientacion<2){reidentificarPartidos();S.set.orientacion=2;save('matches',true);save('set',true)}
  if(Array.isArray(S.analyses)&&Array.isArray(S.matches)){const p=pendientes();if(p.length){p.forEach(registrarAnalisis);save('analyses',true);save('matches',true);save('set',true)}}
 }
 
