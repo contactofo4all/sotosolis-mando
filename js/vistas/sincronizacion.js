@@ -12,6 +12,9 @@ function tarjetaSync(){
  const c=config();
  if(!c)return `<div class="card"><h3>Sincronización entre equipos</h3>
  <p class="note" style="margin-top:0">Guarda una copia de tus datos en tu Google Drive para verlos y editarlos desde cualquier computador o el iPhone. Los cambios se suben solos. Se configura una sola vez.</p>
+ <label class="f">¿Ya la configuró en otro equipo? Pegue aquí el enlace<input id="sync_enl" type="url" inputmode="url" autocomplete="off" placeholder="https://contactofo4all.github.io/sotosolis-mando/?enlace=…"></label>
+ <button class="pri" data-act="sync-connect" data-in="sync_enl" data-err="syncErr2" style="width:100%;margin-top:8px">Conectar con el enlace</button><p id="syncErr2" class="note" style="color:var(--r)"></p>
+ <p class="note" style="margin-top:0">El enlace se obtiene en el otro equipo: Ajustes → «Copiar enlace para otro equipo».</p>
  <details><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--c);font-weight:600">Configurar por primera vez</summary>
  <ol style="padding-left:20px;margin:4px 0 10px;font-size:14px">
   <li>Toca «Copiar código». Incluye una clave única que protege tus datos.</li>
@@ -22,8 +25,7 @@ function tarjetaSync(){
  </ol>
  <button class="sec" data-act="sync-code" style="width:100%">Copiar código</button>
  <label class="f" style="margin-top:8px">URL de la aplicación web<input id="sync_url" type="url" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec"></label>
- <button class="pri" data-act="sync-connect" style="width:100%;margin-top:8px">Conectar</button><p id="syncErr" class="note" style="color:var(--r)"></p></details>
- <p class="note">¿Ya la configuraste en otro equipo? Allá toca «Copiar enlace para otro equipo» y ábrelo en este equipo, o pégalo en el campo de arriba y toca «Conectar».</p></div>`;
+ <button class="pri" data-act="sync-connect" style="width:100%;margin-top:8px">Conectar</button><p id="syncErr" class="note" style="color:var(--r)"></p></details></div>`;
  return `<div class="card"><h3>Sincronización entre equipos</h3>
  <p id="syncEstado" class="note" style="margin-top:0">${estadoHTML(estado())}</p>
  ${ultimoConflicto&&estado().tipo==='conf'?'<button class="pri" data-act="sync-conf" style="width:100%;margin-bottom:8px">Elegir qué datos conservar</button>':''}
@@ -62,13 +64,13 @@ async function accionSync(a,b){
  switch(a){
   case 'sync-code':await copiar(codigoScript(clavePendiente()),'Código del script','Código copiado. Pégalo en script.google.com');return true;
   case 'sync-connect':{
-   const btn=b;btn.disabled=true;btn.textContent='Conectando…';$('#syncErr').textContent='';
+   const btn=b,txtBtn=btn.textContent,errEl=$('#'+(btn.dataset.err||'syncErr'));btn.disabled=true;btn.textContent='Conectando…';errEl.textContent='';
    // También acepta el enlace para otro equipo (…?enlace=…), que trae la dirección y la clave.
-   const txt=$('#sync_url').value.trim(),m=/[?&]enlace=([^&#\s]+)/.exec(txt),en=m&&leerEnlace(m[1]);
-   if(m&&!en){btn.disabled=false;btn.textContent='Conectar';$('#syncErr').textContent='El enlace no es válido. Cópielo de nuevo con «Copiar enlace para otro equipo».';return true}
+   const txt=$('#'+(btn.dataset.in||'sync_url')).value.trim(),m=/[?&]enlace=([^&#\s]+)/.exec(txt),en=m&&leerEnlace(m[1]);
+   if(m&&!en){btn.disabled=false;btn.textContent=txtBtn;errEl.textContent='El enlace no es válido. Cópielo de nuevo con «Copiar enlace para otro equipo».';return true}
    const err=en?await conectar(en.url,en.key):await conectar(txt,clavePendiente());
-   if(err){btn.disabled=false;btn.textContent='Conectar';$('#syncErr').textContent=err;return true}
-   toast('Equipo conectado a Google Drive');if($('#sync_url'))closeSheet();return true}
+   if(err){btn.disabled=false;btn.textContent=txtBtn;errEl.textContent=btn.dataset.in==='sync_enl'&&!m?'Eso no es un enlace para otro equipo. Debe contener «?enlace=».':err;return true}
+   toast('Equipo conectado a Google Drive');if($('#sync_url')||$('#sync_enl'))closeSheet();return true}
   case 'sync-now':sincronizar();return true;
   case 'sync-link':await copiar(crearEnlace(location.origin+location.pathname,config()),'Enlace para otro equipo','Enlace copiado. Ábrelo en el otro equipo');return true;
   case 'sync-off':if(b.dataset.armed){desconectar();closeSheet();toast('Equipo desconectado. Los datos siguen en este equipo y en Google Drive.')}else{b.dataset.armed='1';b.textContent='Toca de nuevo para desconectar'}return true;
