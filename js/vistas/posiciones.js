@@ -1,6 +1,6 @@
 /* Pestaña Posiciones: matriz de afinidad y resistencia. */
 import {$,esc} from '../util.js';
-import {CATF,R,SETN,SKL,aff,best,isSen,wear} from '../modelo.js';
+import {CATF,R,SETN,SKL,aff,best,isSen,setOf,wear} from '../modelo.js';
 import {EDAD_JOVEN,EDAD_VENTA,discosEdad,planEntrenamiento,proyeccion} from '../entrenamiento.js';
 import {S,U} from '../estado.js';
 import {tarjetaMercado} from './mercado.js';
@@ -20,12 +20,12 @@ function tarjetaPlantilla(pl){
 function renderPos(){
  const el=$('#v-posiciones'),m=U.posMode;
  const pl=S.players.filter(CATF[U.posCat]);
- const blocks=m==='auto'?[['sen',pl.filter(isSen),'Senior (> 21) vs estándar Senior'],['u21',pl.filter(p=>!isSen(p)),'Sub-21 y juveniles vs estándar Sub-21']]:[[m,pl,`${pl.length} jugadores vs estándar ${SETN[m]}`]];
+ const blocks=m==='auto'?[['sen',pl.filter(p=>setOf(p,'auto')==='sen'),'Desde 18 años vs estándar Senior'],['u21',pl.filter(p=>setOf(p,'auto')==='u21'),'Menores de 18 años vs estándar Sub-21']]:[[m,pl,`${pl.length} jugadores vs estándar ${SETN[m]}`]];
  const bpr=[...S.players].sort((a,b)=>b.s.bp-a.s.bp||b.s.pa-a.s.pa||b.s.ctrl-a.s.ctrl).slice(0,8);
  const sen=S.players.filter(isSen).sort((a,b)=>a.s.res-b.s.res||a.name.localeCompare(b.name));
  const youth=S.players.filter(p=>p.age<=EDAD_JOVEN).map(p=>({p,d:planEntrenamiento(p),u:best(p,'u21'),y:proyeccion(p),dd:discosEdad(p)})).sort((a,b)=>b.d.r.pct-a.d.r.pct);
  el.innerHTML=`<div class="sec-t" style="margin-top:4px"><h2>Posiciones y resistencia</h2><span class="est">Cálculo estimado</span></div>
- <div class="pills">${[['auto','Auto: > 21 Senior / ≤ 21 Sub-21'],['sen','Todos vs Senior'],['u21','Todos vs Sub-21']].map(([k,l])=>`<button class="pill" data-act="posmode" data-v="${k}" aria-pressed="${m===k}">${l}</button>`).join('')}</div>
+ <div class="pills">${[['auto','Auto: desde 18 Senior / menores de 18 Sub-21'],['sen','Todos vs Senior'],['u21','Todos vs Sub-21']].map(([k,l])=>`<button class="pill" data-act="posmode" data-v="${k}" aria-pressed="${m===k}">${l}</button>`).join('')}</div>
  <div class="pills">${[['all','Todos'],['sen','Senior'],['u21','Sub-21'],['juv','Juveniles']].map(([k,l])=>`<button class="pill" data-act="poscat" data-v="${k}" aria-pressed="${U.posCat===k}">${l}</button>`).join('')}</div>
  ${tarjetaPlantilla(pl)}
  ${tarjetaMercado()}

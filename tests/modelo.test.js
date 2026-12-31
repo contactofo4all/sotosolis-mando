@@ -43,7 +43,8 @@ test('rank: ordena por afinidad descendente', ()=>{
 
 test('categoría automática: > 21 Senior, ≤ 21 Sub-21', ()=>{
  assert.equal(setOf({age:22},'auto'),'sen');
- assert.equal(setOf({age:21},'auto'),'u21');
+ assert.equal(setOf({age:21},'auto'),'sen');
+ assert.equal(setOf({age:18},'auto'),'sen');
  assert.equal(setOf({age:17},'auto'),'u21');
  assert.equal(setOf({age:17},'sen'),'sen');
 });

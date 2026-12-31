@@ -32,7 +32,10 @@ const isSen=p=>p.age>21, isU21=p=>p.age>=19&&p.age<=21, isJuv=p=>p.age<=18;
 const CATF={all:()=>true,sen:isSen,u21:isU21,juv:isJuv};
 const total=p=>sum(SK.map(k=>p.s[k]));
 
-function setOf(p,m){m=m||S.set.mode;return m==='auto'?(p.age>21?'sen':'u21'):m}
+/* Estándar automático por edad (pedido del usuario, dic. 2026): Senior desde los 18 años (EDAD_SENIOR); Sub-21 solo para menores de 18.
+   Las categorías de edad del plantel (isSen, isU21, isJuv) no cambian. */
+const EDAD_SENIOR=18;
+function setOf(p,m){m=m||S.set.mode;return m==='auto'?(p.age>=EDAD_SENIOR?'sen':'u21'):m}
 /* Afinidad (cálculo estimado; fórmula aprobada por el usuario en diciembre de 2026):
    cada habilidad aporta (cumplimiento)² × su ideal, así el déficit pesa más que antes;
    y si a una habilidad imprescindible (ideal 9 o 10) le faltan 2 pelotitas o más, toda la afinidad
@@ -75,4 +78,4 @@ const STY={O:'Ofensivo',N:'Normal',D:'Defensivo'},AGG={A:'Agresivo',N:'Normal',P
 const comboName=c=>{const [a,b]=String(c).split('-');return (STY[a]||'?')+' – '+(AGG[b]||'?')};
 const tierFromPos=(pos,n)=>{const q=pos/n;return q<=.25?'mf':q<=.5?'f':q<=.75?'m':'d'};
 
-export {VAL_BASE,valoracion,IMPRESCINDIBLE,FALTA_IMPRESCINDIBLE,SK,SKL,SKN,R,FAM,FAMN,SETN,isSen,isU21,isJuv,CATF,total,setOf,aff,rank,best,wear,devPlan,TIERS,STY,AGG,comboName,tierFromPos};
+export {EDAD_SENIOR,VAL_BASE,valoracion,IMPRESCINDIBLE,FALTA_IMPRESCINDIBLE,SK,SKL,SKN,R,FAM,FAMN,SETN,isSen,isU21,isJuv,CATF,total,setOf,aff,rank,best,wear,devPlan,TIERS,STY,AGG,comboName,tierFromPos};

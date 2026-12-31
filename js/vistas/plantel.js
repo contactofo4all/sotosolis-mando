@@ -248,6 +248,8 @@ function renderImpPreview(){
  const bajas=S.players.filter(p=>!used.has(p.id));
  r.rows=rows;r.bajas=bajas;
  const nNew=rows.filter(x=>!x.m).length;
+ // Si el pegado trae al menos el 80 % del plantel guardado, es la planilla completa: las bajas se marcan para eliminar (criterio propio).
+ const completo=S.players.length>0&&(rows.length-nNew)>=0.8*S.players.length;
  $('#impOut').innerHTML=`<div class="card" style="margin-top:12px"><div class="tiles"><div class="tile g"><b>${r.out.length}</b><span>Detectados</span></div><div class="tile c"><b>${rows.length-nNew}</b><span>Actualizados</span></div><div class="tile"><b>${nNew}</b><span>Nuevos</span></div><div class="tile"><b>${bajas.length}</b><span>Bajas</span></div></div>
  ${r.errs.length?`<div style="margin-top:10px"><b style="color:var(--r)">Errores de cuadratura o lectura</b><ul style="margin:4px 0;padding-left:18px;font-size:14px">${r.errs.map(e=>`<li>${esc(e)}</li>`).join('')}</ul></div>`:'<p style="margin:10px 0 0;color:var(--g)">Sin errores: todas las sumas cuadran con T.</p>'}
  ${avisoMax}
@@ -257,7 +259,7 @@ function renderImpPreview(){
  <label style="display:flex;gap:10px;align-items:flex-start;padding:6px 0"><input type="radio" name="impMode" value="sync" checked style="width:22px;min-height:22px;margin-top:2px"><span><b>Actualizar / Sincronizar</b> (recomendado): actualiza habilidades, edad, valor, sueldo, estado físico y habilidades al máximo; conserva fotos, notas e informe del ojeador.</span></label>
  <label style="display:flex;gap:10px;align-items:flex-start;padding:6px 0"><input type="radio" name="impMode" value="add" style="width:22px;min-height:22px;margin-top:2px"><span><b>Agregar</b> solo los nuevos, sin tocar los existentes.</span></label>
  <label style="display:flex;gap:10px;align-items:flex-start;padding:6px 0"><input type="radio" name="impMode" value="replace" style="width:22px;min-height:22px;margin-top:2px"><span><b>Reemplazar todo</b> el plantel (se pierden fotos y notas).</span></label>
- ${bajas.length?`<label style="display:flex;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--ln);margin-top:6px"><input id="impBajas" type="checkbox" style="width:22px;min-height:22px"><span>En modo Sincronizar, eliminar las ${bajas.length} bajas</span></label>`:''}
+ ${bajas.length?`<label style="display:flex;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--ln);margin-top:6px"><input id="impBajas" type="checkbox"${completo?' checked':''} style="width:22px;min-height:22px"><span>Eliminar de la app ${bajas.length===1?'el jugador que ya no está':'los '+bajas.length+' jugadores que ya no están'} en el pegado (${bajas.map(p=>esc(p.name)).join(', ')})${completo?'. Marcado porque el pegado trae casi todo el plantel; desmárquelo si alguno sigue en su club.':''}</span></label>`:''}
  </fieldset><button class="pri" data-act="imp-save" style="width:100%">Guardar en el plantel</button>`:'<div class="empty">No se detectaron jugadores. Revisa que el pegado incluya N°, Nombre, Valor, Sueldo y los 16 números.</div>'}`;
 }
 function applyImport(){

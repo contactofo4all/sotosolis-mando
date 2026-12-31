@@ -91,6 +91,12 @@ Valoración (aprobada por el usuario, dic. 2026; `valoracion()` en `modelo.js`, 
 - `valoración = afinidad × (0,8 + 0,2 × complementos)`. Complementos (0–1): 40 % habilidades secundarias (las que no están en el ideal del rol, sin Atajando en jugadores de campo; promedio sobre 10), 40 % total de las 11 habilidades sobre 110 (sin estado físico) y 20 % experiencia sobre 10. Arquero: 70 % total y 30 % experiencia.
 - La afinidad sigue decidiendo el umbral de la plantilla (65 % / 60 %); la valoración ordena dentro de cada grupo y el reparto, y el lugar en «Evaluar jugador del mercado».
 
+### Estándar por edad (pedido del usuario, dic. 2026)
+- En modo automático (`setOf`, `EDAD_SENIOR` = 18): estándar Senior desde los 18 años; Sub-21 solo para menores de 18. Antes era Senior solo desde los 22. Las categorías del plantel (Senior > 21, Sub-21 19–21, Juveniles ≤ 18) no cambian.
+
+### Importar plantel: bajas
+- Si el pegado trae al menos el 80 % del plantel guardado (planilla completa), la casilla para eliminar a los jugadores que ya no están viene marcada y los nombra (criterio propio); si no, desmarcada.
+
 ### Resistencia
 100% hasta el minuto `Res × 9`; después pierde 1 pelotita cada 9 minutos: `pérdida = floor((min − Res×9)/9)` si min > Res×9.
 
