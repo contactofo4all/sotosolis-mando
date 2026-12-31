@@ -148,10 +148,16 @@ function proyeccion(p){
    suma de las 11 habilidades que debería tener como mínimo un jugador de 16 a 23 años. */
 const DISCOS_EDAD={16:25,17:30,18:35,19:40,20:45,21:50,22:55,23:60};
 const EDAD_JOVEN=23;
+/* La cifra de la tabla es la meta al terminar esa edad (pedido del usuario, dic. 2026: un jugador que recién cumplió
+   17 tiene toda la temporada para llegar a 30). Al cumplir la edad se exige la meta de la edad anterior (`inicio`);
+   para 16 años, 20 (la tabla sube 5 por año; inferido, no lo entregó el usuario).
+   estado: 'meta' (ya llegó a la meta de su edad), 'camino' (entre el inicio y la meta: cumple) o 'atrasado' (bajo el inicio). */
 function discosEdad(p){
  const ref=DISCOS_EDAD[p.age];if(ref==null)return null;
+ const inicio=DISCOS_EDAD[p.age-1]??ref-5;
  const total=sum(SK.map(k=>+p.s[k]||0));
- return {ref,total,dif:total-ref,ok:total>=ref};
+ const estado=total>=ref?'meta':total>=inicio?'camino':'atrasado';
+ return {ref,inicio,total,dif:total-ref,ok:estado!=='atrasado',estado,faltan:Math.max(0,ref-total),atraso:Math.max(0,inicio-total)};
 }
 
 /* Evaluación de un jugador de 23 años o menos: criterios del usuario, cada uno cumple (true), no cumple (false) o sin dato (null).
@@ -167,7 +173,10 @@ function evaluarJoven(p){
  const nombre=k=>SKN_LARGO[k]||k;
  const criterios=[
   {k:'discos',t:'Pelotitas para su edad',ok:d?d.ok:null,
-   txt:d?`Tiene ${d.total}; a los ${p.age} años se esperan ${d.ref} o más (${d.dif>=0?'+':''}${d.dif}).`:`Sin referencia para ${p.age} años (la tabla va de 16 a 23).`},
+   txt:!d?`Sin referencia para ${p.age} años (la tabla va de 16 a 23).`
+    :d.estado==='meta'?`Tiene ${d.total}: ya alcanzó lo esperado al terminar sus ${p.age} años (${d.ref}).`
+    :d.estado==='camino'?`Tiene ${d.total}: va en camino. Al cumplir ${p.age} años se esperaban ${d.inicio} y al terminar la temporada debería llegar a ${d.ref} (le faltan ${d.faltan}).`
+    :`Tiene ${d.total}: va atrasado. Al cumplir ${p.age} años ya se esperaban ${d.inicio} (le faltan ${d.atraso}) y al terminar la temporada, ${d.ref}.`},
   {k:'vel',t:'Velocidad de entrenamiento',ok:pot.s?pot.s>=3:null,
    txt:pot.s?`${VELOCIDAD[pot.s]} (${pot.s} estrella${pot.s>1?'s':''}); se busca 3 o 4.`:'Falta el informe del ojeador (velocidad).'},
   {k:'h',t:'Potencial alto (H)',ok:h.length?conH.length>0:null,

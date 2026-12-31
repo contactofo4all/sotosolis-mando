@@ -10,8 +10,13 @@ test('tabla del usuario: 16 años 25 … 23 años 60', ()=>{
  assert.equal(discosEdad(jugador(24,{ve:5})),null);
  assert.equal(discosEdad(jugador(15,{ve:5})),null);
  const d=discosEdad(jugador(19,{ve:5,res:5,int:5,pa:5,rem:5,ca:5,at:5,ctrl:5}));
- assert.deepEqual(d,{ref:40,total:40,dif:0,ok:true});// justo la cifra cuenta como cumple
- assert.equal(discosEdad(jugador(19,{ve:39})).ok,false);
+ assert.deepEqual(d,{ref:40,inicio:35,total:40,dif:0,ok:true,estado:'meta',faltan:0,atraso:0});// justo la cifra cuenta como cumple
+ // La cifra es la meta al terminar la edad: recién cumplidos 19, basta con la de 18 (35).
+ const c=discosEdad(jugador(19,{ve:10,res:10,int:10,pa:6}));assert.equal(c.estado,'camino');assert.equal(c.ok,true);assert.equal(c.faltan,4);
+ const a=discosEdad(jugador(19,{ve:10,res:10,int:10,pa:4}));assert.equal(a.estado,'atrasado');assert.equal(a.ok,false);assert.equal(a.atraso,1);
+ // 16 años: inicio 20 (la tabla sube 5 por año).
+ assert.equal(discosEdad(jugador(16,{ve:10,res:10})).estado,'camino');
+ assert.equal(discosEdad(jugador(16,{ve:10,res:9})).estado,'atrasado');
 });
 
 test('joven prometedor: cumple los 4 criterios y va hacia extremo', ()=>{
