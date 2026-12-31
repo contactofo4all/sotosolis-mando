@@ -124,24 +124,38 @@ function opcionesRol(p,set){
  return {roles,conDatos};
 }
 
-/* Proyección de juveniles (≤ 21 años). Criterio aprobado por el usuario:
-   «Primer equipo» si ya alcanza el umbral de la plantilla en un rol Senior, o con velocidad 3–4 y al menos una H clave
-   (peso ≥ 8) en un rol Senior; si no, «Para vender a los 21». */
+/* Proyección de jugadores de 16 a 23 años (criterio del usuario, dic. 2026):
+   - Pelotitas al cumplir 23: total actual + lo que sube cada temporada hasta los 23. De 16 a 18 años según su velocidad de
+     entrenamiento (`CRECE_VEL`: 1 estrella 4, 2 → 5, 3 → 6, 4 → 7 por temporada; sin informe, 5); de 19 en adelante, 5 por
+     temporada (pendiente de la tabla `DISCOS_EDAD`). Nunca más de lo que les queda por subir a las habilidades que no están al máximo.
+   - Velocidad, H y L solo se usan de 16 a 18 años; de 19 a 23 pesan las pelotitas y las habilidades al máximo.
+   - Rol: el primero de «Sus 3 mejores opciones» que alcance el umbral (las habilidades al máximo no suben; de 16 a 18 tampoco las L).
+   - Veredicto: «primer» si llega a 70 o más (`META_23`) y puede alcanzar el umbral de la plantilla (65 %, arquero 60 %) en un rol;
+     «observacion» si llega a 60–69 (`MIN_OBSERVACION`); «vender» si no, o si las habilidades al máximo le impiden el umbral en todos los roles. */
+const CRECE_VEL={1:4,2:5,3:6,4:7},CRECE_BASE=5,EDAD_VEL_HASTA=18,META_23=70,MIN_OBSERVACION=60,EDAD_META=23;
 function proyeccion(p){
- if(!(p.age<=EDAD_VENTA))return null;
- const pot=p.pot||{};
- const anos0=Math.max(0,EDAD_VENTA-p.age);
- // Regla agregada por el usuario (dic. 2026): si ya alcanza el umbral de la plantilla recomendada en un rol Senior
- // (65 %; arquero 60 %), es de primer equipo sin importar la velocidad de entrenamiento ni el informe del ojeador.
- const listo=rank(p,'sen').find(r=>r.pct>=(r.k==='ARQ'?UMBRAL_ARQUERO:UMBRAL));
- if(listo)return {tipo:'primer',rol:listo,anos:anos0,listo:true,motivo:`Ya alcanza ${listo.pct} % como ${listo.n} con el estándar Senior (umbral de la plantilla: ${listo.k==='ARQ'?UMBRAL_ARQUERO:UMBRAL} %).`};
- if(!pot.s||!(pot.h||[]).length)return {tipo:null,motivo:'Falta el informe del ojeador (H, L y velocidad).'};
- const roles=rank(p,'sen');
- const clave=()=>roles.find(x=>pot.h.some(s=>(R.sen[x.k].b[s]||0)>=PESO_CLAVE));
- const rol=pot.h.some(s=>(R.sen[roles[0].k].b[s]||0)>=PESO_CLAVE)?roles[0]:clave();
+ if(!(p.age<=EDAD_JOVEN))return null;
+ const joven=p.age<=EDAD_VEL_HASTA,pot=joven?(p.pot||{}):{};
+ const total=sum(SK.map(k=>+p.s[k]||0)),temporadas=Math.max(0,EDAD_META-p.age);
+ const ritmo=[];for(let a=p.age;a<EDAD_META;a++)ritmo.push(a<=EDAD_VEL_HASTA&&pot.s?CRECE_VEL[pot.s]:CRECE_BASE);
+ const capacidad=sum(SK.filter(k=>!esMax(p,k)).map(k=>10-(+p.s[k]||0)));
+ const crece=Math.min(sum(ritmo),capacidad),a23=total+crece;
+ // Afinidad alcanzable: de 19 a 23 sin H ni L (solo cuentan las habilidades al máximo).
+ const base=joven?p:{...p,pot:null};
+ // Mismo orden que «Sus 3 mejores opciones» (hoy y alcanzable); sin datos de máximos, alcanzable 100.
+ const op=opcionesRol(base,'sen'),roles=op.roles.map(r=>({...r,alc:r.alc==null?100:r.alc}));
+ const umbral=r=>r.k==='ARQ'?UMBRAL_ARQUERO:UMBRAL;
+ const viables=roles.filter(r=>r.alc>=umbral(r)),rol=viables[0]||roles[0];
+ const maxClave=Object.keys(R.sen[rol.k].b).filter(k=>esMax(p,k)&&(+p.s[k]||0)<R.sen[rol.k].b[k]);
+ const sinVel=joven&&!pot.s;
+ const det={total,a23,temporadas,ritmo,capacidad,limitado:crece<sum(ritmo),sinVel,alc:rol.alc,maxClave};
  const anos=Math.max(0,EDAD_VENTA-p.age);
- if(pot.s>=3&&rol)return {tipo:'primer',rol,anos,motivo:`Entrena ${VELOCIDAD[pot.s].toLowerCase()} (${pot.s} estrellas) y su potencial alto sirve como ${rol.n}.`};
- return {tipo:'vender',rol:rol||null,anos,motivo:pot.s<3?`Entrena ${VELOCIDAD[pot.s].toLowerCase()} (${pot.s} estrella${pot.s>1?'s':''}): conviene desarrollarlo para venderlo a los ${EDAD_VENTA}.`:`Su potencial alto no es clave en ningún rol Senior: conviene desarrollarlo para venderlo a los ${EDAD_VENTA}.`};
+ const nombre=k=>SKN_LARGO[k]||k;
+ const llega=temporadas?`Al cumplir ${EDAD_META} años llegaría a ${a23} pelotitas (hoy ${total}; +${crece} en ${temporadas} temporada${temporadas>1?'s':''}${sinVel?', sin informe se asumen 5 por temporada':''}${det.limitado?', limitado por las habilidades al máximo':''}).`:`Tiene ${total} pelotitas a los ${p.age} años.`;
+ if(!viables.length)return {tipo:'vender',rol,anos,det,motivo:`Sus habilidades al máximo (${maxClave.map(nombre).join(', ')||'varias'}) no le permiten llegar a ${umbral(rol)} % en ningún rol Senior: lo más que puede alcanzar es ${rol.alc} % como ${rol.n}. ${llega}`};
+ if(a23>=META_23)return {tipo:'primer',rol,anos,det,motivo:`${llega} Se buscan ${META_23} o más para pelear un puesto de titular, y puede alcanzar ${rol.alc} % como ${rol.n}.`};
+ if(a23>=MIN_OBSERVACION)return {tipo:'observacion',rol,anos,det,motivo:`${llega} Le faltarían ${META_23-a23} para las ${META_23} de un titular: seguir su evolución. Puede alcanzar ${rol.alc} % como ${rol.n}.`};
+ return {tipo:'vender',rol,anos,det,motivo:`${llega} Quedaría lejos de las ${META_23} de un titular (mínimo para seguir observándolo: ${MIN_OBSERVACION}).`};
 }
 
 /* Pelotitas esperadas según la edad (tabla entregada por el usuario, diciembre de 2026; no es dato oficial de MZ):
@@ -169,7 +183,7 @@ function evaluarJoven(p){
  const roles=rank(p,'sen');
  const clave=(r,ks)=>ks.filter(k=>(R.sen[r.k].b[k]||0)>=PESO_CLAVE);
  const conH=h.length?roles.filter(r=>clave(r,h).length):[];
- const rumbo=conH[0]||roles[0];
+ let rumbo=conH[0]||roles[0];
  const nombre=k=>SKN_LARGO[k]||k;
  const criterios=[
   {k:'discos',t:'Pelotitas para su edad',ok:d?d.ok:null,
@@ -184,8 +198,16 @@ function evaluarJoven(p){
   {k:'l',t:'Potencial bajo (L)',ok:l.length?clave(rumbo,l).length===0:null,
    txt:l.length?(clave(rumbo,l).length?`L en ${clave(rumbo,l).map(nombre).join(' y ')}, clave para ${rumbo.n}: le costará llegar al ideal.`:`L en ${l.map(nombre).join(' y ')}: no afecta a ${rumbo.n}.`):'Falta el informe del ojeador (L).'}
  ];
+ // Velocidad, H y L solo de 16 a 18 años (pedido del usuario); de 19 a 23, habilidades clave al máximo y proyección a los 23.
+ const y=proyeccion(p);
+ if(p.age>EDAD_VEL_HASTA){
+  criterios.splice(1,3,{k:'max',t:'Habilidades clave al máximo',ok:y.det.maxClave.length===0,
+   txt:y.det.maxClave.length?`${y.det.maxClave.map(nombre).join(' y ')} ya no suben y quedan bajo el ideal de ${y.rol.n}.`:`Ninguna habilidad clave de ${y.rol.n} quedó al máximo bajo su ideal.`});
+  rumbo=y.rol;
+ }
+ criterios.push({k:'meta',t:`Pelotitas al cumplir ${EDAD_META} años`,ok:y.det.a23>=META_23,txt:y.motivo});
  const evaluables=criterios.filter(c=>c.ok!=null).length,cumple=criterios.filter(c=>c.ok).length;
- return {d,criterios,cumple,evaluables,rumbo,techo:pot.hs?techo(p):null,proy:proyeccion(p)};
+ return {d,criterios,cumple,evaluables,rumbo,techo:pot.hs&&p.age<=EDAD_VEL_HASTA?techo(p):null,proy:y};
 }
 
-export {opcionesRol,DISCOS_EDAD,EDAD_JOVEN,discosEdad,evaluarJoven,estadoHab,NOMBRES,habDe,HP,VELOCIDAD,DECLINA,EDAD_DECLIVE,EDAD_VENTA,PESO_CLAVE,parsePotencial,emparejar,techo,planEntrenamiento,proyeccion};
+export {CRECE_VEL,CRECE_BASE,EDAD_VEL_HASTA,META_23,MIN_OBSERVACION,EDAD_META,opcionesRol,DISCOS_EDAD,EDAD_JOVEN,discosEdad,evaluarJoven,estadoHab,NOMBRES,habDe,HP,VELOCIDAD,DECLINA,EDAD_DECLIVE,EDAD_VENTA,PESO_CLAVE,parsePotencial,emparejar,techo,planEntrenamiento,proyeccion};

@@ -5,7 +5,7 @@ import {S} from '../estado.js';
 import {openSheet} from '../ui.js';
 import {UMBRAL} from '../plantilla.js';
 import {compararRol,evaluar,parseMercado} from '../mercado.js';
-import {EDAD_JOVEN,EDAD_VENTA,evaluarJoven} from '../entrenamiento.js';
+import {EDAD_JOVEN,evaluarJoven} from '../entrenamiento.js';
 
 let cmpRol=null,cmpId=null;
 function tarjetaMercado(){
@@ -80,11 +80,11 @@ function bloqueJoven(p){
  const e=evaluarJoven(p);if(!e)return '';
  const ic=ok=>ok===true?'<b style="color:var(--g)">✓</b>':ok===false?'<b style="color:var(--r)">✗</b>':'<span class="mu">–</span>';
  const tc=e.techo&&e.techo.rango?`Según el estudio de potencial, sus 4 mejores habilidades deberían terminar ${e.techo.rango.min?`entre ${e.techo.rango.min} y ${e.techo.rango.max}`:`en ${e.techo.rango.max} o menos`} (hoy suman ${e.techo.actual}).`:'';
- const pr=e.proy&&e.proy.tipo?(e.proy.tipo==='primer'?`Proyección: primer equipo como ${esc(e.proy.rol?e.proy.rol.n:e.rumbo.n)}.`:`Proyección: desarrollarlo para venderlo a los ${EDAD_VENTA}.`):'';
+ const pr=e.proy&&e.proy.tipo?(e.proy.tipo==='primer'?`Proyección: primer equipo como ${esc(e.proy.rol.n)} (${e.proy.det.a23} pelotitas a los 23).`:e.proy.tipo==='observacion'?`Proyección: en observación como ${esc(e.proy.rol.n)} (${e.proy.det.a23} pelotitas a los 23).`:`Proyección: para vender (${e.proy.det.a23} pelotitas a los 23).`):'';
  return `<h3 style="font-size:17px;margin:10px 0 4px">Jugador joven: ¿vale la pena? <span class="mu" style="font-weight:400">· cumple ${e.cumple} de ${e.evaluables} criterio${e.evaluables===1?'':'s'}</span></h3>
  <div>${e.criterios.map(c=>`<div style="display:grid;grid-template-columns:1.6em minmax(0,1fr);gap:6px;padding:6px 0;border-bottom:1px solid var(--ln)"><span style="text-align:center">${ic(c.ok)}</span><span><b>${esc(c.t)}</b><br><span style="font-size:14px">${esc(c.txt)}</span></span></div>`).join('')}</div>
  <p style="margin:6px 0">Hacia dónde va: <b>${esc(e.rumbo.n)}</b> <span class="mu">(${e.rumbo.pct} % hoy con el ideal Senior)</span>. ${esc(tc)} ${pr}</p>
- ${e.evaluables<e.criterios.length?'<p class="note" style="margin:0">Para evaluar H, L y velocidad, la ficha debe incluir el informe del ojeador (por ejemplo, «[H4 Pases Largos,Velocidad] [L2 Remates,Atajando] S1»).</p>':''}`;
+ ${e.evaluables<e.criterios.length&&p.age<=18?'<p class="note" style="margin:0">Para evaluar H, L y velocidad, la ficha debe incluir el informe del ojeador (por ejemplo, «[H4 Pases Largos,Velocidad] [L2 Remates,Atajando] S1»).</p>':''}`;
 }
 /* Eventos de la hoja: devuelve true si los atendió. */
 function inputMercado(t){

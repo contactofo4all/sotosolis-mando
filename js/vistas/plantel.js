@@ -53,10 +53,11 @@ function card(p,b){
 const COLOR={ok:'g',max:'r',sube:''},TITULO={ok:'Alcanzó el ideal de su rol',max:'Llegó a su máximo',sube:'En proceso de subida'};
 const maxd=(p,k)=>Array.isArray(p.max)&&p.max.includes(k);
 const estrellas=n=>n?'★'.repeat(n)+'☆'.repeat(4-n):'–';
+/* Veredicto de la proyección (16 a 23 años): primer equipo, en observación o para vender. */
+const PROY={primer:['g','Primer equipo'],observacion:['y','En observación'],vender:['w','Para vender']};
 function chipProy(p){
- const y=proyeccion(p);if(!y)return '';
- if(!y.tipo)return '<span class="chip">Proyección: falta el informe del ojeador</span>';
- return y.tipo==='primer'?'<span class="chip g">Proyección: primer equipo</span>':`<span class="chip w">Para vender a los ${EDAD_VENTA}</span>`;
+ const y=proyeccion(p);if(!y||!PROY[y.tipo])return '';
+ return `<span class="chip ${PROY[y.tipo][0]}">Proyección: ${PROY[y.tipo][1].toLowerCase()} · ${y.det.a23} pelotitas a los 23</span>`;
 }
 
 /* ========== Historial del jugador (dentro de la ficha) ========== */
@@ -124,7 +125,7 @@ function resumenFicha(p,set,b){
  const tope=keys.filter(k=>maxd(p,k)&&(p.s[k]||0)<id[k]);
  const y=proyeccion(p);
  const lin=(t,html)=>`<div style="display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:8px;padding:6px 0;border-top:1px solid var(--ln)"><span class="mu">${t}</span><span style="display:flex;flex-wrap:wrap;gap:4px">${html}</span></div>`;
- const proy=!y?'':y.tipo==='primer'?`<span class="chip g">Primer equipo${y.rol?' como '+esc(y.rol.n):''}</span>`:y.tipo==='vender'?`<span class="chip w">Para vender a los ${EDAD_VENTA}</span>`:'<span class="chip">Falta el informe del ojeador</span>';
+ const proy=!y||!PROY[y.tipo]?'':`<span class="chip ${PROY[y.tipo][0]}">${PROY[y.tipo][1]}${y.tipo!=='vender'?' como '+esc(y.rol.n):''} · ${y.det.a23} pelotitas a los 23</span>`;
  return `<div class="card"><h3 style="margin:0 0 4px">De un vistazo</h3>
  ${lin('Principales de '+esc(b.n)+' (Senior)',keys.map(k=>`<span class="chip ${maxd(p,k)?'r':(p.s[k]||0)>=id[k]?'g':'y'}">${SKN[k]} ${p.s[k]||0} de ${id[k]}</span>`).join(''))}
  ${lin('Al máximo',mx.length?mx.map(k=>`<span class="chip r">${SKN[k]} ${p.s[k]||0}</span>`).join(''):'<span class="note">Ninguna marcada</span>')}
@@ -154,7 +155,7 @@ function planCard(p){
  const info=p.pot?`<div class="kv"><div>Entrenamiento<b>${estrellas(pot.s)}${pot.s?' · '+VELOCIDAD[pot.s]:''}</b></div><div>Potencial alto (H${pot.hs||''})<b>${(pot.h||[]).map(k=>SKN[k]).join(', ')||'–'}</b></div><div>Potencial bajo (L${pot.ls||''})<b>${(pot.l||[]).map(k=>SKN[k]).join(', ')||'–'}</b></div><div>Al máximo<b>${(p.max||[]).map(k=>SKN[k]).join(', ')||'Ninguna marcada'}</b></div></div>`
   :'<p class="note" style="margin:0 0 8px">Sin informe del ojeador. Péguelo con «Importar informe del ojeador» en Plantel o complételo en «Editar datos» para orientar mejor el entrenamiento.</p>';
  const rango=tc.rango?`<p class="note" style="margin:8px 0 0">Potencial H${tc.hs}: sus 4 mejores habilidades suman hoy ${tc.actual} (${tc.top4.join(' + ')}); según el estudio deberían terminar ${tc.rango.min?`entre ${tc.rango.min} y ${tc.rango.max}`:`en ${tc.rango.max} o menos`}${tc.fuera?'. <b style="color:var(--w)">Ya supera ese rango: el estudio no aplica a este jugador.</b>':tc.restante===0?'. <b>Ya alcanzó el tope: no se esperan más subidas en sus mejores habilidades.</b>':`: quedan como máximo ${tc.restante} pelotitas para ellas.`}${tc.hs===2?' (H2 es hipótesis del estudio).':''}</p>`:'';
- const proy=y?(y.tipo?`<div class="hj-tend ${y.tipo==='primer'?'sube':'baja'}" style="display:block;margin:10px 0 0;padding:8px 10px;border-radius:10px"><b>${y.tipo==='primer'?'Proyección: primer equipo'+(y.rol?' como '+esc(y.rol.n):''):'Desarrollar para vender a los '+EDAD_VENTA}</b><br><span style="font-size:14px;font-weight:400;color:var(--ink)">${esc(y.motivo)}${y.anos?` Le quedan ${y.anos} año${y.anos>1?'s':''} para cumplir ${EDAD_VENTA}, la mejor edad para venderlo.`:` Ya tiene ${EDAD_VENTA}: es la mejor edad para venderlo.`}</span></div>`:`<p class="note" style="margin:8px 0 0">${esc(y.motivo)}</p>`):'';
+ const proy=y&&PROY[y.tipo]?`<div class="hj-tend ${y.tipo==='primer'?'sube':y.tipo==='vender'?'baja':''}" style="display:block;margin:10px 0 0;padding:8px 10px;border-radius:10px"><b>Proyección: ${PROY[y.tipo][1].toLowerCase()}${y.tipo!=='vender'?' como '+esc(y.rol.n):''}</b><br><span style="font-size:14px;font-weight:400;color:var(--ink)">${esc(y.motivo)}${y.tipo==='vender'?(y.anos?` Le quedan ${y.anos} año${y.anos>1?'s':''} para cumplir ${EDAD_VENTA}, la mejor edad para venderlo.`:p.age===EDAD_VENTA?` Ya tiene ${EDAD_VENTA}: es la mejor edad para venderlo.`:''):''}</span></div>`:'';
  const lista=pl.entrenar.length?`<ol style="margin:8px 0 0;padding-left:20px">${pl.entrenar.map(x=>`<li style="margin:4px 0">Subir <b>${SKN[x.k]}</b> de ${x.v} a ${x.hasta} <span class="chip w">+${x.gap}</span>${x.tipo==='H'?' <span class="chip g">H · potencial alto</span>':x.tipo==='L'?' <span class="chip">L · sube poco</span>':''}${x.limitado?` <span class="note">(ideal ${x.ideal}; techo estimado ${x.hasta})</span>`:''}</li>`).join('')}</ol>`:'<p style="margin:8px 0 0">No quedan habilidades útiles por entrenar para su rol.</p>';
  const desc=pl.descartadas.length?`<p class="note" style="margin:8px 0 0">No entrenar: ${pl.descartadas.map(x=>`${SKN[x.k]} (${MOTIVO[x.motivo]})`).join('; ')}.</p>`:'';
  const decl=pl.declive.length?`<p style="margin:8px 0 0"><span class="chip r">${p.age} años</span> Desde los ${EDAD_DECLIVE} años pierde ${pl.declive.map(k=>SKN[k]).join(' y ')}: no conviene invertir entrenamiento en ellas.</p>`:'';

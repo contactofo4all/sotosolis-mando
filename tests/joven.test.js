@@ -19,24 +19,29 @@ test('tabla del usuario: 16 años 25 … 23 años 60', ()=>{
  assert.equal(discosEdad(jugador(16,{ve:10,res:9})).estado,'atrasado');
 });
 
-test('joven prometedor: cumple los 4 criterios y va hacia extremo', ()=>{
+test('joven prometedor (18): pelotitas, velocidad, H y L, más la proyección a los 23', ()=>{
  const p=jugador(18,{ve:6,res:5,int:5,pa:3,rem:2,ca:2,at:1,ctrl:5,en:2,pl:6,bp:1},{h:['pl','ve'],hs:4,l:['at','bp'],ls:2,s:4});
  const e=evaluarJoven(p);
  assert.equal(e.d.total,38);assert.equal(e.d.ok,true);
- assert.equal(e.cumple,4);assert.equal(e.evaluables,4);
+ assert.deepEqual(e.criterios.map(c=>c.k),['discos','vel','h','l','meta']);
+ assert.equal(e.cumple,4);assert.equal(e.evaluables,5);
  assert.equal(e.rumbo.k,'EXT');
- assert.ok(e.proy&&e.proy.tipo==='primer');
+ assert.equal(e.proy.det.a23,65);assert.equal(e.proy.tipo,'observacion');
 });
 
-test('sin informe del ojeador: solo se evalúan las pelotitas', ()=>{
+test('de 19 a 23 años no se usan velocidad, H ni L: pesan las pelotitas y las habilidades al máximo', ()=>{
  const e=evaluarJoven(jugador(22,{ve:5,res:5}));
- assert.equal(e.evaluables,1);assert.equal(e.cumple,0);
- assert.equal(e.proy,null);// la proyección de venta es hasta los 21
+ assert.deepEqual(e.criterios.map(c=>c.k),['discos','max','meta']);
+ assert.equal(e.evaluables,3);assert.equal(e.cumple,1);
+ assert.equal(e.proy.tipo,'vender');
+ const m=evaluarJoven({...jugador(20,{ve:8,res:8,int:3,pa:1,rem:1,at:1,ctrl:6,en:8,pl:3,bp:2},{h:['en'],hs:3,l:[],s:4}),max:['en']});
+ assert.equal(m.criterios.find(c=>c.k==='max').ok,false);
+ assert.equal(m.criterios.find(c=>c.k==='vel'),undefined);
  assert.equal(evaluarJoven(jugador(24,{})),null);
 });
 
-test('L en una habilidad clave del rol hacia el que va: no cumple', ()=>{
- const p=jugador(20,{ve:8,res:6,int:6,pa:5,rem:4,ca:3,at:1,ctrl:6,en:3,pl:8,bp:1},{h:['pl','ve'],hs:3,l:['ctrl','bp'],ls:2,s:2});
+test('L en una habilidad clave del rol hacia el que va (18 años): no cumple', ()=>{
+ const p=jugador(18,{ve:8,res:6,int:6,pa:5,rem:4,ca:3,at:1,ctrl:6,en:3,pl:8,bp:1},{h:['pl','ve'],hs:3,l:['ctrl','bp'],ls:2,s:2});
  const e=evaluarJoven(p),l=e.criterios.find(c=>c.k==='l'),v=e.criterios.find(c=>c.k==='vel');
  assert.equal(e.rumbo.k,'EXT');assert.equal(l.ok,false);assert.equal(v.ok,false);
 });
