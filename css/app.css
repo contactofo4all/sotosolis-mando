@@ -129,3 +129,6 @@ tr.hj-row{cursor:pointer}
 .sk div{grid-template-columns:minmax(0,1fr) 1.4em;row-gap:1px}.sk div .mu{grid-column:1/-1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}
 
 .evo-t th:first-child,.evo-t td:first-child{position:sticky;left:0;background:var(--p);z-index:1;min-width:8.5em}
+
+/* Habilidades principales del rol resaltadas; las demás atenuadas (pedido del usuario). */
+.sk div.otra,.card div.otra{opacity:.5}.sk div.clave .mu{color:var(--ink);font-weight:600}

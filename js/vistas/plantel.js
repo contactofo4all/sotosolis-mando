@@ -27,6 +27,7 @@ function renderPlantel(){
   <select id="ffam" aria-label="Posición ideal"><option value="">Todas las posiciones</option>${Object.keys(FAMN).map(k=>`<option value="${k}" ${U.fam===k?'selected':''}>${FAMN[k]}</option>`).join('')}</select>
   <select id="fsort" aria-label="Ordenar">${[['aff','Afinidad'],['t','T pelotitas'],['value','Valor'],['salary','Sueldo'],['age','Edad'],['res','Resistencia'],['ef','EF'],['bp','Balón parado'],['num','Dorsal']].map(([k,l])=>`<option value="${k}" ${U.sort===k?'selected':''}>Ordenar: ${l}</option>`).join('')}</select>
  </div>
+ <p class="note" style="margin:-4px 0 10px"><span style="color:var(--r)">Rojo</span>: al máximo · <span style="color:var(--g)">Verde</span>: alcanzó el ideal de su rol · <span style="color:var(--y)">Amarillo</span>: puede subir. Resaltadas, con su ideal, las habilidades principales de su rol; atenuadas, las demás.</p>
  <div id="plist" class="plist"></div>`;
  renderPlist();
 }
@@ -45,13 +46,14 @@ function card(p,b){
  <div class="pc-h">${avatar(p,52)}<div class="pc-n"><b>${esc(p.num)}. ${esc(p.name)}</b><span>${p.age} años · Temporada ${esc(p.temp)}</span><span>${fmtM(p.value)} USD · ${fmtN(p.salary)} por semana</span></div>
  <div class="pc-r"><span class="ef ${p.ef<9?'bad':''}">Estado físico ${p.ef}</span><span class="tt">Total ${p.t}</span></div></div>
  <div class="pc-role"><span class="rn">${esc(b.n)}</span><span class="chip g">${b.pct}%</span><span class="chip">${SETN[b.set]}</span>${p.s.res<=7?`<span class="chip w">Resistencia ${p.s.res} · baja desde el minuto ${p.s.res*9}</span>`:''}${bad?'<span class="chip r">El total no cuadra</span>':''}${p.s.bp>=5?'<span class="chip y">Especialista en balón parado</span>':''}${chipProy(p)}</div>
- <div class="sk">${SK.map(k=>{const e=estadoHab(p,k,R[b.set][b.k].b);return `<div><span class="mu">${SKL[k]}</span><span class="bar ${COLOR[e]}" title="${TITULO[e]}"><span style="width:${clamp(p.s[k],0,10)*10}%"></span></span><b${e==='max'?' class="maxd"':''}>${p.s[k]}</b></div>`}).join('')}</div></button>`;
+ <div class="sk">${SK.map(k=>{const id=R[b.set][b.k].b,e=estadoHab(p,k,id);return `<div class="${id[k]?'clave':'otra'}"><span class="mu">${SKL[k]}${id[k]?` · ideal ${id[k]}`:''}</span><span class="bar ${COLOR[e]}" title="${TITULO[e]}"><span style="width:${clamp(p.s[k],0,10)*10}%"></span></span><b${e==='max'?' class="maxd"':''}>${p.s[k]}</b></div>`}).join('')}</div></button>`;
 }
 const COLOR={ok:'g',max:'r',sube:''},TITULO={ok:'Alcanzó el ideal de su rol',max:'Llegó a su máximo',sube:'En proceso de subida'};
 const maxd=(p,k)=>Array.isArray(p.max)&&p.max.includes(k);
 const estrellas=n=>n?'★'.repeat(n)+'☆'.repeat(4-n):'–';
 function chipProy(p){
- const y=proyeccion(p);if(!y||!y.tipo)return '';
+ const y=proyeccion(p);if(!y)return '';
+ if(!y.tipo)return '<span class="chip">Proyección: falta el informe del ojeador</span>';
  return y.tipo==='primer'?'<span class="chip g">Proyección: primer equipo</span>':`<span class="chip w">Para vender a los ${EDAD_VENTA}</span>`;
 }
 
@@ -93,9 +95,10 @@ function openPlayer(id){
   <div class="row" style="margin-top:6px;gap:6px"><span class="ef ${p.ef<9?'bad':''}" style="flex:none">Estado físico ${p.ef}${p.ef<9?' · fuera de forma':''}</span><span class="chip y" style="flex:none">Total ${p.t}${total(p)!==p.t?' (la suma da '+total(p)+')':''}</span></div></div></div>
  <div class="row" style="margin:10px 0"><label class="sec" style="display:grid;place-items:center;border-radius:12px;min-height:44px;font-weight:600;cursor:pointer">Subir foto<input id="photoIn" type="file" accept="image/*" hidden></label>${p.photo?'<button data-act="photo-del">Quitar foto</button>':''}<button data-act="edit-p">Editar datos</button></div>
  <div class="g2" style="margin-bottom:12px"><div class="tile"><b>${fmtN(p.value)}</b><span>Valor USD</span></div><div class="tile"><b>${fmtN(p.salary)}</b><span>Sueldo semanal USD</span></div></div>
+ ${resumenFicha(p,set,b)}
  <div class="card"><div class="sec-t" style="margin:0 0 6px"><h3 style="margin:0">Habilidades</h3><span class="note">línea cian = ideal ${esc(b.n)}</span></div>${radar(p,R[set][b.k].b)}
-  <div style="display:grid;gap:4px;margin-top:8px">${SK.map(k=>`<div style="display:grid;grid-template-columns:7.5em minmax(0,1fr) 1.5em;gap:8px;align-items:center;font-size:14px"><span>${SKN[k]}${etqPot(p,k)}</span><span class="dots ${({ok:'okd',max:'maxd',sube:''})[estadoHab(p,k,R[set][b.k].b)]}" title="${TITULO[estadoHab(p,k,R[set][b.k].b)]}">${Array.from({length:10},(_,i)=>`<i class="${i<p.s[k]?'on':''}"></i>`).join('')}</span><b style="text-align:right"${estadoHab(p,k,R[set][b.k].b)==='max'?' class="maxd"':''}>${p.s[k]}</b></div>`).join('')}</div>
-  <p class="note" style="margin:6px 0 0"><span style="color:var(--g)">Verde</span>: alcanzó el ideal de ${esc(b.n)} · <span style="color:var(--r)">Rojo</span>: llegó a su máximo · <span style="color:var(--y)">Amarillo</span>: en proceso de subida.${p.pot?' H = potencial alto · L = potencial bajo, según el informe del ojeador.':''}</p></div>
+  <div style="display:grid;gap:4px;margin-top:8px">${SK.map(k=>`<div class="${R[set][b.k].b[k]?'clave':'otra'}" style="display:grid;grid-template-columns:7.5em minmax(0,1fr) 1.5em;gap:8px;align-items:center;font-size:14px"><span>${SKN[k]}${etqPot(p,k)}${R[set][b.k].b[k]?`<br><span class="note" style="font-size:12px">ideal ${R[set][b.k].b[k]}</span>`:''}</span><span class="dots ${({ok:'okd',max:'maxd',sube:''})[estadoHab(p,k,R[set][b.k].b)]}" title="${TITULO[estadoHab(p,k,R[set][b.k].b)]}">${Array.from({length:10},(_,i)=>`<i class="${i<p.s[k]?'on':''}"></i>`).join('')}</span><b style="text-align:right"${estadoHab(p,k,R[set][b.k].b)==='max'?' class="maxd"':''}>${p.s[k]}</b></div>`).join('')}</div>
+  <p class="note" style="margin:6px 0 0"><span style="color:var(--r)">Rojo</span>: llegó a su máximo · <span style="color:var(--g)">Verde</span>: alcanzó el ideal de ${esc(b.n)} · <span style="color:var(--y)">Amarillo</span>: puede subir. Resaltadas, con su ideal, las principales de ${esc(b.n)}.${p.pot?' H = potencial alto · L = potencial bajo, según el informe del ojeador.':''}</p></div>
  <div class="card"><div class="sec-t" style="margin:0 0 8px"><h3 style="margin:0">Posiciones <span class="est">Cálculo estimado</span></h3></div>
   <div class="pills">${[['auto','Auto (edad)'],['sen','Estándar Senior'],['u21','Estándar Sub-21']].map(([k,l])=>`<button class="pill" data-act="pmode" data-v="${k}" aria-pressed="${U.pMode===k}">${l}</button>`).join('')}</div>
   <div class="g2" style="align-items:center"><div>${rolePitch(set,b.k)}</div><div><div class="mu" style="font-size:13px">Rol principal</div><div style="font-family:var(--hd);font-size:26px;color:var(--g)">${esc(b.n)}</div><div style="font-family:var(--hd);font-size:40px">${b.pct}%</div><div class="note">Benchmark ${SETN[set]}. Cada habilidad aporta según su valor ideal y el cuadrado de cuánto lo cumple; si a una imprescindible (ideal 9 o 10) le faltan 2 pelotitas o más, la afinidad se reduce en proporción.</div></div></div>
@@ -109,6 +112,23 @@ function openPlayer(id){
   ${p.s.bp>=5?'<p style="margin:8px 0 0"><span class="chip y">Especialista en balón parado del club</span></p>':''}
   <label class="f" style="margin-top:10px">Notas personales<textarea id="pnotes" placeholder="Observaciones, plan de entrenamiento, ofertas…" style="font-family:inherit">${esc(p.notes||'')}</textarea></label></div>
  <button class="dng" data-act="del-p" style="width:100%">Eliminar jugador</button>`);
+}
+/* Resumen de lectura rápida (pedido del usuario): principales de su rol, al máximo, por subir y proyección. */
+function resumenFicha(p,set,b){
+ // Siempre con el estándar Senior (meta final): el mismo rol si existe en Senior; si no, su mejor rol Senior.
+ if(set!=='sen'){const k=R.sen[b.k]?b.k:rank(p,'sen')[0].k;b={k,n:R.sen[k].n};set='sen'}
+ const id=R[set][b.k].b,keys=Object.keys(id).sort((x,y)=>id[y]-id[x]);
+ const mx=SK.filter(k=>maxd(p,k)),sube=keys.filter(k=>!maxd(p,k)&&(p.s[k]||0)<id[k]);
+ const tope=keys.filter(k=>maxd(p,k)&&(p.s[k]||0)<id[k]);
+ const y=proyeccion(p);
+ const lin=(t,html)=>`<div style="display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:8px;padding:6px 0;border-top:1px solid var(--ln)"><span class="mu">${t}</span><span style="display:flex;flex-wrap:wrap;gap:4px">${html}</span></div>`;
+ const proy=!y?'':y.tipo==='primer'?`<span class="chip g">Primer equipo${y.rol?' como '+esc(y.rol.n):''}</span>`:y.tipo==='vender'?`<span class="chip w">Para vender a los ${EDAD_VENTA}</span>`:'<span class="chip">Falta el informe del ojeador</span>';
+ return `<div class="card"><h3 style="margin:0 0 4px">De un vistazo</h3>
+ ${lin('Principales de '+esc(b.n)+' (Senior)',keys.map(k=>`<span class="chip ${maxd(p,k)?'r':(p.s[k]||0)>=id[k]?'g':'y'}">${SKN[k]} ${p.s[k]||0} de ${id[k]}</span>`).join(''))}
+ ${lin('Al máximo',mx.length?mx.map(k=>`<span class="chip r">${SKN[k]} ${p.s[k]||0}</span>`).join(''):'<span class="note">Ninguna marcada</span>')}
+ ${lin('Por subir para su rol',sube.length?sube.map(k=>`<span class="chip y">${SKN[k]} +${id[k]-(p.s[k]||0)}</span>`).join(''):'<span class="note">Nada: cumple el ideal o lo que falta ya está al máximo</span>')}
+ ${tope.length?lin('No llegará al ideal',tope.map(k=>`<span class="chip r">${SKN[k]} se queda en ${p.s[k]||0} (ideal ${id[k]})</span>`).join('')):''}
+ ${proy?lin('Proyección',proy):''}</div>`;
 }
 const FALTA_TXT={max:' · al máximo',L:' · potencial bajo',H:' · potencial alto',edad:' · declina por edad'};
 function filaRol(r,b,conDatos){

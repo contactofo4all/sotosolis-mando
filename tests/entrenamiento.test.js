@@ -98,10 +98,10 @@ test('proyección: criterio aprobado para juveniles', ()=>{
  assert.equal(proyeccion(ps.find(p=>p.name==='Silviu Lung')),null);
 });
 
-test('estadoHab: verde si alcanza el ideal, rojo si llegó a su tope, amarillo si sigue subiendo', ()=>{
+test('estadoHab: rojo si llegó a su tope (aunque cumpla el ideal), verde si alcanza el ideal, amarillo si sigue subiendo', ()=>{
  const p=jug({en:10,res:7,int:6,bp:3},25,{max:['res','bp','en']});
  const ideal={en:10,res:9,int:9};
- assert.equal(estadoHab(p,'en',ideal),'ok');   // alcanzó el ideal (aunque también esté al máximo)
+ assert.equal(estadoHab(p,'en',ideal),'max');   // alcanzó el ideal y está al máximo: gana el rojo
  assert.equal(estadoHab(p,'res',ideal),'max');
  assert.equal(estadoHab(p,'int',ideal),'sube');
  assert.equal(estadoHab(p,'bp',ideal),'max');   // fuera del rol, al máximo

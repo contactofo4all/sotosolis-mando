@@ -76,11 +76,12 @@ function techo(p){
  return {rango,hs:pot.hs||null,actual,top4:t4,restante,fuera:rango?actual>rango.max:false,por};
 }
 
-/* Color de la línea de cada habilidad: 'ok' (alcanzó el ideal de su rol), 'max' (llegó a su tope) o 'sube' (en proceso). */
+/* Color de la línea de cada habilidad: 'max' (llegó a su tope; tiene prioridad, pedido del usuario dic. 2026),
+   'ok' (alcanzó el ideal de su rol y aún puede subir) o 'sube' (en proceso). */
 function estadoHab(p,k,ideal){
+ if(esMax(p,k))return 'max';
  const v=p.s[k]||0;
- if(ideal&&ideal[k]&&v>=ideal[k])return 'ok';
- return esMax(p,k)?'max':'sube';
+ return ideal&&ideal[k]&&v>=ideal[k]?'ok':'sube';
 }
 
 /* Plan de entrenamiento hacia el ideal Senior de su mejor rol. */
