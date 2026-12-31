@@ -8,6 +8,7 @@ import {avatar,evolucion,radar,rolePitch} from '../graficos.js';
 import {porTactica,resumen} from '../historial-jugador.js';
 import {seleccionActual,textoSeleccion} from '../seleccion.js';
 import {bloqueJoven} from './mercado.js';
+import {tarjetaTop} from './top.js';
 import {opcionesRol,estadoHab,EDAD_DECLIVE,EDAD_VENTA,VELOCIDAD,emparejar,planEntrenamiento,proyeccion} from '../entrenamiento.js';
 import {closeSheet,openSheet,render,toast} from '../ui.js';
 
@@ -19,6 +20,7 @@ function renderPlantel(){
  const cats=[['all','Todos',ps.length],['sen','Senior',c(isSen)],['u21','Sub-21',c(isU21)],['juv','Juveniles',c(isJuv)]];
  el.innerHTML=`
  <div class="card"><div class="tiles">${tiles.map(([l,v,k])=>`<div class="tile ${k}"><b>${v}</b><span>${l}</span></div>`).join('')}</div></div>
+ ${tarjetaTop()}
  <div class="row" style="margin-bottom:10px"><button class="pri" data-act="import">+ Importar Plantel Resumido</button><button class="sec" data-act="newp" style="flex:0 1 150px">+ Jugador</button></div>
  <button class="sec" data-act="pot-open" style="width:100%;margin:-2px 0 10px">Importar informe del ojeador (potencial)</button>
  <div class="pills" role="group" aria-label="Categoría">${cats.map(([k,l,n])=>`<button class="pill" data-act="cat" data-v="${k}" aria-pressed="${U.cat===k}">${l} (${n})</button>`).join('')}</div>
