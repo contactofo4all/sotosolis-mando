@@ -142,6 +142,7 @@ Está en `nota()` (`analisis.js`), con los pesos en `NOTA_POS` y `NOTA_COMUN`. R
 
 ### Historial por jugador (`js/historial-jugador.js`, sin DOM)
 - `perfOf(p)` (en `analisis.js`) da los partidos del jugador con su equipo (`an.mine`): `{an, st, n (puntaje), r (R MZ), opp, gf, gc, res:'V'|'E'|'D'}`.
+- Rendimiento: `tacDe()` guarda en memoria la táctica identificada de cada análisis (se invalida con una firma de «Mis tácticas») y `norm()` memoriza sus resultados; sin esto, «Por jugador» tardaba unos 23 s con 15 partidos.
 - `resumen()` suma minutos, goles, asistencias, remates, pases, entradas, intercepciones, atajadas y tarjetas; promedio y mejor Nota SS; por 90' solo desde 90 minutos jugados; porcentajes sin intentos quedan vacíos.
 - Tendencia (criterio de presentación, no regla de MZ): promedio de los 3 partidos más recientes contra el de los anteriores; requiere 4 partidos con puntaje; «En alza»/«En baja» desde ±0,3.
 - Interfaz: tarjeta «Rendimiento en partidos» de la ficha (totales, por 90', tendencia, gráfico de una serie con las líneas Alto/Bajo de `escala()` y tabla) y el modo «Por jugador» de la pestaña Partidos (tabla ordenable; tocar una fila abre la ficha). Las columnas usan nombres completos (Posición, Pases, Intercepciones…).

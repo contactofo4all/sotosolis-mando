@@ -119,7 +119,19 @@ function agg(tm){
  return {gs:s('gs'),dis:s('dis'),dg:s('dg'),pas:s('pas'),pase:s('pase'),ent:s('ent'),ente:s('ente'),int:s('int'),par:s('par'),cor:s('cor'),pos:s('pos'),ta:s('ta')};
 }
 /* Táctica de mi equipo en el análisis: nombre identificado en «Mis tácticas», o la formación, o ''. */
+/* Memoria: identificar es costoso y perfOf lo pide por cada jugador y partido. Se guarda por análisis junto con una
+   firma barata de «Mis tácticas» (id, nombre, tipo y suma de coordenadas, también de las alternativas y `extra`), recalculada en cada llamada. */
+const TAC_MEMO=new WeakMap();
+function sumaPos(pos){let h=0,i=0;for(const p of pos||[]){i++;for(const k of ['x','y','x1','y1','x2','y2'])h+=(+p[k]||0)*(i+k.length)}return (pos||[]).length+':'+h}
+function firmaTacticas(){
+ let f='';for(const t of S.set.tacticas||[])f+=t.id+'|'+t.name+'|'+(t.tipo||'')+'|'+sumaPos(t.pos)+'|'+(t.extra||[]).map(sumaPos).join(',')+';';
+ return f;
+}
 function tacDe(an){
+ const f=firmaTacticas(),m=TAC_MEMO.get(an);if(m&&m.f===f)return m.v;
+ const v=tacDeCalc(an);TAC_MEMO.set(an,{f,v});return v;
+}
+function tacDeCalc(an){
  const ti=an.mine;if(ti==null)return '';
  const xt=an.tac&&an.tac[ti===0?'home':'away'],it=xt&&xt.ok?identificar(xt):null;
  return it&&it.ok?it.t.name:(xt&&xt.ok?xt.formation:'');
