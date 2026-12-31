@@ -130,3 +130,9 @@ test('proyección de arqueros: primer equipo desde 50 y Atajando 10 sí o sí', 
  assert.notEqual(proyeccion({name:'A',age:23,s:{...base,ve:9,pa:9,int:10}}).rol.k,'ARQ');
  assert.equal(proyeccion({name:'A',age:23,s:{...base,at:10,int:10,res:8,pl:7,ve:9,pa:9}}).tipo,'primer');
 });
+
+test('proyección de arqueros: solo si Atajando es su habilidad más alta o una H', ()=>{
+ const s={ve:4,res:3,int:2,pa:3,rem:2,ca:2,at:1,ctrl:3,en:2,pl:3,bp:0};
+ assert.notEqual(proyeccion({name:'J',age:16,s}).rol.k,'ARQ');
+ assert.equal(proyeccion({name:'J',age:16,s:{...s,at:4}}).rol.k,'ARQ');
+});

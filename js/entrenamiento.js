@@ -134,7 +134,7 @@ function opcionesRol(p,set){
      «observacion» si llega a 55–64 (`MIN_OBSERVACION`); «vender» si no, o si las habilidades al máximo le impiden el umbral en todos los roles.
    - Arquero (pedido del usuario, dic. 2026: Atajando e Inteligencia son las que más lento suben): primer equipo desde 50
      (`META_23_ARQ`; observación 40–49) y Atajando 10 sí o sí: el rol de arquero solo se considera si ya tiene 10 o aún puede
-     llegar (no está al máximo bajo 10 y le quedan temporadas). */
+     llegar (no está al máximo bajo 10 y le quedan temporadas), y además Atajando es su habilidad más alta o una H del informe. */
 const CRECE_VEL={1:4,2:5,3:6,4:7},CRECE_BASE=5,EDAD_VEL_HASTA=18,META_23=65,MIN_OBSERVACION=55,EDAD_META=23,META_23_ARQ=50,MARGEN_OBSERVACION=10;
 const metaDe=r=>r&&r.k==='ARQ'?META_23_ARQ:META_23;
 function proyeccion(p){
@@ -150,7 +150,10 @@ function proyeccion(p){
  const op=opcionesRol(base,'sen'),roles=op.roles.map(r=>({...r,alc:r.alc==null?100:r.alc}));
  const umbral=r=>r.k==='ARQ'?UMBRAL_ARQUERO:UMBRAL;
  const at=+p.s.at||0,atajaDiez=at>=10||(!esMax(p,'at')&&temporadas>0);
- const viables=roles.filter(r=>r.alc>=umbral(r)&&(r.k!=='ARQ'||atajaDiez)),rol=viables[0]||roles[0];
+ // Arquero solo si Atajando es su habilidad más alta (empates incluidos) o una H del informe (pedido del usuario, dic. 2026).
+ const atajaDestaca=at>=Math.max(...SK.map(k=>+p.s[k]||0))||((p.pot||{}).h||[]).includes('at');
+ const esArquero=atajaDiez&&atajaDestaca;
+ const viables=roles.filter(r=>r.alc>=umbral(r)&&(r.k!=='ARQ'||esArquero)),rol=viables[0]||roles[0];
  const meta=metaDe(rol),minObs=meta-MARGEN_OBSERVACION,arq=rol.k==='ARQ'?` (arquero: ${meta}, con Atajando 10${at<10?`; hoy tiene ${at}`:''})`:'';
  const maxClave=Object.keys(R.sen[rol.k].b).filter(k=>esMax(p,k)&&(+p.s[k]||0)<R.sen[rol.k].b[k]);
  const sinVel=joven&&!pot.s;
@@ -159,7 +162,7 @@ function proyeccion(p){
  const nombre=k=>SKN_LARGO[k]||k;
  const llega=temporadas?`Al cumplir ${EDAD_META} años llegaría a ${a23} pelotitas (hoy ${total}; +${crece} en ${temporadas} temporada${temporadas>1?'s':''}${sinVel?', sin informe se asumen 5 por temporada':''}${det.limitado?', limitado por las habilidades al máximo':''}).`:`Tiene ${total} pelotitas a los ${p.age} años.`;
  const arqTop=roles.findIndex(r=>r.k==='ARQ')<3||[...roles].sort((x,y)=>y.pct-x.pct)[0].k==='ARQ';
- const sinAtajar=arqTop&&!atajaDiez?` Como arquero no sirve: Atajando quedó en ${at} y se exige 10.`:'';
+ const sinAtajar=arqTop&&atajaDestaca&&!atajaDiez?` Como arquero no sirve: Atajando quedó en ${at} y se exige 10.`:'';
  if(!viables.length)return {tipo:'vender',rol,anos,det,motivo:`Sus habilidades al máximo (${maxClave.map(nombre).join(', ')||'varias'}) no le permiten llegar a ${umbral(rol)} % en ningún rol Senior: lo más que puede alcanzar es ${rol.alc} % como ${rol.n}.${sinAtajar} ${llega}`};
  if(a23>=meta)return {tipo:'primer',rol,anos,det,motivo:`${llega} Se buscan ${meta} o más para pelear un puesto de titular${arq}, y puede alcanzar ${rol.alc} % como ${rol.n}.${sinAtajar}`};
  if(a23>=minObs)return {tipo:'observacion',rol,anos,det,motivo:`${llega} Le faltarían ${meta-a23} para las ${meta} de un titular${arq}: seguir su evolución. Puede alcanzar ${rol.alc} % como ${rol.n}.${sinAtajar}`};
