@@ -8,7 +8,7 @@ import {avatar,evolucion,radar,rolePitch} from '../graficos.js';
 import {porTactica,resumen} from '../historial-jugador.js';
 import {seleccionActual,textoSeleccion} from '../seleccion.js';
 import {bloqueJoven} from './mercado.js';
-import {estadoHab,EDAD_DECLIVE,EDAD_VENTA,VELOCIDAD,emparejar,planEntrenamiento,proyeccion} from '../entrenamiento.js';
+import {opcionesRol,estadoHab,EDAD_DECLIVE,EDAD_VENTA,VELOCIDAD,emparejar,planEntrenamiento,proyeccion} from '../entrenamiento.js';
 import {closeSheet,openSheet,render,toast} from '../ui.js';
 
 /* ========== Render: Plantel ========== */
@@ -99,7 +99,7 @@ function openPlayer(id){
  <div class="card"><div class="sec-t" style="margin:0 0 8px"><h3 style="margin:0">Posiciones <span class="est">Cálculo estimado</span></h3></div>
   <div class="pills">${[['auto','Auto (edad)'],['sen','Estándar Senior'],['u21','Estándar Sub-21']].map(([k,l])=>`<button class="pill" data-act="pmode" data-v="${k}" aria-pressed="${U.pMode===k}">${l}</button>`).join('')}</div>
   <div class="g2" style="align-items:center"><div>${rolePitch(set,b.k)}</div><div><div class="mu" style="font-size:13px">Rol principal</div><div style="font-family:var(--hd);font-size:26px;color:var(--g)">${esc(b.n)}</div><div style="font-family:var(--hd);font-size:40px">${b.pct}%</div><div class="note">Benchmark ${SETN[set]}. Cada habilidad aporta según su valor ideal y el cuadrado de cuánto lo cumple; si a una imprescindible (ideal 9 o 10) le faltan 2 pelotitas o más, la afinidad se reduce en proporción.</div></div></div>
-  <div style="margin-top:8px">${rk.map(r=>`<div class="rk"><span>${esc(r.n)}</span><span class="bar ${r===b?'g':'c'}"><span style="width:${r.pct}%"></span></span><b style="text-align:right">${r.pct}%</b><div class="miss">${r.miss.length?r.miss.map(([k,g])=>`<span class="chip w">${SKL[k]} +${g}</span>`).join(''):'<span class="chip g">Cumple el ideal</span>'}</div></div>`).join('')}</div></div>
+  ${opcionesHtml(p,set,b)}</div>
  ${planCard(p)}
  <div class="card"><h3>Simulador de desgaste</h3><p class="note" style="margin-top:0">Regla: 100% hasta el minuto Res × 9 (${p.s.res} × 9 = ${p.s.res*9}'); luego −1 pelotita cada 9'.</p>
   <label class="f">Minuto: <b id="wm2v">${U.wm}'</b><input id="wm2" type="range" min="0" max="90" step="1" value="${U.wm}"></label>
@@ -109,6 +109,18 @@ function openPlayer(id){
   ${p.s.bp>=5?'<p style="margin:8px 0 0"><span class="chip y">Especialista en balón parado del club</span></p>':''}
   <label class="f" style="margin-top:10px">Notas personales<textarea id="pnotes" placeholder="Observaciones, plan de entrenamiento, ofertas…" style="font-family:inherit">${esc(p.notes||'')}</textarea></label></div>
  <button class="dng" data-act="del-p" style="width:100%">Eliminar jugador</button>`);
+}
+const FALTA_TXT={max:' · al máximo',L:' · potencial bajo',H:' · potencial alto',edad:' · declina por edad'};
+function filaRol(r,b,conDatos){
+ return `<div class="rk"><span>${esc(r.n)}</span><span class="bar ${r.k===b.k?'g':'c'}"><span style="width:${r.pct}%"></span></span><b style="text-align:right">${r.pct}%</b><div class="miss">${conDatos?`<span class="note" style="width:100%;margin:0 0 2px">Hoy ${r.pct} % · puede alcanzar ${r.alc} %</span>`:''}${r.falta.length?r.falta.map(f=>`<span class="chip ${f.tipo==='H'?'g':'w'}"${f.tipo==='max'||f.tipo==='L'||f.tipo==='edad'?' style="color:var(--r);border-color:var(--r)"':''}>${SKN[f.k]} +${f.g}${FALTA_TXT[f.tipo]||''}</span>`).join(''):'<span class="chip g">Cumple el ideal</span>'}</div></div>`;
+}
+/* Las 3 mejores opciones de rol según H, L y habilidades al máximo (opcionesRol); el resto, plegado. */
+function opcionesHtml(p,set,b){
+ const op=opcionesRol(p,set),top=op.roles.slice(0,3),resto=op.roles.slice(3);
+ return `<h3 style="margin:12px 0 2px">Sus 3 mejores opciones</h3>
+ <p class="note" style="margin:0 0 6px">${op.conDatos?'Ordenadas por lo que rinde hoy y lo que puede alcanzar con su potencial: las habilidades al máximo y las de potencial bajo (L) se consideran sin subir, y Velocidad y Resistencia tampoco desde los 30 años. En rojo, lo que le falta y no podrá subir.':'Ordenadas por afinidad actual. Con el informe del ojeador (H y L) y las habilidades al máximo se ordenan según lo que puede alcanzar.'}</p>
+ ${top.map(r=>filaRol(r,b,op.conDatos)).join('')}
+ ${resto.length?`<details style="margin-top:6px"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--c)">Ver los otros ${resto.length} roles</summary>${resto.map(r=>filaRol(r,b,op.conDatos)).join('')}</details>`:''}`;
 }
 function etqPot(p,k){
  const pot=p.pot||{};
@@ -193,28 +205,36 @@ function applyPot(){
 
 /* ========== Importador de plantel ========== */
 function openImport(){
- U.imp=null;
+ U.imp=null;U.impHtml='';
  openSheet(`<h2 style="margin:6px 0 4px">Importar Plantilla Resumida</h2>
- <p class="note" style="margin-top:0">Copia la tabla desde ManagerZone (vista «Plantilla Resumida», extensión MZY) y pégala aquí. Acepta 5 líneas por jugador (N°, Nombre, Valor, Sueldo y 16 números) o una línea por jugador separada por tabulador, | o ;.</p>
+ <p class="note" style="margin-top:0">Copia la tabla desde ManagerZone (vista «Plantilla Resumida», extensión MZY) y pégala aquí. Acepta 5 líneas por jugador (N°, Nombre, Valor, Sueldo y 16 números) o una línea por jugador separada por tabulador, | o ;. Al pegar con Ctrl + V (o «Pegar» en el iPhone) también se leen los números en rojo: las habilidades al máximo se marcan solas.</p>
  <textarea id="impTxt" placeholder="N° | Nombre | Valor | Sueldo | Edad | Temp | Ve | Res | In | Pa | Rem | Ca | At | Ctrl | En | PL | BP | Exp | EF | T" style="min-height:180px"></textarea>
  <button class="pri" data-act="imp-parse" style="width:100%;margin-top:8px">Analizar pegado</button>
  <div id="impOut"></div>`);
 }
 function renderImpPreview(){
  const r=U.imp;if(!r)return;
+ const mx=r.maxInfo||{jugadores:[],conColor:false,rojos:0},maxOk=mx.conColor&&mx.rojos>0;
+ const mxBy=new Map(mx.jugadores.map(j=>[norm(j.name),j]));
  const byName=new Map(S.players.map(p=>[norm(p.name),p])),byNum=new Map(S.players.map(p=>[p.num,p]));
  const inNames=new Set(r.out.map(p=>norm(p.name)));
- const rows=r.out.map(p=>{let m=byName.get(norm(p.name));if(!m){const q=byNum.get(p.num);if(q&&!inNames.has(norm(q.name)))m=q}return {p,m}});
+ const rows=r.out.map(p=>{let m=byName.get(norm(p.name));if(!m){const q=byNum.get(p.num);if(q&&!inNames.has(norm(q.name)))m=q}const j=mxBy.get(norm(p.name));return {p,m,max:maxOk&&j?j.max:null}});
+ r.maxOk=maxOk;
+ const nMax=rows.filter(x=>x.max&&x.max.length).length;
+ const avisoMax=maxOk?`<p style="margin:10px 0 0;color:var(--g)">Habilidades al máximo: se leyeron ${mx.rojos} en ${nMax} jugador${nMax===1?'':'es'}. Al guardar reemplazan las marcadas.</p>`
+  :U.impHtml?`<p class="note" style="margin:10px 0 0">El pegado trae formato, pero no se encontraron números en rojo: se conservan las habilidades al máximo ya marcadas. Si en ManagerZone sí aparecen en rojo, <button data-act="imp-html" style="display:inline;min-height:32px;padding:2px 10px">descargue el formato pegado</button> y envíelo para revisarlo.</p>`
+  :'<p class="note" style="margin:10px 0 0">El pegado no trae colores (por ejemplo, si se pegó como texto sin formato): se conservan las habilidades al máximo ya marcadas.</p>';
  const used=new Set(rows.filter(x=>x.m).map(x=>x.m.id));
  const bajas=S.players.filter(p=>!used.has(p.id));
  r.rows=rows;r.bajas=bajas;
  const nNew=rows.filter(x=>!x.m).length;
  $('#impOut').innerHTML=`<div class="card" style="margin-top:12px"><div class="tiles"><div class="tile g"><b>${r.out.length}</b><span>Detectados</span></div><div class="tile c"><b>${rows.length-nNew}</b><span>Actualizados</span></div><div class="tile"><b>${nNew}</b><span>Nuevos</span></div><div class="tile"><b>${bajas.length}</b><span>Bajas</span></div></div>
  ${r.errs.length?`<div style="margin-top:10px"><b style="color:var(--r)">Errores de cuadratura o lectura</b><ul style="margin:4px 0;padding-left:18px;font-size:14px">${r.errs.map(e=>`<li>${esc(e)}</li>`).join('')}</ul></div>`:'<p style="margin:10px 0 0;color:var(--g)">Sin errores: todas las sumas cuadran con T.</p>'}
+ ${avisoMax}
  ${bajas.length?`<p class="note">Bajas (en la app pero no en el pegado): ${bajas.map(p=>esc(p.name)).join(', ')}</p>`:''}</div>
- ${r.out.length?`<div class="scroll card" style="padding:6px"><table><thead><tr><th>Estado</th><th>N°</th><th>Nombre</th><th class="n">Edad</th><th class="n">Total</th><th class="n">Estado físico</th><th class="n">Valor</th></tr></thead><tbody>${rows.map(({p,m})=>`<tr><td>${m?'<span class="chip c">Actualiza</span>':'<span class="chip g">Nuevo</span>'}</td><td>${p.num}</td><td>${esc(p.name)}</td><td class="n">${p.age}</td><td class="n" style="${total(p)!==p.t?'color:var(--r)':''}">${p.t}</td><td class="n">${p.ef}</td><td class="n">${fmtM(p.value)}</td></tr>`).join('')}</tbody></table></div>
+ ${r.out.length?`<div class="scroll card" style="padding:6px"><table><thead><tr><th>Estado</th><th>N°</th><th>Nombre</th><th class="n">Edad</th><th class="n">Total</th><th class="n">Estado físico</th><th class="n">Valor</th>${maxOk?'<th>Al máximo</th>':''}</tr></thead><tbody>${rows.map(({p,m,max})=>`<tr><td>${m?'<span class="chip c">Actualiza</span>':'<span class="chip g">Nuevo</span>'}</td><td>${p.num}</td><td>${esc(p.name)}</td><td class="n">${p.age}</td><td class="n" style="${total(p)!==p.t?'color:var(--r)':''}">${p.t}</td><td class="n">${p.ef}</td><td class="n">${fmtM(p.value)}</td>${maxOk?`<td style="color:var(--r)">${(max||[]).map(k=>SKN[k]).join(', ')}</td>`:''}</tr>`).join('')}</tbody></table></div>
  <fieldset class="card" style="margin:0 0 10px"><legend class="note">Modo de guardado</legend>
- <label style="display:flex;gap:10px;align-items:flex-start;padding:6px 0"><input type="radio" name="impMode" value="sync" checked style="width:22px;min-height:22px;margin-top:2px"><span><b>Actualizar / Sincronizar</b> (recomendado): actualiza habilidades, edad, valor, sueldo y EF; conserva fotos, notas y configuración.</span></label>
+ <label style="display:flex;gap:10px;align-items:flex-start;padding:6px 0"><input type="radio" name="impMode" value="sync" checked style="width:22px;min-height:22px;margin-top:2px"><span><b>Actualizar / Sincronizar</b> (recomendado): actualiza habilidades, edad, valor, sueldo, estado físico y habilidades al máximo; conserva fotos, notas e informe del ojeador.</span></label>
  <label style="display:flex;gap:10px;align-items:flex-start;padding:6px 0"><input type="radio" name="impMode" value="add" style="width:22px;min-height:22px;margin-top:2px"><span><b>Agregar</b> solo los nuevos, sin tocar los existentes.</span></label>
  <label style="display:flex;gap:10px;align-items:flex-start;padding:6px 0"><input type="radio" name="impMode" value="replace" style="width:22px;min-height:22px;margin-top:2px"><span><b>Reemplazar todo</b> el plantel (se pierden fotos y notas).</span></label>
  ${bajas.length?`<label style="display:flex;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--ln);margin-top:6px"><input id="impBajas" type="checkbox" style="width:22px;min-height:22px"><span>En modo Sincronizar, eliminar las ${bajas.length} bajas</span></label>`:''}
@@ -223,10 +243,11 @@ function renderImpPreview(){
 function applyImport(){
  const r=U.imp;if(!r||!r.out.length)return;
  const mode=(document.querySelector('input[name=impMode]:checked')||{}).value||'sync';
+ if(r.maxOk)r.rows.forEach(x=>{if(x.max)x.p.max=[...x.max]});
  if(mode==='replace')S.players=r.out;
  else if(mode==='add')S.players.push(...r.rows.filter(x=>!x.m).map(x=>x.p));
  else{
-  r.rows.forEach(({p,m})=>{if(m){Object.assign(m,{num:p.num,name:p.name,value:p.value,salary:p.salary,age:p.age,temp:p.temp,s:p.s,exp:p.exp,ef:p.ef,t:p.t})}else S.players.push(p)});
+  r.rows.forEach(({p,m,max})=>{if(m){Object.assign(m,{num:p.num,name:p.name,value:p.value,salary:p.salary,age:p.age,temp:p.temp,s:p.s,exp:p.exp,ef:p.ef,t:p.t});if(max)m.max=[...max]}else S.players.push(p)});
   if($('#impBajas')&&$('#impBajas').checked){const del=new Set(r.bajas.map(p=>p.id));S.players=S.players.filter(p=>!del.has(p.id))}
  }
  save('players');closeSheet();toast(`Plantel actualizado: ${S.players.length} jugadores`);render();

@@ -27,6 +27,41 @@ function parseRoster(txt){
  }
  return {out,errs};
 }
+/* Habilidades al máximo desde el formato (HTML) que el navegador guarda al copiar la Plantilla Resumida:
+   la extensión MZY pinta de rojo las habilidades que llegaron a su tope. Sin DOM: recorre filas <tr> y celdas <td>/<th>.
+   Devuelve {jugadores:[{num,name,max:[k]}], conColor (el pegado traía colores de texto), rojos (celdas rojas)}. */
+const HENT={amp:'&',lt:'<',gt:'>',quot:'"',apos:"'",nbsp:' '};
+const textoHtml=h=>String(h).replace(/<[^>]*>/g,'').replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi,(m,e)=>e[0]==='#'?String.fromCodePoint(e[1]==='x'||e[1]==='X'?parseInt(e.slice(2),16):+e.slice(1)):(HENT[e.toLowerCase()]??m)).replace(/\u00A0|\u202F/g,' ').replace(/\s+/g,' ').trim();
+const NOMCOL={red:[255,0,0],darkred:[139,0,0],crimson:[220,20,60],firebrick:[178,34,34]};
+function rgbDe(v){
+ v=String(v).trim().toLowerCase();let m;
+ if((m=/^rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)/.exec(v)))return [+m[1],+m[2],+m[3]];
+ if((m=/^#([0-9a-f]{6})\b/.exec(v)))return [0,2,4].map(i=>parseInt(m[1].slice(i,i+2),16));
+ if((m=/^#([0-9a-f]{3})\b/.exec(v)))return [...m[1]].map(c=>parseInt(c+c,16));
+ return NOMCOL[v]||null;
+}
+const esRojo=c=>!!c&&c[0]>=150&&c[1]<=110&&c[2]<=110&&c[0]-Math.max(c[1],c[2])>=80;
+/* Colores de texto de un trozo de HTML (no el de fondo): style="color:…" y <font color="…">. */
+function coloresTexto(h){
+ const out=[];let m;
+ const re1=/(?:^|[^-\w])color\s*:\s*([^;"'>]+)/gi;while((m=re1.exec(h)))out.push(rgbDe(m[1]));
+ const re2=/<font[^>]*\scolor\s*=\s*["']?([^"'\s>]+)/gi;while((m=re2.exec(h)))out.push(rgbDe(m[1]));
+ return out.filter(Boolean);
+}
+function maxDesdeHtml(html){
+ const res={jugadores:[],conColor:false,rojos:0};if(!html)return res;
+ const isInt=s=>/^\d{1,3}$/.test(s),isMoney=s=>/\d/.test(s||'')&&/^[\d\s.,]+\s*(USD|US\$|EUR|\$)?$/i.test(s||'');
+ for(const tr of String(html).split(/<tr(?=[\s>])/i).slice(1)){
+  const cel=tr.split(/<\/tr>/i)[0].split(/<t[dh](?=[\s>])/i).slice(1).map(c=>{const h=c.split(/<\/t[dh]>/i)[0];return {h,t:textoHtml(h.slice(h.indexOf('>')+1))}});
+  const i=cel.findIndex((c,j)=>isInt(c.t)&&cel[j+1]&&cel[j+1].t&&!isMoney(cel[j+1].t)&&isMoney((cel[j+2]||{}).t)&&isMoney((cel[j+3]||{}).t));
+  if(i<0||cel.length<i+20)continue;
+  const sk=cel.slice(i+6,i+17);if(!sk.every(c=>/^\d{1,2}$/.test(c.t)))continue;
+  const max=[];
+  sk.forEach((c,j)=>{const cs=coloresTexto(c.h);if(cs.length)res.conColor=true;if(cs.some(esRojo)){max.push(SK[j]);res.rojos++}});
+  res.jugadores.push({num:+cel[i].t,name:cel[i+1].t,max});
+ }
+ return res;
+}
 const POS=['Ar','De','Me','At','Su','GK','DF','MF','FW'];
 const pcv=s=>parseFloat(String(s).replace('%','').replace(',','.'))||0;
 const tmv=s=>{const m=/(\d+):(\d+)/.exec(String(s));return m?(+m[1])*60+(+m[2]):0};
@@ -192,4 +227,4 @@ function applyRaw(an,raw){
  an.ev={home:parseEvents(an.raw.he),away:parseEvents(an.raw.ae)};
 }
 
-export {readXML,rowToPlayer,parseRoster,POS,pcv,tmv,mkStat,parseStats,validate,parseRatings,ratingOf,matchPlayer,inspectXML,parseTacXML,formationOf,parseEvents,applyRaw};
+export {maxDesdeHtml,esRojo,rgbDe,readXML,rowToPlayer,parseRoster,POS,pcv,tmv,mkStat,parseStats,validate,parseRatings,ratingOf,matchPlayer,inspectXML,parseTacXML,formationOf,parseEvents,applyRaw};

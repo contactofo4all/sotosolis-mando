@@ -1,7 +1,7 @@
 /* Orientación de entrenamiento: potencial del ojeador (H/L), velocidad de entrenamiento,
    habilidades al máximo, techo estimado y proyección de juveniles. Sin DOM (se prueba en Node). */
 import {norm,sum} from './util.js';
-import {SK,SKN as SKN_LARGO,R,rank} from './modelo.js';
+import {SK,SKN as SKN_LARGO,R,aff,rank} from './modelo.js';
 
 /* Nombres de habilidad tal como los muestra MZ (español e inglés). */
 const NOMBRES={
@@ -102,6 +102,26 @@ function planEntrenamiento(p){
  return {r,entrenar,descartadas,declive,techo:tc,velocidad:pot.s||null};
 }
 
+/* Mejores opciones de rol para entrenar (pedido del usuario, dic. 2026; criterio propio): afinidad alcanzable si cada
+   habilidad sube hasta su techo estimado, salvo las marcadas al máximo, las L (potencial bajo: se consideran sin subir)
+   y Velocidad y Resistencia desde los 30 años. Orden: promedio entre la afinidad actual y la alcanzable (pesa igual lo que rinde hoy
+   y lo que puede llegar a rendir), luego cuántas H son clave (ideal ≥ 8), luego la afinidad actual.
+   Sin informe del ojeador ni habilidades al máximo no hay con qué proyectar: se ordena por afinidad actual. */
+function opcionesRol(p,set){
+ const pot=p.pot||{},h=pot.h||[],l=pot.l||[],tc=techo(p);
+ const conDatos=!!(p.pot||(Array.isArray(p.max)&&p.max.length));
+ const fija=k=>esMax(p,k)||l.includes(k)||(p.age>=EDAD_DECLIVE&&DECLINA.includes(k));
+ const proy={...p,s:{...p.s}};
+ if(conDatos)for(const k of SK)if(!fija(k))proy.s[k]=Math.max(p.s[k]||0,tc.por[k].v);
+ const roles=rank(p,set).map(r=>{
+  const b=R[set][r.k].b;
+  return {...r,alc:conDatos?aff(proy,set,r.k).pct:null,hClave:h.filter(k=>(b[k]||0)>=PESO_CLAVE).length,
+   falta:r.miss.map(([k,g])=>({k,g,tipo:esMax(p,k)?'max':l.includes(k)?'L':h.includes(k)?'H':(p.age>=EDAD_DECLIVE&&DECLINA.includes(k))?'edad':''}))};
+ });
+ if(conDatos){roles.forEach(r=>r.orden=(r.pct+r.alc)/2);roles.sort((a,c)=>c.orden-a.orden||c.hClave-a.hClave||c.pct-a.pct)}
+ return {roles,conDatos};
+}
+
 /* Proyección de juveniles (≤ 21 años). Criterio aprobado por el usuario:
    «Primer equipo» con velocidad 3–4 y al menos una H clave (peso ≥ 8) en un rol Senior; si no, «Para vender a los 21». */
 function proyeccion(p){
@@ -151,4 +171,4 @@ function evaluarJoven(p){
  return {d,criterios,cumple,evaluables,rumbo,techo:pot.hs?techo(p):null,proy:proyeccion(p)};
 }
 
-export {DISCOS_EDAD,EDAD_JOVEN,discosEdad,evaluarJoven,estadoHab,NOMBRES,habDe,HP,VELOCIDAD,DECLINA,EDAD_DECLIVE,EDAD_VENTA,PESO_CLAVE,parsePotencial,emparejar,techo,planEntrenamiento,proyeccion};
+export {opcionesRol,DISCOS_EDAD,EDAD_JOVEN,discosEdad,evaluarJoven,estadoHab,NOMBRES,habDe,HP,VELOCIDAD,DECLINA,EDAD_DECLIVE,EDAD_VENTA,PESO_CLAVE,parsePotencial,emparejar,techo,planEntrenamiento,proyeccion};

@@ -4,7 +4,7 @@ import {estiloHistorial,identificar,lista} from './tacticas-lib.js';
 import {$,clamp,hex,money,sum,today,uid} from './util.js';
 import {SK,isSen,rank,setOf} from './modelo.js';
 import {S,U} from './estado.js';
-import {applyRaw,parseRoster} from './parsers.js';
+import {applyRaw,maxDesdeHtml,parseRoster} from './parsers.js';
 import {parsePotencial} from './entrenamiento.js';
 import {seedAnalysis,seedPlayers} from './datos.js';
 import {backup,cargar,csv,save} from './almacen.js';
@@ -47,7 +47,8 @@ document.addEventListener('click',async e=>{
   case 'edit-p':editForm(S.players.find(p=>p.id===U.pid));break;
   case 'photo-del':{const p=S.players.find(p=>p.id===U.pid);if(p){p.photo=null;save('players');openPlayer(p.id);render()}}break;
   case 'del-p':if(b.dataset.armed){S.players=S.players.filter(p=>p.id!==U.pid);save('players');closeSheet();toast('Jugador eliminado');render()}else{b.dataset.armed='1';b.textContent='Toca de nuevo para confirmar la eliminación'}break;
-  case 'imp-parse':U.imp=parseRoster($('#impTxt').value);renderImpPreview();break;
+  case 'imp-parse':U.imp=parseRoster($('#impTxt').value);U.imp.maxInfo=maxDesdeHtml(U.impHtml);renderImpPreview();break;
+  case 'imp-html':offerFile('formato-pegado.html',U.impHtml||'','text/html');break;
   case 'imp-save':applyImport();break;
   case 'mk-open':abrirMercado();break;
   case 'posmode':U.posMode=v;renderPos();break;
@@ -94,6 +95,8 @@ document.addEventListener('click',async e=>{
   case 'restore':if(b.dataset.armed){S.players=seedPlayers();S.analyses=[seedAnalysis()];U.ana=null;save('players');save('analyses');closeSheet();toast('Datos iniciales restaurados');render()}else{b.dataset.armed='1';b.textContent='Toca de nuevo para confirmar'}break;
  }
 });
+/* Al pegar la Plantilla Resumida se guarda también el formato (HTML) para leer los números en rojo (habilidades al máximo). */
+document.addEventListener('paste',e=>{if(e.target&&e.target.id==='impTxt'&&e.clipboardData)U.impHtml=e.clipboardData.getData('text/html')||''});
 document.addEventListener('input',e=>{
  const t=e.target;
  marcarCambio(t);
