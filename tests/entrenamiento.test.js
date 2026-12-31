@@ -89,18 +89,18 @@ test('proyección 16–23: pelotitas al cumplir 23, velocidad solo hasta los 18 
  const base={ve:0,res:0,int:0,pa:0,rem:0,ca:0,at:0,ctrl:0,en:0,pl:0,bp:0};
  // 16 años con 25: de 16 a 18 sube según velocidad (4 → 7 por temporada), de 19 a 22 sube 5.
  const j16={name:'J',age:16,s:{...base,ve:4,res:3,int:2,pa:3,rem:2,ca:2,at:1,ctrl:3,en:2,pl:3},pot:{h:['ve','pl'],hs:4,l:['at','bp'],ls:2,s:4}};
- let y=proyeccion(j16);assert.deepEqual(y.det.ritmo,[7,7,7,5,5,5,5]);assert.equal(y.det.a23,66);assert.equal(y.tipo,'observacion');
- y=proyeccion({...j16,pot:{...j16.pot,s:1}});assert.equal(y.det.a23,57);assert.equal(y.tipo,'vender');
+ let y=proyeccion(j16);assert.deepEqual(y.det.ritmo,[7,7,7,5,5,5,5]);assert.equal(y.det.a23,66);assert.equal(y.tipo,'primer');// umbral 65 (ajustado por el usuario)
+ y=proyeccion({...j16,pot:{...j16.pot,s:1}});assert.equal(y.det.a23,57);assert.equal(y.tipo,'observacion');
  y=proyeccion({...j16,pot:null});assert.equal(y.det.a23,60);assert.equal(y.det.sinVel,true);
- // Daniel Solis (21): 58 + 2 × 5 = 68, en observación como cabeceador; con 2 pelotitas más llegaría a 70.
+  // Daniel Solis (21): 58 + 2 × 5 = 68 → primer equipo como cabeceador.
  const solis={name:'Daniel Solis',age:21,s:{ve:7,res:7,int:6,pa:4,rem:10,ca:9,at:0,ctrl:9,en:1,pl:3,bp:2},max:['ve','res','rem']};
- y=proyeccion(solis);assert.equal(y.tipo,'observacion');assert.equal(y.det.a23,68);assert.equal(y.rol.k,'DCA');
+ y=proyeccion(solis);assert.equal(y.tipo,'primer');assert.equal(y.det.a23,68);assert.equal(y.rol.k,'DCA');
  assert.equal(proyeccion({...solis,s:{...solis.s,int:8}}).tipo,'primer');
  // De 19 en adelante la velocidad no cuenta.
  assert.equal(proyeccion({...solis,pot:{h:['ca'],hs:4,l:[],s:4}}).det.a23,68);
- // José Javier Isaguirre (20): 41 + 15 = 56 → vender; Entradas al máximo bajo el ideal de su rol.
+ // José Javier Isaguirre (20): 41 + 15 = 56 → en observación (55–64); Entradas al máximo bajo el ideal de su rol.
  const isa={name:'Isaguirre',age:20,s:{ve:8,res:8,int:3,pa:1,rem:1,ca:0,at:1,ctrl:6,en:8,pl:3,bp:2},max:['en']};
- y=proyeccion(isa);assert.equal(y.tipo,'vender');assert.equal(y.det.a23,56);assert.deepEqual(y.det.maxClave,['en']);
+ y=proyeccion(isa);assert.equal(y.tipo,'observacion');assert.equal(y.det.a23,56);assert.deepEqual(y.det.maxClave,['en']);
  // Todo al máximo y bajo el umbral en todos los roles: vender aunque tenga pelotitas.
  const tope={name:'T',age:20,s:{ve:6,res:6,int:6,pa:6,rem:6,ca:6,at:6,ctrl:6,en:6,pl:6,bp:6},max:['ve','res','int','pa','rem','ca','at','ctrl','en','pl','bp']};
  y=proyeccion(tope);assert.equal(y.tipo,'vender');assert.equal(y.det.a23,66);assert.match(y.motivo,/no le permiten/);

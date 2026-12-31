@@ -130,9 +130,9 @@ function opcionesRol(p,set){
      temporada (pendiente de la tabla `DISCOS_EDAD`). Nunca más de lo que les queda por subir a las habilidades que no están al máximo.
    - Velocidad, H y L solo se usan de 16 a 18 años; de 19 a 23 pesan las pelotitas y las habilidades al máximo.
    - Rol: el primero de «Sus 3 mejores opciones» que alcance el umbral (las habilidades al máximo no suben; de 16 a 18 tampoco las L).
-   - Veredicto: «primer» si llega a 70 o más (`META_23`) y puede alcanzar el umbral de la plantilla (65 %, arquero 60 %) en un rol;
-     «observacion» si llega a 60–69 (`MIN_OBSERVACION`); «vender» si no, o si las habilidades al máximo le impiden el umbral en todos los roles. */
-const CRECE_VEL={1:4,2:5,3:6,4:7},CRECE_BASE=5,EDAD_VEL_HASTA=18,META_23=70,MIN_OBSERVACION=60,EDAD_META=23;
+   - Veredicto: «primer» si llega a 65 o más (`META_23`; el usuario partió de 70 y lo ajustó a 65, dic. 2026) y puede alcanzar el umbral de la plantilla (65 %, arquero 60 %) en un rol;
+     «observacion» si llega a 55–64 (`MIN_OBSERVACION`); «vender» si no, o si las habilidades al máximo le impiden el umbral en todos los roles. */
+const CRECE_VEL={1:4,2:5,3:6,4:7},CRECE_BASE=5,EDAD_VEL_HASTA=18,META_23=65,MIN_OBSERVACION=55,EDAD_META=23;
 function proyeccion(p){
  if(!(p.age<=EDAD_JOVEN))return null;
  const joven=p.age<=EDAD_VEL_HASTA,pot=joven?(p.pot||{}):{};

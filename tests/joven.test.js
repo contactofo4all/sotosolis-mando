@@ -24,9 +24,9 @@ test('joven prometedor (18): pelotitas, velocidad, H y L, más la proyección a 
  const e=evaluarJoven(p);
  assert.equal(e.d.total,38);assert.equal(e.d.ok,true);
  assert.deepEqual(e.criterios.map(c=>c.k),['discos','vel','h','l','meta']);
- assert.equal(e.cumple,4);assert.equal(e.evaluables,5);
+ assert.equal(e.cumple,5);assert.equal(e.evaluables,5);
  assert.equal(e.rumbo.k,'EXT');
- assert.equal(e.proy.det.a23,65);assert.equal(e.proy.tipo,'observacion');
+ assert.equal(e.proy.det.a23,65);assert.equal(e.proy.tipo,'primer');
 });
 
 test('de 19 a 23 años no se usan velocidad, H ni L: pesan las pelotitas y las habilidades al máximo', ()=>{
