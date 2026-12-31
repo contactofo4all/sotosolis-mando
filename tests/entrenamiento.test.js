@@ -98,6 +98,18 @@ test('proyección: criterio aprobado para juveniles', ()=>{
  assert.equal(proyeccion(ps.find(p=>p.name==='Silviu Lung')),null);
 });
 
+test('proyección: primer equipo si ya alcanza el umbral Senior en un rol, aunque entrene lento o no tenga informe', ()=>{
+ // Daniel Solis hoy: Inteligencia 6 (ideal 9) lo deja en 58 % Senior como cabeceador; con 7 llega a 69 %.
+ const solis={name:'Daniel Solis',age:21,exp:4,s:{ve:7,res:7,int:6,pa:4,rem:10,ca:9,at:0,ctrl:9,en:1,pl:3,bp:2}};
+ assert.equal(proyeccion(solis).tipo,null);
+ assert.equal(proyeccion({...solis,pot:{h:['ca','rem'],hs:4,l:['at','en'],ls:2,s:1}}).tipo,'vender');
+ const mas={...solis,s:{...solis.s,int:7}};
+ for(const pot of [null,{h:['ca','rem'],hs:4,l:['at','en'],ls:2,s:1}]){
+  const y=proyeccion({...mas,pot});
+  assert.equal(y.tipo,'primer');assert.equal(y.listo,true);assert.equal(y.rol.k,'DCA');assert.equal(y.rol.pct,69);
+ }
+});
+
 test('estadoHab: rojo si llegó a su tope (aunque cumpla el ideal), verde si alcanza el ideal, amarillo si sigue subiendo', ()=>{
  const p=jug({en:10,res:7,int:6,bp:3},25,{max:['res','bp','en']});
  const ideal={en:10,res:9,int:9};

@@ -2,6 +2,7 @@
    habilidades al máximo, techo estimado y proyección de juveniles. Sin DOM (se prueba en Node). */
 import {norm,sum} from './util.js';
 import {SK,SKN as SKN_LARGO,R,aff,rank} from './modelo.js';
+import {UMBRAL,UMBRAL_ARQUERO} from './plantilla.js';
 
 /* Nombres de habilidad tal como los muestra MZ (español e inglés). */
 const NOMBRES={
@@ -124,10 +125,16 @@ function opcionesRol(p,set){
 }
 
 /* Proyección de juveniles (≤ 21 años). Criterio aprobado por el usuario:
-   «Primer equipo» con velocidad 3–4 y al menos una H clave (peso ≥ 8) en un rol Senior; si no, «Para vender a los 21». */
+   «Primer equipo» si ya alcanza el umbral de la plantilla en un rol Senior, o con velocidad 3–4 y al menos una H clave
+   (peso ≥ 8) en un rol Senior; si no, «Para vender a los 21». */
 function proyeccion(p){
  if(!(p.age<=EDAD_VENTA))return null;
  const pot=p.pot||{};
+ const anos0=Math.max(0,EDAD_VENTA-p.age);
+ // Regla agregada por el usuario (dic. 2026): si ya alcanza el umbral de la plantilla recomendada en un rol Senior
+ // (65 %; arquero 60 %), es de primer equipo sin importar la velocidad de entrenamiento ni el informe del ojeador.
+ const listo=rank(p,'sen').find(r=>r.pct>=(r.k==='ARQ'?UMBRAL_ARQUERO:UMBRAL));
+ if(listo)return {tipo:'primer',rol:listo,anos:anos0,listo:true,motivo:`Ya alcanza ${listo.pct} % como ${listo.n} con el estándar Senior (umbral de la plantilla: ${listo.k==='ARQ'?UMBRAL_ARQUERO:UMBRAL} %).`};
  if(!pot.s||!(pot.h||[]).length)return {tipo:null,motivo:'Falta el informe del ojeador (H, L y velocidad).'};
  const roles=rank(p,'sen');
  const clave=()=>roles.find(x=>pot.h.some(s=>(R.sen[x.k].b[s]||0)>=PESO_CLAVE));
