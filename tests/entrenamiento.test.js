@@ -116,3 +116,17 @@ test('estadoHab: rojo si llegó a su tope (aunque cumpla el ideal), verde si alc
  assert.equal(estadoHab(p,'bp',ideal),'max');   // fuera del rol, al máximo
  assert.equal(estadoHab(p,'ve',ideal),'sube');
 });
+
+test('proyección de arqueros: primer equipo desde 50 y Atajando 10 sí o sí', ()=>{
+ const base={ve:2,res:6,int:4,pa:1,rem:1,ca:1,at:8,ctrl:1,en:1,pl:5,bp:0};// 30 pelotitas a los 20
+ let y=proyeccion({name:'A',age:20,s:base});
+ assert.equal(y.rol.k,'ARQ');assert.equal(y.det.a23,45);assert.equal(y.det.meta,50);assert.equal(y.tipo,'observacion');
+ y=proyeccion({name:'A',age:20,s:{...base,ve:4,pa:4}});// 35 + 15 = 50
+ assert.equal(y.tipo,'primer');assert.match(y.motivo,/arquero: 50, con Atajando 10; hoy tiene 8/);
+ // Atajando al máximo bajo 10: el rol de arquero no se considera.
+ y=proyeccion({name:'A',age:20,s:{...base,ve:4,pa:4},max:['at']});
+ assert.notEqual(y.rol.k,'ARQ');assert.match(y.motivo,/Atajando quedó en 8 y se exige 10/);
+ // A los 23 ya no quedan temporadas: necesita Atajando 10 hoy.
+ assert.notEqual(proyeccion({name:'A',age:23,s:{...base,ve:9,pa:9,int:10}}).rol.k,'ARQ');
+ assert.equal(proyeccion({name:'A',age:23,s:{...base,at:10,int:10,res:8,pl:7,ve:9,pa:9}}).tipo,'primer');
+});

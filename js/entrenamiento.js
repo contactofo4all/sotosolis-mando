@@ -131,8 +131,12 @@ function opcionesRol(p,set){
    - Velocidad, H y L solo se usan de 16 a 18 años; de 19 a 23 pesan las pelotitas y las habilidades al máximo.
    - Rol: el primero de «Sus 3 mejores opciones» que alcance el umbral (las habilidades al máximo no suben; de 16 a 18 tampoco las L).
    - Veredicto: «primer» si llega a 65 o más (`META_23`; el usuario partió de 70 y lo ajustó a 65, dic. 2026) y puede alcanzar el umbral de la plantilla (65 %, arquero 60 %) en un rol;
-     «observacion» si llega a 55–64 (`MIN_OBSERVACION`); «vender» si no, o si las habilidades al máximo le impiden el umbral en todos los roles. */
-const CRECE_VEL={1:4,2:5,3:6,4:7},CRECE_BASE=5,EDAD_VEL_HASTA=18,META_23=65,MIN_OBSERVACION=55,EDAD_META=23;
+     «observacion» si llega a 55–64 (`MIN_OBSERVACION`); «vender» si no, o si las habilidades al máximo le impiden el umbral en todos los roles.
+   - Arquero (pedido del usuario, dic. 2026: Atajando e Inteligencia son las que más lento suben): primer equipo desde 50
+     (`META_23_ARQ`; observación 40–49) y Atajando 10 sí o sí: el rol de arquero solo se considera si ya tiene 10 o aún puede
+     llegar (no está al máximo bajo 10 y le quedan temporadas). */
+const CRECE_VEL={1:4,2:5,3:6,4:7},CRECE_BASE=5,EDAD_VEL_HASTA=18,META_23=65,MIN_OBSERVACION=55,EDAD_META=23,META_23_ARQ=50,MARGEN_OBSERVACION=10;
+const metaDe=r=>r&&r.k==='ARQ'?META_23_ARQ:META_23;
 function proyeccion(p){
  if(!(p.age<=EDAD_JOVEN))return null;
  const joven=p.age<=EDAD_VEL_HASTA,pot=joven?(p.pot||{}):{};
@@ -145,17 +149,21 @@ function proyeccion(p){
  // Mismo orden que «Sus 3 mejores opciones» (hoy y alcanzable); sin datos de máximos, alcanzable 100.
  const op=opcionesRol(base,'sen'),roles=op.roles.map(r=>({...r,alc:r.alc==null?100:r.alc}));
  const umbral=r=>r.k==='ARQ'?UMBRAL_ARQUERO:UMBRAL;
- const viables=roles.filter(r=>r.alc>=umbral(r)),rol=viables[0]||roles[0];
+ const at=+p.s.at||0,atajaDiez=at>=10||(!esMax(p,'at')&&temporadas>0);
+ const viables=roles.filter(r=>r.alc>=umbral(r)&&(r.k!=='ARQ'||atajaDiez)),rol=viables[0]||roles[0];
+ const meta=metaDe(rol),minObs=meta-MARGEN_OBSERVACION,arq=rol.k==='ARQ'?` (arquero: ${meta}, con Atajando 10${at<10?`; hoy tiene ${at}`:''})`:'';
  const maxClave=Object.keys(R.sen[rol.k].b).filter(k=>esMax(p,k)&&(+p.s[k]||0)<R.sen[rol.k].b[k]);
  const sinVel=joven&&!pot.s;
- const det={total,a23,temporadas,ritmo,capacidad,limitado:crece<sum(ritmo),sinVel,alc:rol.alc,maxClave};
+ const det={total,a23,temporadas,ritmo,capacidad,limitado:crece<sum(ritmo),sinVel,alc:rol.alc,maxClave,meta,minObs};
  const anos=Math.max(0,EDAD_VENTA-p.age);
  const nombre=k=>SKN_LARGO[k]||k;
  const llega=temporadas?`Al cumplir ${EDAD_META} años llegaría a ${a23} pelotitas (hoy ${total}; +${crece} en ${temporadas} temporada${temporadas>1?'s':''}${sinVel?', sin informe se asumen 5 por temporada':''}${det.limitado?', limitado por las habilidades al máximo':''}).`:`Tiene ${total} pelotitas a los ${p.age} años.`;
- if(!viables.length)return {tipo:'vender',rol,anos,det,motivo:`Sus habilidades al máximo (${maxClave.map(nombre).join(', ')||'varias'}) no le permiten llegar a ${umbral(rol)} % en ningún rol Senior: lo más que puede alcanzar es ${rol.alc} % como ${rol.n}. ${llega}`};
- if(a23>=META_23)return {tipo:'primer',rol,anos,det,motivo:`${llega} Se buscan ${META_23} o más para pelear un puesto de titular, y puede alcanzar ${rol.alc} % como ${rol.n}.`};
- if(a23>=MIN_OBSERVACION)return {tipo:'observacion',rol,anos,det,motivo:`${llega} Le faltarían ${META_23-a23} para las ${META_23} de un titular: seguir su evolución. Puede alcanzar ${rol.alc} % como ${rol.n}.`};
- return {tipo:'vender',rol,anos,det,motivo:`${llega} Quedaría lejos de las ${META_23} de un titular (mínimo para seguir observándolo: ${MIN_OBSERVACION}).`};
+ const arqTop=roles.findIndex(r=>r.k==='ARQ')<3||[...roles].sort((x,y)=>y.pct-x.pct)[0].k==='ARQ';
+ const sinAtajar=arqTop&&!atajaDiez?` Como arquero no sirve: Atajando quedó en ${at} y se exige 10.`:'';
+ if(!viables.length)return {tipo:'vender',rol,anos,det,motivo:`Sus habilidades al máximo (${maxClave.map(nombre).join(', ')||'varias'}) no le permiten llegar a ${umbral(rol)} % en ningún rol Senior: lo más que puede alcanzar es ${rol.alc} % como ${rol.n}.${sinAtajar} ${llega}`};
+ if(a23>=meta)return {tipo:'primer',rol,anos,det,motivo:`${llega} Se buscan ${meta} o más para pelear un puesto de titular${arq}, y puede alcanzar ${rol.alc} % como ${rol.n}.${sinAtajar}`};
+ if(a23>=minObs)return {tipo:'observacion',rol,anos,det,motivo:`${llega} Le faltarían ${meta-a23} para las ${meta} de un titular${arq}: seguir su evolución. Puede alcanzar ${rol.alc} % como ${rol.n}.${sinAtajar}`};
+ return {tipo:'vender',rol,anos,det,motivo:`${llega} Quedaría lejos de las ${meta} de un titular${arq} (mínimo para seguir observándolo: ${minObs}).${sinAtajar}`};
 }
 
 /* Pelotitas esperadas según la edad (tabla entregada por el usuario, diciembre de 2026; no es dato oficial de MZ):
@@ -205,9 +213,9 @@ function evaluarJoven(p){
    txt:y.det.maxClave.length?`${y.det.maxClave.map(nombre).join(' y ')} ya no suben y quedan bajo el ideal de ${y.rol.n}.`:`Ninguna habilidad clave de ${y.rol.n} quedó al máximo bajo su ideal.`});
   rumbo=y.rol;
  }
- criterios.push({k:'meta',t:`Pelotitas al cumplir ${EDAD_META} años`,ok:y.det.a23>=META_23,txt:y.motivo});
+ criterios.push({k:'meta',t:`Pelotitas al cumplir ${EDAD_META} años`,ok:y.det.a23>=y.det.meta,txt:y.motivo});
  const evaluables=criterios.filter(c=>c.ok!=null).length,cumple=criterios.filter(c=>c.ok).length;
  return {d,criterios,cumple,evaluables,rumbo,techo:pot.hs&&p.age<=EDAD_VEL_HASTA?techo(p):null,proy:y};
 }
 
-export {CRECE_VEL,CRECE_BASE,EDAD_VEL_HASTA,META_23,MIN_OBSERVACION,EDAD_META,opcionesRol,DISCOS_EDAD,EDAD_JOVEN,discosEdad,evaluarJoven,estadoHab,NOMBRES,habDe,HP,VELOCIDAD,DECLINA,EDAD_DECLIVE,EDAD_VENTA,PESO_CLAVE,parsePotencial,emparejar,techo,planEntrenamiento,proyeccion};
+export {META_23_ARQ,CRECE_VEL,CRECE_BASE,EDAD_VEL_HASTA,META_23,MIN_OBSERVACION,EDAD_META,opcionesRol,DISCOS_EDAD,EDAD_JOVEN,discosEdad,evaluarJoven,estadoHab,NOMBRES,habDe,HP,VELOCIDAD,DECLINA,EDAD_DECLIVE,EDAD_VENTA,PESO_CLAVE,parsePotencial,emparejar,techo,planEntrenamiento,proyeccion};
